@@ -28,6 +28,7 @@ from .entities import (GameData, make_starter, base_agility, base_spatk, base_sp
 from . import quests
 from .atlas import AtlasState
 from .companions import ProfileState, draw_cards
+from .wardrobe import WardrobeState
 from . import dex
 from . import endings
 from . import audio
@@ -983,8 +984,8 @@ class PauseMenuState(State):
                  MenuItem("Trainer", "trainer"), MenuItem("Quests", "quests"),
                  MenuItem("iDentifi", "dex"), MenuItem("Field Atlas", "atlas"),
                  MenuItem("Settings", "settings"), MenuItem("Save", "save"),
-                 MenuItem("Close", "close")]
-        self.menu = Menu(items, C.SCREEN_W - 230, 60, width=200, visible=9, size=24, title="Pause")
+                 MenuItem('Wardrobe', 'wardrobe'), MenuItem("Close", "close")]
+        self.menu = Menu(items, C.SCREEN_W - 230, 60, width=200, visible=10, size=24, title="Pause")
 
     def _build_settings(self):
         self.mode = "settings"
@@ -1253,6 +1254,8 @@ class PauseMenuState(State):
                 self._build_dex()
             elif c == "bag":
                 self._build_bag()
+            elif c == 'wardrobe':
+                self.app.push(WardrobeState(self.app))
             elif c == "settings":
                 self._build_settings()
             elif c == "save":
@@ -1455,6 +1458,8 @@ class PauseMenuState(State):
             draw_text(screen, "Save - store your progress.", panel.x + 18, panel.y + 74, 20, C.GREY)
             draw_text(screen, 'Field Atlas - track missions and survey wildlife.',
                       panel.x + 18, panel.y + 102, 20, C.ACCENT)
+            draw_text(screen, 'Wardrobe - preview your look and change clothes.',
+                      panel.x + 18, panel.y + 130, 20, C.ACCENT)
             draw_text(screen, f"Coin: {self.save.money}", panel.x + 18, panel.bottom - 40, 22, C.GOLD)
 
         if self.msg_t > 0:

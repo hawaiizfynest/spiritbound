@@ -1248,9 +1248,13 @@ def _baked_char(palette, facing, frame=0, key=None, role=None, pose=0):
     return _render_char(palette, facing, frame, key, role, pose)
 
 
-def _draw_char(surf, cx, cy, palette, facing, step, key=None, role=None, pose=0):
+def _draw_char(surf, cx, cy, palette, facing, step, key=None, role=None, pose=0, outfit=None):
     frame = int(pose == 2) if pose else (step // 7) % 2
-    spr, B, cyc = _baked_char(palette, facing, frame, key, role, pose)
+    if outfit and _char_png_for('player', facing, pose) is not None:
+        from .wardrobe import fitted
+        spr, B, cyc = fitted(outfit, facing, pose)
+    else:
+        spr, B, cyc = _baked_char(palette, facing, frame, key, role, pose)
     s = C.TILE
     sh = _oval_shadow(int(s * 0.62), int(s * 0.2), 90)
     surf.blit(sh, (int(cx - s * 0.31), int(cy + s * 0.32)))
@@ -1281,14 +1285,14 @@ def draw_trainer(surf, palette, cx, cy, S, face=-1, key=None, role=None):
 PLAYER_PALETTE = ((58, 104, 168), (228, 196, 160), (74, 52, 40), C.ACCENT)
 
 
-def draw_player(surf, cx, cy, facing, pose):
-    _draw_char(surf, cx, cy, PLAYER_PALETTE, facing, 0, key="player", pose=pose)
+def draw_player(surf, cx, cy, facing, pose, outfit=None):
+    _draw_char(surf, cx, cy, PLAYER_PALETTE, facing, 0, key="player", pose=pose, outfit=outfit)
 
 
-def draw_npc(surf, cx, cy, facing, palette, step=0, key=None, role=None):
+def draw_npc(surf, cx, cy, facing, palette, step=0, key=None, role=None, pose=0):
     _draw_char(surf, cx, cy, palette, facing, step,
                key=_slug(key) if key else None,
-               role=_slug(role) if role else None)
+               role=_slug(role) if role else None, pose=pose)
 
 
 # Named NPC palettes (shirt, skin, hair, trim, accessory)

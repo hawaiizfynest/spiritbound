@@ -78,6 +78,11 @@ COAST_MAPS = {
     "saltwind": {
         "name": "Saltwind Harbor", "grid": HARBOR_GRID, "theme": "coast",
         "buildings": [(3, 2, 5, "chandlery", 5)],
+        "weather_encounters": {
+            "rain": [("kelpup", 32, 6, 8), ("shoalfin", 30, 5, 7), ("brineback", 22, 5, 8),
+                     ("duneworm", 8, 5, 7), ("breezel", 8, 5, 7)],
+            "storm": [("breezel", 40, 5, 7), ("brineback", 26, 5, 8), ("shoalfin", 22, 5, 7),
+                      ("duneworm", 12, 5, 7)]},
         "encounters": [("shoalfin", 35, 5, 7), ("brineback", 30, 5, 8),
                        ("duneworm", 18, 5, 7), ("breezel", 18, 5, 7)],
         "warps": {
@@ -87,7 +92,8 @@ COAST_MAPS = {
         },
         "npcs": [
             {"x": 2, "y": 9, "sign": True, "name": "Harbor sign",
-             "lines": ["SALTWIND HARBOR. Supplies north. Fishing pier east. The Breakwater trail runs south along the beach."]},
+             "lines": ["SALTWIND HARBOR. Supplies north. Fishing pier east. The Breakwater trail runs south along the beach.",
+                       "Rainbell Derby: check the blue board just west of the pier. You can wait for rain there."]},
             {"x": 18, "y": 7, "face": "down", "pal": "fisher", "name": "Keeper Fen",
              "lines": ["I tend the lanterns along the Breakwater. They've gone dark since the Spring fell quiet.",
                        "The pier is still safe. If you're new to the coast, talk to Tavi at the end of it."],
@@ -98,12 +104,13 @@ COAST_MAPS = {
                                   "I'll leave the Tidevault open for anyone the keeper trusts. You gave this harbor back its night lights."],
                        "done": ["The Breakwater lights are holding. Look for the trail at the northwest corner of Hollow Grove. Frostmere should be open now."]}},
             {"x": 29, "y": 9, "face": "up", "pal": "kid", "name": "Tavi",
-             "offers": ["tavi_shoalfin"],
+             "offers": ["tavi_shoalfin", "rainbell"],
              "lines": ["See those rings off the end of the pier? Face them and press A to cast. Press A again when the float dips.",
                        "If you bond a Shoalfin, come back and show me. I want to see where their scales light up."]},
         ],
         "fixtures": [
             {"x": 17, "y": 7, "art": "tablet", "name": "Play Signal Corner", "signal_game": True},
+            {"x": 24, "y": 7, "art": "derby", "name": "Rainbell Derby", "derby": True},
             {"x": 24, "y": 13, "art": "cache", "name": "Striped shell", "companion": True,
              "need_quest": "shell_song", "flag": "heard_shell", "friendship": 5,
              "lines": ["A striped shell. Someone has scratched a little musical note into its side."],
@@ -111,6 +118,7 @@ COAST_MAPS = {
              "after": ["A three-note melody drifts up from the sand."]},
             {"x": 31, "y": 8, "art": "fish", "name": "Cast a line",
              "lines": ["Borrow a line from Tavi before you try the fishing spot."], "need_quest": "tavi_shoalfin",
+             "rain_encounters": [("finnow", 50, 5, 6), ("shoalfin", 35, 5, 5), ("brineback", 15, 5, 6)],
              "encounters": [("shoalfin", 65, 5, 5), ("finnow", 25, 5, 6), ("brineback", 10, 5, 6)]},
         ],
         "chests": [{"x": 25, "y": 15, "item": "bond_crystal", "qty": 3, "flag": "chest_saltwind_cards"}],
@@ -171,6 +179,7 @@ COAST_MAPS = {
              "lines": ["Three dark sockets mark the seal. Ask Keeper Fen about the Breakwater lanterns after restoring the Spring."],
              "after": ["The Tidevault is open. Step onto the threshold to descend."]},
         ],
+        'weather_favorites': {'rain': ('saltoad', 'shoalfin'), 'storm': ('brineback',)},
         "encounters": [("kelpup", 45, 7, 9), ("brineback", 26, 7, 9),
                        ("shoalfin", 15, 7, 8), ("saltoad", 14, 7, 9)],
         "chests": [

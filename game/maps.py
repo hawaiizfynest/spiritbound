@@ -401,6 +401,7 @@ MAP_DEFS = {
     "whisper": {
         "name": "Whisper Route",
         "grid": WHISPER_GRID,
+        'weather_favorites': {'sun': ('mawbug', 'thornkin'), 'rain': ('sparrk', 'voltkit')},
         "encounters": [
             ("thornkin", 26, 3, 6),
             ("sparrk",   22, 3, 6),
@@ -595,6 +596,11 @@ class Map:
         self.theme = d.get("theme")
         self.biome = d.get("biome", _BIOMES.get(map_id, self.theme if self.theme in ("coast", "vault", "snow") else "vale"))
         self.night_encounters = d.get("night_encounters")
+        self.weather_encounters = dict(d.get('weather_encounters', {}))
+        # Favor local species without removing any quest targets or mutating the base table.
+        for sky, favorites in d.get('weather_favorites', {}).items():
+            self.weather_encounters[sky] = [(sid, weight * (3 if sid in favorites else 1), lo, hi)
+                                            for sid, weight, lo, hi in self.encounters]
         self.block_puzzle = d.get("block_puzzle")
         self.buildings = d.get("buildings", [])
         self._dressing = None
@@ -638,8 +644,16 @@ class Map:
                 return ch
         return None
 
-    def wild_table(self, night):
-        return self.night_encounters if night and self.night_encounters else self.encounters
+    def wild_table(self, night, sky=None):
+        if night and self.night_encounters:
+            return self.night_encounters
+        return self.weather_encounters.get(sky, self.encounters)
+
+    @staticmethod
+    def fishing_table(spot, sky):
+        if sky == 'rain' and spot.get('rain_encounters'):
+            return spot['rain_encounters']
+        return spot['encounters']
 
     def roll_encounter(self, table=None):
         """Pick (species_id, level) from the map or an interactable's table."""

@@ -134,6 +134,11 @@ QUESTS = {
             _o("talk", "Show Tavi the Shoalfin. You can keep it.", who="Tavi"),
         ], rewards={"coin": 260, "char_xp": 35, "items": [("prime_crystal", 2)]},
     ),
+    'rainbell': {**_q(
+        'rainbell', 'The Rainbell Derby', 'Tavi stitched a coat in the colors of the harbor. Earn two stamps to try it on.',
+        'Tavi', [_o('flag', 'Bond two pier Aethers during Rain.', flag='rainbell_won'),
+                 _o('talk', 'Show Tavi your completed stamps.', who='Tavi')],
+        rewards={'coin': 220, 'char_xp': 45}), 'requires': ['tavi_shoalfin']},
     "olin_cargo": _q(
         "olin_cargo", "Washed Ashore", "A storm swept Olin's shipping records away. Search "
         "the beach south of the Breakwater boardwalk.", "Dockhand Olin",

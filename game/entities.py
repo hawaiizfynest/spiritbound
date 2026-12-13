@@ -17,6 +17,7 @@ import random
 import tempfile
 
 from .data import (ITEMS, SPECIES, MOVES, xp_for_level, stage_mult)
+from . import style
 
 TEXT_SPEEDS = {"slow": 30.0, "normal": 60.0, "fast": 120.0, "instant": 0.0}
 DEFAULT_TEXT_SPEED = "normal"
@@ -470,6 +471,8 @@ class GameData:
         self.facing = "down"
         self.playtime = 0.0
         self.world_clock = 0.0
+        self.derby_count = 0
+        self.outfit = style.DEFAULT
         self.blocks = {}
         self.tonics_used = 0
         self.started = False    # has the player chosen a starter?
@@ -636,6 +639,8 @@ class GameData:
             "px": self.px, "py": self.py, "facing": self.facing,
             "playtime": self.playtime,
             "world_clock": self.world_clock,
+            "derby_count": self.derby_count,
+            "outfit": dict(zip(style.PALETTES, self.outfit)),
             "blocks": {mid: list(xy) for mid, xy in self.blocks.items()},
             "tonics_used": self.tonics_used,
             "started": self.started,
@@ -677,6 +682,8 @@ class GameData:
         g.facing = d.get("facing", "down")
         g.playtime = float(d.get("playtime", 0.0))
         g.world_clock = float(d.get("world_clock", 0.0)) % 240
+        g.derby_count = max(0, int(d.get('derby_count', 0)))
+        g.outfit = style.read_style(d.get('outfit'), g.has_flag('rainbell_won'))
         g.blocks = {mid: tuple(xy) for mid, xy in (d.get("blocks") or {}).items()}
         g.tonics_used = int(d.get("tonics_used", 0))
         g.started = bool(d.get("started", True))

@@ -15,6 +15,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pygame
 from game import config as C
 from game.atlas import AtlasState
+from game.forecast import PierBoard
+from game.wardrobe import WardrobeState
+from game.activities import FishingState
 from game.battle import BattleState
 from game.companions import SanctuaryState, ProfileState
 from game.data import MOVES
@@ -174,7 +177,49 @@ def main():
     sanctuary = SanctuaryState(app)
     guided.save.party.add(Aether('cindle', 5))
     guided.companion_tile = (7, 8)
+    def derby_view(clock, x, y, facing):
+        data = GameData()
+        data.map_id, data.px, data.py, data.facing = 'saltwind', x, y, facing
+        data.started, data.world_clock, data.derby_count = True, clock, 1
+        data.quests.update(tavi_shoalfin='done', rainbell='active')
+        data.tracked_quest = 'rainbell'
+        data.party.add(Aether('sprigit',12))
+        data.outfit = ('Berry','Mint','Chestnut','Bronze','Trail cap')
+        data.explored['saltwind'] = {(i,8) for i in range(1,31)}
+        view = SimpleNamespace(save=data,stack=[])
+        coast = OverworldState(view)
+        view.stack.append(coast)
+        coast.anim_t = 1.3
+        return coast
+
+    sunny = derby_view(58,24,8,'up')
+    wet = derby_view(90,27,8,'right')
+    gale = derby_view(148,26,8,'down')
+    board = PierBoard(sunny.app, sunny._refresh_conditions)
+    rain_atlas = AtlasState(wet.app, 'rainbell')
+    rain_atlas.page = 2
+    wardrobe = WardrobeState(wet.app)
+    wardrobe.row = 4
+    wardrobe.elapsed = .24
+    pier_view = derby_view(90,30,8,'right')
+    fishing = FishingState(pier_view.app, lambda: None, derby=True)
+    fishing.elapsed = fishing.bite + .2
+    pier_view.app.stack.append(fishing)
+
+    def draw_board(screen):
+        sunny.app.stack.append(board)
+        sunny.draw(screen)
+        board.draw(screen)
+        sunny.app.stack.pop()
+
     workloads = (
+        ('wardrobe', wardrobe.draw),
+        ('derby-board', draw_board),
+        ('derby-fishing', lambda s: (pier_view.draw(s),fishing.draw(s))),
+        ('harbor-sun', sunny.draw),
+        ('harbor-rain', wet.draw),
+        ('harbor-gale', gale.draw),
+        ('derby-atlas', rain_atlas.draw),
         ('sanctuary', sanctuary.draw),
         ('companion', profile.draw),
         ('atlas-start', first.draw),

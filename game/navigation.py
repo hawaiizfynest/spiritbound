@@ -5,7 +5,7 @@ Written by LJ "HawaiizFynest" Eblacas
 from collections import deque
 from dataclasses import dataclass
 
-from . import dex, quests
+from . import dex, quests, forecast, routines
 from .data import SPECIES
 from .maps import MAP_DEFS, get_map
 
@@ -112,7 +112,7 @@ def _habitat(save, sid, paths):
     # Prefer grass in the current region. Dusk/dawn changes which table is live.
     for mid in paths:
         m = get_map(mid)
-        if any(s == sid for s, *_ in m.wild_table(save.night)):
+        if any(s == sid for s, *_ in m.wild_table(save.night, forecast.outlook(mid, save.world_clock)[0])):
             name = SPECIES[sid]['name']
             terrain = {'snow': 'snow reeds', 'coast': 'tracks', 'vault': 'crystals'}.get(m.biome, 'tall grass')
             return Pin(mid, None, f'Bond {name} in the {terrain}.', True)
@@ -130,7 +130,7 @@ def _catalog(save, hunters):
     paths = routes(save.map_id, save)
     missing = set(dex.bondable_species()) - save.dex_bonded
     for mid in paths:
-        for sid, *_ in get_map(mid).wild_table(save.night):
+        for sid, *_ in get_map(mid).wild_table(save.night, forecast.outlook(mid, save.world_clock)[0]):
             if sid in missing:
                 return _habitat(save, sid, paths)
     for sid, species in SPECIES.items():
@@ -155,7 +155,12 @@ def _catalog(save, hunters):
 
 def objective(save, qid, hunters=None):
     """Resolve a journal entry to a real NPC, fixture, chest or habitat."""
-    hunters = hunters or {}
+    # Remote residents use the timetable; on the current map use their live
+    # position instead (they may be waiting for the player to pass).
+    positions = {id(n): dict(zip(('x','y'), routines.destination(n['name'], save.world_clock)))
+                 for _, n in _objects('npcs') if n['name'] in routines.ROUTES}
+    positions.update(hunters or {})
+    hunters = positions
     q = quests.QUESTS[qid]
     obj = quests.current_objective(save, qid)
     if not obj:
@@ -193,6 +198,13 @@ def objective(save, qid, hunters=None):
             mid, spot = next((m, f) for m, f in _objects('fixtures') if f.get('encounters'))
             return Pin(mid, _xy(spot), f"Fish at the pier. {text}")
         return _habitat(save, obj['species'], routes(save.map_id, save))
+    if flag == 'rainbell_won':
+        raining = forecast.outlook('saltwind', save.world_clock)[0] == 'rain'
+        key = 'encounters' if raining else 'derby'
+        spot = next(f for f in MAP_DEFS['saltwind']['fixtures'] if f.get(key))
+        action = (f'Bond at the pier. Stamps: {save.derby_count % forecast.DERBY_GOAL}/{forecast.DERBY_GOAL}.'
+                  if raining else 'Wait for rain at the blue board.')
+        return Pin('saltwind', _xy(spot), action)
     if flag == 'bonded_wild_aether':
         area = save.map_id if MAP_DEFS[save.map_id].get('encounters') else 'whisper'
         return Pin(area, None, text, True)

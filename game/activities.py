@@ -12,8 +12,9 @@ class FishingState(State):
     opaque = False
     WINDOW = 1.15
 
-    def __init__(self, app, on_hook):
+    def __init__(self, app, on_hook, derby=False):
         super().__init__(app)
+        self.derby = derby
         self.on_hook = on_hook
         self.cast()
 
@@ -40,6 +41,12 @@ class FishingState(State):
 
     def draw(self, screen):
         x, y = C.SCREEN_W // 2, C.SCREEN_H - 141
+        if self.derby:
+            from .forecast import DERBY_GOAL
+            stamps = self.app.save.derby_count % DERBY_GOAL
+            draw_panel(screen, (x-204, y-62, 408, 36), C.NEAR_BLACK, C.ACCENT, width=1)
+            draw_text(screen, f'Rainbell Derby    {stamps}/{DERBY_GOAL}    Bond to earn a stamp',
+                      x, y-44, 19, C.ACCENT, center=True)
         live = self.result is None and self.bite <= self.elapsed
         draw_panel(screen, (x - 232, y - 22, 464, 128), fill=C.NEAR_BLACK,
                    border=C.GOLD if live else C.ACCENT)
@@ -54,7 +61,7 @@ class FishingState(State):
         screen.fill(C.WHITE,(x-5,fy-6,4,3))
         line = self.result or ("Bite! Press A / Z to reel in." if live else "Watch the float.")
         draw_text(screen, line, x, y + 49, 24, C.GOLD if live else C.WHITE, center=True)
-        draw_text(screen, "A / Z cast again    B / X leave" if self.result else "B / X reel in and leave",
+        draw_text(screen, "A / Z cast again    B / X leave" if self.result else "B / X leave without a catch",
                   x, y + 84, 16, C.GREY, center=True)
 
 

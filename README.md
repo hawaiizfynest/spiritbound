@@ -16,7 +16,7 @@ The Aether Spring has fallen silent. In Vale Village, Mentor Wren has three comp
 
 **Spiritbound: Legends of Aetheria** is a single-player, GBA-style RPG with top-down exploration and turn-based battles. Raise a team of six, follow lanterns across the Saltwind coast, and search the snowy reeds of Frostmere after dark. The people you help and the Aethers you set free can change how the first story ends.
 
-<p align="center"><strong>38 Aethers</strong> · 36 to bond with &nbsp; | &nbsp; <strong>14 areas</strong> including interiors &nbsp; | &nbsp; <strong>3 story quests</strong> · 11 side quests</p>
+<p align="center"><strong>38 Aethers</strong> · 36 to bond with &nbsp; | &nbsp; <strong>14 areas</strong> including interiors &nbsp; | &nbsp; <strong>3 story quests</strong> · 12 side quests</p>
 
 | Vale Village | Saltwind Harbor |
 |:---:|:---:|
@@ -46,9 +46,22 @@ You can bond with all three in one journey. Look for the other two on Frostmere 
 
 ## Update history
 
-### v1.3.0 · The Companion Update
+### v1.4.0 · The Living World Update
 
 **December 13, 2026 · Build notes** · [Check published builds](https://github.com/hawaiizfynest/spiritbound/releases)
+
+- **Follow the weather.** Vale Village and Whisper Route share a forecast. Saltwind Harbor and the Breakwater share a separate coastal forecast with gale storms. Skies change as you explore, affect wild encounters and set the opening weather in battles.
+- **Meet people on the move.** Fisher Pell, Tavi, the village kid and a villager follow daily routes with new walk animations. The Field Atlas follows moving quest givers and shows the next change of weather in visited areas.
+- **Enter the Rainbell Derby.** Tavi has a new side quest after **Lights in the Shallows**. There’s a repeatable fishing prize and an unlockable coat. [How to play](#rainbell-derby-and-wardrobe)
+- **Dress for the road.** Preview coats, scarves, hair colors, skin tones and headwear in **Pause → Wardrobe**. Your look belongs to the current slot.
+
+| A shower at Saltwind pier | Travel Wardrobe |
+|:---:|:---:|
+| ![Sprigit and its trainer follow the pier trail in the rain](.github/images/harbor-rain.png) | ![Wardrobe preview with a berry coat, mint scarf and trail cap](.github/images/wardrobe.png) |
+
+### [v1.3.0](https://github.com/hawaiizfynest/spiritbound/releases/tag/v1.3.0) · The Companion Update
+
+**December 13, 2026**
 
 - Take your first healthy Aether out on the trail. All 38 species have directional field poses and new battle animations.
 - Swap your team with stored Aethers at **Vale Clinic**. Find an individual by name, element, level, or favorite status. The atlas now points you to the Sanctuary when you need a stored Aether for an evolution.
@@ -92,7 +105,7 @@ You can bond with all three in one journey. Look for the other two on Frostmere 
 See the [development plan and playtest timeline](ROADMAP.md). The following are ideas to explore, not scheduled releases.
 
 - **A new trail beyond Frostmere.** What if the Starwell beacon revealed a hidden valley with its own Aethers, evolutions, and a new guardian?
-- **Return trips to Saltwind.** Try a pier fishing tournament or challenge familiar trainers to rematches with new teams.
+- **Return trips to Saltwind.** Challenge familiar trainers to rematches with new teams, or use field abilities to explore a hidden coastal path.
 - **More ways to build a team.** Experiment with dual elements, new charms, or moves that let one partner set up the other in double battles.
 - **A better field journal.** Mark new iDentifi entries and show a short notification when a quest advances.
 
@@ -110,6 +123,15 @@ See the [development plan and playtest timeline](ROADMAP.md). The following are 
 | Pause or manage a charm in Party | P | Start |
 | Run or open the release prompt in Party | Shift | X |
 | Toggle fullscreen / mute | F11 / M | — |
+
+## Rainbell Derby and Wardrobe
+
+1. Take the east exit from Whisper Route to **Saltwind Harbor**. Talk to **Tavi** near the pier to borrow a line. Finish **Lights in the Shallows** and speak again for **The Rainbell Derby**. Track it with **G / View**.
+2. If the sky isn’t **Rain**, face the blue fish board just west of the pier and confirm **Wait for rain**. Gale Storms don’t count. The atlas points you to the board or the fishing rings as conditions change.
+3. Cast at the east end and confirm when the float dips. **Bond** with the Aether to earn a stamp. A knockout, escape or beach encounter won’t count. Your first stamp carries over between showers.
+4. Each pair earns **one Prime Card and two Trail Treats**. Your first pair unlocks the **Rainbell coat**. Report to Tavi once for the quest reward; keep fishing for more rounds without re-entering.
+
+In **Pause → Wardrobe**, use Up / Down for categories and Left / Right for options. **C / Y** rotates the walking preview, **Shift / Xbox X** resets the preview, **Z / A** applies it and **X / B** cancels. Use **Pause → Save** to keep your outfit and derby stamps.
 
 ## Companions and Sanctuary
 

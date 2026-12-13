@@ -3243,6 +3243,247 @@ def test_backup_failure_preserves_primary_and_removes_temporary_files():
         assert path.read_bytes() == old and not list(path.parent.glob('*.tmp'))
 
 
+# Living World
+# ---------------------------------------------------------------------------
+def test_forecast_boundaries_weather_habitats_and_fixed_arenas():
+    from game.forecast import outlook, next_rain
+    from game.atlas import wildlife
+    from game.navigation import objective
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    for tick, sky in ((0,None),(40,'sun'),(80,'rain'),(140,'storm'),(180,'rain'),(240,None)):
+        assert outlook('saltwind', tick)[0] == sky == outlook('breakwater', tick)[0]
+        assert outlook('shop_in', tick) == (None,None,0)
+    assert next_rain(32) == 80 and next_rain(91) == 91 and next_rain(152) == 180
+    save = _save_with([('cindle',9)])
+    save.world_clock = 79.99
+    world = _world_at(save, 'saltwind', 14, 14, 'up')
+    assert world.sky == 'sun'
+    save.dex_bonded = set(D.bondable_species()) - {'kelpup'}
+    Q.start(save, 'catalog_reward')
+    assert objective(save, 'catalog_reward').area == 'breakwater'
+    world.report_time = 0
+    world.update(SimpleNamespace(pressed=lambda k: False, down=lambda k: False), .02)
+    assert world.sky == 'rain' and world.report_time > 0
+    assert objective(save, 'catalog_reward').area == 'saltwind'
+    assert wildlife(world.map, False, world.sky)[0][0] == 'kelpup'
+    with patch('game.maps.random.uniform', return_value=1):
+        world._start_encounter()
+    b = world.app.stack[-1]
+    assert b.weather == 'rain' and b.enemy.species_id == 'kelpup' and b.on_win is None
+    b.weather = 'sun'
+    assert world.sky == 'rain'
+    for area, expected in [('grove','sandstorm'),('tidevault','rain'),('starwell','storm')]:
+        m = M.get_map(area)
+        assert m.weather == expected and not outlook(area,80)[0]
+
+
+def test_rainbell_board_time_skip_and_atlas_match_actual_pier():
+    from game.forecast import PierBoard
+    from game.atlas import AtlasState
+    from unittest.mock import patch
+    save = _save_with([('sprigit',8)])
+    save.world_clock = 151
+    board = _world_at(save,'saltwind',24,8,'up')
+    assert board._interact() and isinstance(board.app.stack[-1],PierBoard)
+    screen = pygame.Surface((800,576))
+    board.app.stack[-1].draw(screen)
+    board.app.stack[-1].update(_menu_input(action='cancel'),0)
+    assert save.world_clock == 151
+    board._interact()
+    board.app.stack[-1].update(_menu_input(action='confirm'),0)
+    assert save.world_clock == 180 and board.sky == 'rain' and save.night
+    assert not save.quests and not save.dex_seen
+    pier = _world_at(save,'saltwind',30,8,'right')
+    pier._interact()
+    assert _dismiss_world_dialogue(pier) is pier
+    atlas = AtlasState(pier.app)
+    atlas.page = 2
+    with patch('game.atlas.draw_creature') as draw:
+        atlas.draw(screen)
+        assert [c.args[1] for c in draw.call_args_list] == ['finnow','shoalfin','brineback']
+    assert not save.dex_seen
+
+
+def test_rainbell_stamps_repeat_and_only_reward_rainy_pier_bonds():
+    from unittest.mock import patch
+    from game.activities import FishingState
+    save = _save_with([('sprigit',9)], bond_crystal=8)
+    save.quests['tavi_shoalfin'] = Q.DONE
+    for tick, outcome, count in [(0,'caught',0),(81,'ran',0),(92,'win',0),(99,'caught',1),
+                                  (149,'caught',1),(183,'caught',2),(201,'caught',3),(220,'caught',4)]:
+        save.world_clock = tick
+        world = _world_at(save,'saltwind',30,8,'right')
+        assert world._interact()
+        fishing = world.app.stack[-1]
+        assert isinstance(fishing,FishingState) and fishing.derby == (world.sky == 'rain')
+        fishing.draw(pygame.Surface((800,576)))
+        with patch('game.maps.random.uniform',return_value=1):
+            fishing.update(_menu_input(action='confirm'),fishing.bite+.05)
+        battle = world.app.stack[-1]
+        assert battle.enemy.species_id == ('finnow' if fishing.derby else 'shoalfin')
+        if outcome == 'caught':
+            _drain(battle)
+            with patch.object(battle,'_attempt_catch',return_value=(True,4)):
+                assert battle.take_item('bond_crystal')
+            _drain(battle)
+        else:
+            battle.outcome = outcome
+            battle._finish()
+        assert _dismiss_world_dialogue(world) is world
+        save = GameData.from_dict(save.serialize())
+        assert save.derby_count == count and save.inventory.count('prime_crystal') == count//2
+        assert save.inventory.count('trail_treat') == 2*(count//2)
+    assert GameData.from_dict({}).derby_count == 0
+
+
+def test_town_routines_follow_clock_reserve_tiles_and_keep_markers_live():
+    from game import routines, navigation
+    from game.atlas import AtlasState
+    from types import SimpleNamespace
+    save = _save_with([('breezel',7)])
+    save.tracked_quest = 'tavi_shoalfin'
+    save.world_clock = 39.99
+    world = _world_at(save,'saltwind',24,8,'right')
+    assert world._tracked_route()[0] == (29,9)
+    idle = SimpleNamespace(pressed=lambda key:False, down=lambda key:False)
+    world.update(idle,.02)
+    tavi = next(iter(world.residents.values()))
+    assert tavi['target'] == (28,9) and world._blocked(28,9) and world._blocked(29,9)
+    world.update(idle,routines.STEP/2)
+    assert routines.position(tavi) == (28.5,9)
+    world.draw(pygame.Surface((800,576)))
+    assert world._tracked_route()[1]
+    for _ in range(22):
+        world.update(idle,.05)
+    assert not world._blocked(29,9) and world._blocked(27,9)
+    assert world._tracked_route()[0] == (27,9)
+    assert AtlasState(world.app).pins['tavi_shoalfin'].tile == (27,9)
+    assert M.get_map('saltwind').npc_at(29,9)['name'] == 'Tavi'
+    # Standing on a scheduled stop when loading and standing beside a resident both take priority.
+    save.world_clock = 150
+    world = _world_at(save,'saltwind',25,9,'right')
+    assert not world._blocked(25,9)
+    assert navigation.objective(save,'tavi_shoalfin',world.live_positions()).tile == (26,9)
+    assert world._front_interaction()[2] == 'Tavi' and world._interact()
+    assert Q.is_active(save,'tavi_shoalfin')
+    assert navigation.objective(GameData(),'tavi_shoalfin').tile == (29,9)
+
+
+def test_derby_quest_changes_from_board_to_pier_then_live_turn_in_once():
+    from game import navigation
+    save = _save_with([('finnow',8)])
+    assert 'rainbell' not in navigation.missions(save)
+    save.quests['tavi_shoalfin'] = Q.DONE
+    assert 'rainbell' in navigation.missions(save)
+    world = _world_at(save,'saltwind',29,8,'down')
+    assert world._interact() and Q.is_active(save,'rainbell')
+    save.tracked_quest = 'rainbell'
+    board = _world_at(save,'saltwind',24,8,'up')
+    assert board._tracked_route()[0] == (24,7) and board._interact()
+    board.app.stack[-1].update(_menu_input(action='confirm'),0)
+    assert board._tracked_route()[0] == (31,8)
+    board._derby_finish('caught')
+    assert '1/2' in board._tracked_route()[2]
+    save = GameData.from_dict(save.serialize())
+    pier = _world_at(save,'saltwind',30,8,'right')
+    pier._derby_finish('caught')
+    assert save.has_flag('rainbell_won') and Q.step_index(save,'rainbell') == 1
+    save.world_clock = 149
+    world = _world_at(save,'saltwind',25,8,'down')
+    assert world._tracked_route()[0] == (25,9)
+    assert world._interact() and Q.is_done(save,'rainbell') and save.tracked_quest is None
+    assert save.money == 720 and save.inventory.count('prime_crystal') == 1
+    _dismiss_world_dialogue(world)
+    world._interact()
+    assert save.money == 720
+
+
+def test_living_world_wardrobe_preview_commit_cancel_unlock_and_legacy():
+    from game import style
+    from game.menus import PauseMenuState
+    from game.wardrobe import WardrobeState
+    save = GameData.from_dict({'started':False})
+    assert save.outfit == style.DEFAULT
+    app = _StubApp(save)
+    pause = PauseMenuState(app)
+    pause.menu.index = next(i for i,m in enumerate(pause.menu.items) if m.value=='wardrobe')
+    pause.update(_menu_input(action='confirm'),0)
+    state = app.stack[-1]
+    assert isinstance(state,WardrobeState)
+    state.update(_menu_input('left'),0)
+    assert state.locked()
+    state.update(_menu_input(action='confirm'),0)
+    assert app.stack[-1] is state and save.outfit == style.DEFAULT
+    state.update(_menu_input(action='cancel'),0)
+    assert save.outfit == style.DEFAULT
+    state = WardrobeState(app)
+    app.push(state)
+    state.update(_menu_input(action='run'),0)
+    for _ in range(5):
+        state.update(_menu_input('right'),.15)
+        state.update(_menu_input('down'),.15)
+        state.update(_menu_input(action='menu'),.15)
+        state.draw(pygame.Surface((800,576)))
+    assert save.outfit == style.DEFAULT
+    state.update(_menu_input(action='confirm'),0)
+    assert save.outfit == ('Berry','Mint','Chestnut','Peach','Trail cap')
+    assert GameData.from_dict(save.serialize()).outfit == save.outfit
+    assert GameData().outfit == style.DEFAULT
+    bad = GameData.from_dict({'outfit':{'Coat':'Rainbell','Skin':[], 'Hair':'Bogus'}})
+    assert bad.outfit == style.DEFAULT
+    save.set_flag('rainbell_won')
+    state = WardrobeState(app)
+    app.push(state)
+    state.update(_menu_input(action='run'),0)
+    state.update(_menu_input('left'),0)
+    assert not state.locked()
+    state.update(_menu_input(action='confirm'),0)
+    assert GameData.from_dict(save.serialize()).outfit[0] == 'Rainbell'
+
+
+def test_living_world_every_walk_frame_and_headwear_preserve_source():
+    from game import ui, style, routines
+    from game.wardrobe import player_frame
+    def pixels(s):
+        return pygame.image.tobytes(s,'RGBA')
+    for d in ('left','right','up','down'):
+        for name in routines.ROUTES:
+            steps = [ui._char_png_for(ui._slug(name),d,i) for i in range(3)]
+            assert len({pixels(s) for s in steps}) == 3 and all(s.get_bounding_rect().bottom==39 for s in steps)
+        for i in range(3):
+            original = pixels(ui._char_png_for('player',d,i))
+            assert original == pixels(player_frame(style.DEFAULT,d,i))
+            for hat in style.PALETTES['Headwear']:
+                look = ('Rainbell','Rose','Honey','Umber',hat)
+                art = player_frame(look,d,i)
+                assert pixels(art) != original and art.get_bounding_rect().bottom==39
+            assert pixels(ui._char_png_for('player',d,i)) == original
+
+
+def test_living_world_all_routine_stops_are_safe_and_offers_are_reachable():
+    from game import routines, navigation
+    for mid, x,y in (('vale',25,9),('saltwind',1,8)):
+        save = _save_with([('sprigit',6)])
+        for npc in M.MAP_DEFS[mid]['npcs']:
+            route = routines.ROUTES.get(npc['name'])
+            if not route:
+                continue
+            path, times = route
+            assert path[0] == (npc['x'],npc['y'])
+            for a,b in zip(path,path[1:]):
+                assert abs(a[0]-b[0])+abs(a[1]-b[1]) == 1
+            for clock,_ in times:
+                save.world_clock = clock
+                world = _world_at(save,mid,x,y,'left')
+                for p in path:
+                    assert world.map.tile_walkable(*p) and p not in world.map.warps and p not in world.map.fixtures
+                for qid in npc.get('offers',()):
+                    pin = navigation.objective(save,qid,world.live_positions())
+                    assert pin.tile == routines.destination(npc['name'],clock)
+                    assert navigation.guidance(world,pin)[1], (clock,qid,pin)
+
+
 # Direct runner
 # ---------------------------------------------------------------------------
 def _run_all():

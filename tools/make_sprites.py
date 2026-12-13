@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SPRITES = ROOT / "assets" / "sprites"
 sys.path.insert(0, str(ROOT))
 from game.data import SPECIES
+from game.routines import ROUTES
+from game.ui import _slug
 
 
 def _contact_sheet(creatures, characters):
@@ -49,11 +51,12 @@ def main():
             creatures.append((species["name"], art.surf))
         elif path.is_file():
             creatures.append((species["name"], pygame.image.load(path)))
+    walkers = {'player'} | {_slug(name) for name in ROUTES}
     for name, design in DESIGNS.items():
         for facing in ("down", "up", "right"):
             sprite = character(design, facing)
             pygame.image.save(sprite, args.output / "characters" / f"{name}_{facing}.png")
-            if name == "player":
+            if name in walkers:
                 for pose in (1, 2):
                     step = character(design, facing, pose)
                     pygame.image.save(step, args.output / "characters" / f"{name}_{facing}_{pose}.png")

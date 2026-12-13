@@ -1,17 +1,18 @@
 # Spiritbound development plan
 
-**Kickoff: December 13, 2026 · v1.3.0 — The Companion Update**
+**Current milestone: v1.4.0 — The Living World Update**
 
-The first milestone is a round trip: take an Aether out of reserve, give it a name, walk together, then save and reload with that same companion beside you. [Release history](README.md#update-history) records shipped versions. This plan describes targets, not publication dates.
+[The Companion Update](https://github.com/hawaiizfynest/spiritbound/releases/tag/v1.3.0) shipped December 13, 2026. The next milestone is a rainy fishing trip: find Tavi, earn derby stamps, unlock a coat, then save and reload with the same look. See the [update history](README.md#update-history) for build notes and [Releases](https://github.com/hawaiizfynest/spiritbound/releases) for published downloads.
 
 ## Development timeline
 
-- **December 13 — local candidate.** Add save recovery before storage transfers, then build profiles, walking and battle poses, quests and atlas routes. Verify with a copy of an existing save and produce a standalone Windows build.
-- **Next three playtest sessions — release review.** Follow the checks below. Day 1 focuses on saves and menus, Day 2 on movement and quest progression, Day 3 on the packaged game. Address blockers before publishing.
-- **First week after publication — stability review.** Prioritize reports of lost progress, blocked paths, inaccessible controls and rendering issues. Decide whether a patch is needed before starting new content.
-- **Next development cycle — choose one prototype.** Start with the Saltwind weather experiment unless playtest feedback points to a higher priority. Expand it only if the existing quest routes still work.
+- **December 13 — local build.** Test coastal weather and repeatable fishing rewards before extending the forecast to Vale and Whisper Route. Verify that residents still have reachable quest markers.
+- **Playtest 1 · 5 minutes.** Continue a copy of an older save. Change your appearance in Pause → Wardrobe. Rotate, cancel, then apply a different look. Check it outdoors and indoors.
+- **Playtest 2 · 10–15 minutes.** Track The Rainbell Derby after Tavi’s Shoalfin quest. Use the blue fish board to wait for rain. Bond at the pier, save after one stamp, restart, then finish the pair. Check the Rainbell coat and report to Tavi. A second round should pay items but not a second quest reward.
+- **Playtest 3 · 5 minutes.** Follow Pell or Tavi as they move. Try crossing their path. Check that the atlas, local prompts and encounter previews agree across weather changes, and verify controller input.
+- **After publication.** Review save issues, blocked routes and reward balance before deciding whether to patch or prototype a field ability.
 
-## Companion Update playtest timeline
+## Companion Update regression checklist
 
 Each phase depends on the previous one. The time windows below are a suggested hands-on playtest schedule for a release candidate, not a countdown to an automatic push. Stop at the first failed check and retest after a fix.
 
@@ -30,19 +31,16 @@ Each phase depends on the previous one. The time windows below are a suggested h
 
 | Candidate | Focus | First playable test before expanding scope |
 |---|---|---|
-| v1.4 · Living World | Weather, NPC routines, customization and town activities | A rainy day in Saltwind changes encounters and a fishing event without making quest givers unreachable. |
 | v1.5 · Adventure Mechanics | Field abilities, hidden routes and puzzles | Revisit one earlier route to open a shortcut. Story progress must not depend on keeping a particular species in the party. |
 | v2.0 · Echoes Beyond the Spring | New regions, Aethers and an ongoing story | Prototype Verdant Hollow with one settlement, dungeon and guardian before committing to a five-region expansion. |
 | v2.1 and beyond | Rematches, rare encounters, New Game Plus | Carry a completed save into a separate challenge slot without replacing the original. |
 
-### Planning windows after v1.3.0
+### Planning windows after v1.4.0
 
 Use these as review checkpoints, not deadlines. Each assumes active development and playtest feedback; a failed check takes priority over starting the next phase.
 
-- **Week 1:** triage the Companion Update and fix save, movement or controls regressions first.
-- **Weeks 2–3:** try rain and one weather-dependent event at Saltwind. Review before extending weather to other regions.
-- **Weeks 4–6:** if that prototype works, try NPC routines and one repeatable activity. Decide what belongs in a Living World release.
-- **Following cycle:** test one field ability and one optional shortcut before planning a wider puzzle system. Estimate a new region only after those mechanics are stable.
+- **Week 1:** prioritize Living World playtest feedback and any regressions.
+- **Following cycle:** test one field ability and one optional shortcut. Estimate a new region only after those mechanics are stable.
 
 Trading and multiplayer remain separate ideas; neither is a dependency for the single-player campaign.
 

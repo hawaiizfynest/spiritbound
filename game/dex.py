@@ -12,8 +12,8 @@ Status per species:
   bonded   - caught or owned at some point
 
 Completion counts only *bondable* species, so 100% is actually reachable - the
-boss (Nullith) can be seen but never bonded, so it's excluded from the bonded
-denominator (it still counts toward "seen").
+guardians can be seen but never bonded, so they are excluded from bonded
+completion and still count toward "seen".
 
 Written by LJ "HawaiizFynest" Eblacas
 """
@@ -21,8 +21,8 @@ Written by LJ "HawaiizFynest" Eblacas
 from .data import SPECIES, weaknesses, resistances
 
 # Species that can be encountered but never bonded (kept out of the bonded
-# completion denominator so the dex can reach 100%). The boss guardian only.
-UNBONDABLE = frozenset({"nullith"})
+# completion denominator so the dex can reach 100%).
+UNBONDABLE = frozenset({"nullith", "bellreign"})
 
 UNKNOWN = "unknown"
 SEEN = "seen"
@@ -42,6 +42,15 @@ def total_species():
 def bondable_species():
     """Species that count toward bonded completion (excludes the boss)."""
     return [sid for sid in SPECIES if sid not in UNBONDABLE]
+
+
+def filtered_order(save, filter_id):
+    """Keep catalog numbers stable as the player filters the list."""
+    if filter_id == SEEN:
+        return [sid for sid in SPECIES if sid in save.dex_seen]
+    if filter_id == BONDED:
+        return [sid for sid in SPECIES if sid in save.dex_bonded]
+    return order()
 
 
 def entry_status(save, species_id):

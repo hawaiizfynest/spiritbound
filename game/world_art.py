@@ -1,0 +1,411 @@
+"""Original overworld pixel art. Architecture is composited into terrain chunks."""
+from functools import lru_cache
+import random
+
+import pygame
+
+from .config import TILE
+
+INK = '#30283e'
+CREAM = '#f2d7a8'
+BRASS = '#e3ad57'
+WOOD = '#754a45'
+PALE_WOOD = '#c89160'
+
+# Roof light/mid/shadow, plaster, trim, and shutter canvas.
+FACADES = {
+    'home': ('#df8c57', '#b75a44', '#713c46', '#e6ba83', '#784f43', '#75926a'),
+    'clinic': ('#a99bc0', '#7878a8', '#51486c', '#f0dac2', '#806d86', '#c46e82'),
+    'shop': ('#ebbc69', '#bc8253', '#805445', '#e5be8a', '#795044', '#689690'),
+    'chandlery': ('#87b0ab', '#4d848d', '#315469', '#d9cfb4', '#56697a', '#dd9869'),
+    'snow_lodge': ('#e4f0e9', '#8caab6', '#476475', '#dfc6a9', '#62515e', '#81a8b7'),
+}
+
+# Wall, floor light/mid/shadow, woodwork, and textile.
+ROOMS = {
+    'home': ('#d4a97b', '#b28059', '#a67352', '#875746', '#775047', '#a65366'),
+    'clinic': ('#d1d8cf', '#97ada9', '#8ca39f', '#718787', '#526f78', '#548b89'),
+    'shop': ('#d5b383', '#b28a63', '#a67e59', '#89614e', '#725042', '#538586'),
+    'chandlery': ('#bbc9bc', '#a3a39a', '#969b96', '#777e7c', '#4c6672', '#446b82'),
+    'lodge': ('#b9bfba', '#bd987b', '#a68774', '#806457', '#664c57', '#648e98'),
+}
+
+
+def _rect(s, color, x, y, w, h):
+    s.fill(color, (x, y, w, h))
+
+
+def _poly(s, color, *points):
+    pygame.draw.polygon(s, color, points)
+
+
+def _line(s, color, *points, width=1):
+    pygame.draw.lines(s, color, False, points, width)
+
+
+def _diamond(s, color, x, y, rx, ry):
+    _poly(s, color, (x, y-ry), (x+rx, y), (x, y+ry), (x-rx, y))
+
+
+def _window(s, x, y, w, h, shutter):
+    _rect(s, INK, x-5, y+2, w+10, h-2)
+    _rect(s, shutter, x-4, y+3, 3, h-4)
+    _rect(s, shutter, x+w+1, y+3, 3, h-4)
+    _rect(s, WOOD, x, y, w, h)
+    _rect(s, '#527b92', x+2, y+2, w-4, h-4)
+    _poly(s, '#7faab6', (x+2, y+2), (x+w-5, y+2), (x+2, y+h-5))
+    _rect(s, CREAM, x+w//2, y+2, 1, h-4)
+    _rect(s, CREAM, x+2, y+h//2, w-4, 1)
+    _rect(s, INK, x-2, y+h-1, w+4, 3)
+    _rect(s, CREAM, x-1, y+h-1, w+2, 1)
+
+
+def _emblem(s, theme, x, y):
+    if theme == 'clinic':
+        _rect(s, CREAM, x-1, y-4, 3, 9)
+        _rect(s, CREAM, x-4, y-1, 9, 3)
+    elif theme == 'home':
+        _line(s, CREAM, (x-5, y), (x, y-5), (x+5, y), width=2)
+        _rect(s, CREAM, x-3, y, 7, 4)
+        _rect(s, WOOD, x, y+1, 2, 3)
+    elif theme == 'chandlery':
+        _line(s, CREAM, (x-5, y+1), (x-3, y+4), (x+3, y+4), (x+5, y+1))
+        _rect(s, CREAM, x, y-5, 1, 9)
+        _rect(s, CREAM, x-2, y-3, 5, 1)
+    else:
+        _rect(s, CREAM, x-4, y-3, 9, 8)
+        _rect(s, WOOD, x-3, y, 7, 1)
+        _rect(s, CREAM, x-2, y-5, 5, 2)
+
+
+@lru_cache(maxsize=12)
+def facade(theme, width, door_col):
+    roof_hi, roof, roof_shade, plaster, trim, shutter = FACADES[theme]
+    w = width * TILE
+    s = pygame.Surface((w, 3*TILE), pygame.SRCALPHA)
+    dx = door_col*TILE + TILE//2
+    # Entire facade sits inside its collision footprint. The doorstep is open.
+    _rect(s, '#263b38', 6, 44, w-12, 49)
+    _rect(s, trim, 9, 43, w-18, 48)
+    _rect(s, plaster, 13, 53, w-26, 30)
+    _rect(s, '#00000022', 13, 55, w-26, 5)
+    for x in range(19, w-21, 15):
+        _line(s, '#8c6c5c55', (x, 66+x%7), (x+5, 66+x%7))
+    _rect(s, trim, 11, 82, w-22, 9)
+    for x in range(12, w-13, 11):
+        _rect(s, '#ffffff28', x, 83, 8, 3)
+    for col in range(width):
+        if col != door_col and (col in (1, width-2) or (theme == 'clinic' and col == 2)):
+            _window(s, col*TILE+7, 63, 18, 15, shutter)
+    for x in (12, w-16):
+        _rect(s, trim, x, 53, 4, 34)
+        _rect(s, '#ffffff30', x, 58, 1, 23)
+    _rect(s, INK, dx-13, 60, 26, 31)
+    _rect(s, trim, dx-11, 61, 22, 29)
+    _rect(s, '#432f3d', dx-8, 65, 16, 25)
+    _rect(s, '#a37366', dx-7, 66, 14, 10)
+    _rect(s, '#67404a', dx-7, 77, 14, 12)
+    _rect(s, BRASS, dx+4, 78, 2, 3)
+    _rect(s, '#b69b83', dx-13, 89, 26, 4)
+    _rect(s, CREAM, dx-12, 89, 24, 1)
+    # Roof silhouette and staggered shingles, clipped to its profile.
+    left, right = (23, w-24) if theme == 'home' else (17, w-18)
+    shape = ((2, 49), (15, 21), (left, 10), (right, 10), (w-14, 23), (w-3, 48))
+    r = pygame.Surface(s.get_size(), pygame.SRCALPHA)
+    _poly(r, roof, *shape)
+    _poly(r, roof_hi, (15,21), (left,10), (right,10), (w-18,20), (11,31))
+    _poly(r, roof_shade, (w-29,11), (right,10), (w-14,23), (w-3,48), (w-23,48))
+    rng = random.Random(theme)
+    for row, y in enumerate(range(17, 49, 7)):
+        for x in range(3+(row%2)*7, w, 15):
+            if r.get_at((x, y)).a and x+5 < w and r.get_at((x+5, y)).a:
+                _line(r, roof_shade, (x, y-1), (x, y+2), (min(w-1, x+12), y+2))
+                if rng.randrange(3):
+                    _line(r, roof_hi, (x+2, y+3), (min(w-1, x+8), y+3))
+    s.blit(r, (0, 0))
+    _line(s, INK, *shape, shape[0], width=2)
+    _rect(s, roof_shade, 2, 48, w-4, 6)
+    _rect(s, roof_hi, 4, 48, w-8, 2)
+    if theme in ('home', 'clinic'):
+        x = w-44 if theme == 'home' else 29
+        _rect(s, INK, x, 4, 13, 23)
+        _rect(s, trim, x+2, 6, 9, 19)
+        _rect(s, plaster, x+2, 12, 7, 2)
+        _rect(s, plaster, x+1, 6, 12, 3)
+        _rect(s, INK, x-2, 2, 17, 4)
+    if theme in ('shop', 'chandlery'):
+        _poly(s, INK, (dx-32,54), (dx+32,54), (dx+36,62), (dx-36,62))
+        for x in range(dx-31, dx+32, 8):
+            _rect(s, shutter if (x-dx+31)//8 % 2 == 0 else CREAM, x, 55, 7, 6)
+    badge_y = 40
+    _rect(s, INK, dx-9, badge_y-7, 19, 15)
+    _rect(s, shutter, dx-8, badge_y-6, 17, 13)
+    _emblem(s, theme, dx, badge_y)
+    return s
+
+
+def _bottle(s, x, y, color):
+    _rect(s, INK, x, y+2, 7, 8)
+    _rect(s, color, x+1, y+3, 5, 6)
+    _rect(s, BRASS, x+2, y, 3, 3)
+    _rect(s, CREAM, x+2, y+5, 3, 2)
+
+
+def _shelf(s, x, y, theme, seed):
+    _rect(s, INK, x+2, y+1, 28, 28)
+    _rect(s, PALE_WOOD, x+3, y+2, 26, 4)
+    _rect(s, WOOD, x+4, y+6, 24, 20)
+    rng = random.Random(seed)
+    for dy in (6, 16):
+        for dx in (6, 13, 20):
+            color = rng.choice(('#a95a67', '#65a2a1', '#749474', '#d59668', '#8084a7'))
+            if theme in ('shop', 'chandlery') and seed%2:
+                _bottle(s, x+dx, y+dy, color)
+            else:
+                _rect(s, color, x+dx, y+dy+1, 5, 8)
+                _rect(s, CREAM, x+dx+1, y+dy+3, 3, 1)
+        _rect(s, PALE_WOOD, x+4, y+dy+9, 24, 2)
+
+
+def _furniture(s, ch, x, y, theme, seed):
+    wall, light, floor, dark, trim, textile = ROOMS[theme]
+    if ch == 'h':
+        _shelf(s, x, y, theme, seed)
+    elif ch == 'K':
+        _rect(s, INK, x, y+6, 32, 21)
+        _rect(s, trim, x, y+12, 32, 14)
+        _rect(s, light, x, y+7, 32, 5)
+        _rect(s, CREAM, x, y+7, 32, 1)
+        _rect(s, dark, x+3, y+15, 26, 8)
+        _rect(s, BRASS, x+14, y+15, 4, 1)
+        if seed%3 == 2:
+            _rect(s, WOOD, x+6, y+2, 15, 9)
+            _rect(s, CREAM, x+7, y+2, 12, 6)
+            _line(s, trim, (x+9, y+4), (x+16, y+4))
+    elif ch == 'b':
+        _rect(s, INK, x+4, y+2, 24, 29)
+        _rect(s, trim, x+5, y+3, 22, 27)
+        _rect(s, '#f2e8d7', x+7, y+5, 18, 10)
+        _rect(s, '#b3c1bf', x+9, y+6, 14, 6)
+        _rect(s, '#fff5de', x+10, y+6, 12, 4)
+        _rect(s, textile, x+6, y+14, 20, 14)
+        _rect(s, CREAM, x+6, y+14, 20, 2)
+        _line(s, light, (x+9,y+17), (x+9,y+25), (x+23,y+25), (x+23,y+17))
+    elif ch == 'm':
+        _rect(s, INK, x+1, y+3, 30, 25)
+        _rect(s, '#958787', x+2, y+5, 28, 19)
+        _rect(s, '#443345', x+7, y+10, 18, 14)
+        _poly(s, '#e17c4e', (x+9,y+23), (x+11,y+16), (x+14,y+19), (x+18,y+12), (x+22,y+22))
+        _diamond(s, BRASS, x+16, y+21, 4, 3)
+        _rect(s, '#a16d59', x, y+3, 32, 4)
+        _rect(s, '#b3978a', x+1, y+24, 30, 4)
+    elif ch == 't':
+        _rect(s, INK, x, y+7, 32, 19)
+        _rect(s, WOOD, x, y+17, 32, 7)
+        _rect(s, PALE_WOOD, x, y+8, 32, 10)
+        _rect(s, CREAM, x, y+8, 32, 1)
+        pygame.draw.ellipse(s, textile, (x+8, y+10, 13, 6))
+        _rect(s, BRASS, x+13, y+11, 5, 3)
+    elif ch == 'c':
+        _rect(s, INK, x+8, y+5, 16, 22)
+        _rect(s, PALE_WOOD, x+9, y+6, 14, 8)
+        _rect(s, textile, x+9, y+14, 14, 8)
+        _rect(s, floor, x+11, y+24, 10, 3)
+    elif ch == 'p':
+        _poly(s, INK, (x+8,y+19), (x+24,y+19), (x+21,y+29), (x+11,y+29))
+        _rect(s, PALE_WOOD, x+10, y+20, 12, 6)
+        _rect(s, WOOD, x+13, y+26, 7, 2)
+        for dx, dy, color in ((-5, -3, '#4f866b'), (3,-8,'#5f9975'), (6,-2,'#397263'), (0,-11,'#90b886')):
+            _diamond(s, color, x+16+dx, y+15+dy, 5, 5)
+        _line(s, '#356451', (x+16,y+7), (x+16,y+20))
+
+
+def _room(m):
+    theme = m.theme
+    wall, light, floor, dark, trim, textile = ROOMS[theme]
+    w, h = m.w*TILE, m.h*TILE
+    s = pygame.Surface((w, h))
+    s.fill(floor)
+    rng = random.Random(theme)
+    for y in range(0, h, 8):
+        shade = light if y%24 == 8 else floor
+        _rect(s, shade, 0, y, w, 7)
+        _rect(s, dark, 0, y+7, w, 1)
+        for x in range((y//8%3)*17, w, 51):
+            _rect(s, dark, x, y, 1, 7)
+            gx = x+rng.randrange(5, 29)
+            _rect(s, light, gx, y+2, rng.randrange(4, 14), 1)
+    for y, row in enumerate(m.grid):
+        for x, ch in enumerate(row):
+            px, py = x*TILE, y*TILE
+            if ch in 'Ww':
+                if y == 0:
+                    _rect(s, trim, px, py, 32, 32)
+                    _rect(s, wall, px, py+5, 32, 19)
+                    _rect(s, light, px, py+26, 32, 2)
+                    if ch == 'w':
+                        _window(s, px+7, py+5, 18, 17, textile)
+                    elif x in (5, 7):
+                        _rect(s, trim, px+8, py+8, 16, 12)
+                        _emblem(s, theme, px+16, py+14)
+                else:
+                    _rect(s, INK, px, py, 32, 32)
+                    if x in (0, m.w-1):
+                        bx = px+20 if x == 0 else px
+                        _rect(s, trim, bx, py, 12, 32)
+                        _rect(s, light, bx+4, py, 2, 32)
+                    if y == m.h-1:
+                        _rect(s, trim, px, py, 32, 12)
+                        _rect(s, light, px, py, 32, 2)
+            elif ch == 'd' and theme == 'lodge':
+                _rect(s, trim, px, py, 32, 32)
+                _rect(s, INK, px+5, py+2, 22, 30)
+                _rect(s, WOOD, px+7, py+4, 18, 28)
+                _rect(s, BRASS, px+20, py+21, 3, 3)
+            elif ch == 'e':
+                _rect(s, INK, px, py+23, 32, 9)
+                _rect(s, trim, px, py+21, 32, 4)
+                _rect(s, textile, px+2, py+1, 28, 19)
+                _poly(s, CREAM, (px+10,py+7), (px+22,py+7), (px+16,py+14))
+            elif ch == 'r':
+                left = 4 if m.char_at(x-1,y) != 'r' else 0
+                top = 4 if m.char_at(x,y-1) != 'r' else 0
+                right = 4 if m.char_at(x+1,y) != 'r' else 0
+                bottom = 4 if m.char_at(x,y+1) != 'r' else 0
+                _rect(s, trim, px+left, py+top, 32-left-right, 32-top-bottom)
+                _rect(s, CREAM, px+left*2, py+top*2, 32-(left+right)*2, 32-(top+bottom)*2)
+                _rect(s, textile, px+left*2+bool(left), py+top*2+bool(top),
+                      32-(left+right)*2-bool(left)-bool(right), 32-(top+bottom)*2-bool(top)-bool(bottom))
+                _diamond(s, trim, px+16, py+16, 8, 6)
+                _diamond(s, CREAM, px+16, py+16, 3, 2)
+            elif ch in 'hKbmtcp':
+                _furniture(s, ch, px, py, theme, x+y*17)
+    return s
+
+
+def map_dressing(m):
+    pieces = []
+    for x, y, width, theme, door in m.buildings:
+        image = facade(theme, width, door-x)
+        pieces.append((image, image.get_rect(topleft=(x*TILE, y*TILE))))
+    if m.theme in ROOMS:
+        image = _room(m)
+        pieces.append((image, image.get_rect()))
+    return pieces
+
+
+@lru_cache(maxsize=32)
+def boardwalk(mask, seed):
+    s = pygame.Surface((32, 32))
+    s.fill('#517d85')
+    for y in range(0, 32, 8):
+        _rect(s, '#6b5351', 0, y, 32, 8)
+        _rect(s, PALE_WOOD if (y//8+seed)%3 else '#b08058', 0, y, 32, 6)
+        _rect(s, '#d8ad79', 0, y, 32, 1)
+        _rect(s, WOOD, 3, y+3, 2, 1)
+        _rect(s, WOOD, 27, y+3, 2, 1)
+        _rect(s, '#9c7356', 10+y//2, y+4, 6, 1)
+    for i, (x, y, w, h) in enumerate(((0,0,32,4),(0,28,32,4),(0,0,4,32),(28,0,4,32))):
+        if mask & (1 << i):
+            _rect(s, WOOD, x, y, w, h)
+            _rect(s, '#d4a476', x, y, w, 1 if i<2 else h)
+            if i>=2:
+                _rect(s, WOOD, x+1, y, w-1, h)
+    return s
+
+
+@lru_cache(maxsize=12)
+def vault_tile(kind, col, row):
+    s = pygame.Surface((32, 32))
+    s.fill('#353445')
+    for y in (0, 16):
+        offset = (y//16 + row) % 2 * 8
+        for x in range(-offset, 32, 16):
+            color = '#5e6372' if (x//16 + y//16 + col) % 2 else '#676d79'
+            _rect(s, color, x+1, y+1, 15, 14)
+            _line(s, '#777c85', (x+2, y+1), (x+14, y+1))
+    if kind == 'path' and col:
+        _diamond(s, '#3a5d64', 16, 16, 8, 7)
+        _diamond(s, '#789e9a', 16, 16, 3, 3)
+    if kind == 'exit':
+        for y in (8, 14, 20, 26):
+            _rect(s, '#343449', 3, y, 26, 6)
+            _rect(s, '#8a9397', 3, y, 26, 2)
+    return s
+
+
+@lru_cache(maxsize=52)
+def prop(kind, active=False, frame=0):
+    s = pygame.Surface((32, 32), pygame.SRCALPHA)
+    if kind == 'block':
+        _poly(s, INK, (3,12), (10,6), (24,6), (29,11), (29,24), (23,29), (5,28), (3,24))
+        _poly(s, '#736e82', (5,13), (11,8), (24,8), (27,12), (22,17), (5,18))
+        _poly(s, '#4e4e6d', (5,18), (22,17), (27,13), (27,23), (22,27), (5,26))
+        _diamond(s, '#f4df9a' if active else '#a7b3bd', 16, 15, 5, 3)
+    elif kind == 'plate':
+        _diamond(s, INK, 16, 19, 14, 9)
+        _diamond(s, '#79849e', 16, 18, 12, 7)
+        _diamond(s, '#f3cd73' if active else '#56868c', 16, 17, 7, 4)
+    elif kind == 'cache':
+        _diamond(s, '#eff2d7', 17, 17, 2 + frame % 2, 4)
+        _rect(s, '#a2c2bd', 10, 22, 14, 2)
+    elif kind == 'fish':
+        for i in range(2):
+            rx = 3 + 2*frame + i*6
+            pygame.draw.ellipse(s, '#a2dedb', (16-rx, 17-rx//2, rx*2, rx), 1)
+        _rect(s, CREAM, 15, 16, 2, 2)
+    elif kind == 'lantern':
+        pygame.draw.ellipse(s, '#352b4360', (5, 24, 24, 7))
+        _rect(s, INK, 13, 15, 6, 13)
+        _rect(s, PALE_WOOD, 14, 15, 2, 12)
+        _rect(s, INK, 8, 6, 16, 13)
+        _rect(s, '#e1a34b' if active else '#424558', 10, 8, 12, 9)
+        _diamond(s, '#fff0b1' if active else '#58677a', 16, 12, 3, 4 if frame%2 else 3)
+        _poly(s, INK, (7,7),(12,3),(20,3),(24,7))
+        _rect(s, BRASS, 13, 4, 6, 1)
+        if active:
+            _rect(s, '#f4bc71', 6, 11, 1, 2)
+            _rect(s, '#f4bc71', 24, 15, 1, 2)
+    elif kind == 'seal':
+        _rect(s, INK, 2, 10, 28, 17)
+        _rect(s, '#71848d', 3, 11, 26, 15)
+        _rect(s, '#293d52' if active else '#726076', 6, 14, 20, 9)
+        _rect(s, '#a4aaa3', 2, 10, 28, 2)
+        for x in (10, 16, 22):
+            _diamond(s, '#ace0bd' if active else '#aa8674', x, 17, 2, 2)
+        if active:
+            _rect(s, '#bad4c0', 9, 22, 14, 1)
+    elif kind == 'tablet':
+        _poly(s, INK, (6,26),(6,9),(10,5),(22,5),(26,9),(26,26))
+        _rect(s, '#74808c', 8, 9, 16, 14)
+        for y, width in ((12,10),(15,8),(18,11)):
+            _rect(s, '#485568', 10, y, width, 1)
+        _rect(s, '#a4aca9', 6, 23, 20, 2)
+    elif kind == 'well':
+        pygame.draw.ellipse(s, '#292e41', (1, 14, 30, 15))
+        pygame.draw.ellipse(s, '#81928f', (3, 11, 26, 14))
+        pygame.draw.ellipse(s, '#385e69', (6, 13, 20, 9))
+        pygame.draw.ellipse(s, '#79b4af', (9-frame%2, 15, 14, 5), 1)
+        _diamond(s, CREAM, 15, 16, 2, 2)
+    elif kind in ('chest', 'open'):
+        pygame.draw.ellipse(s, '#30283e6e', (3,22,26,8))
+        _rect(s, INK, 4, 11, 24, 15)
+        _rect(s, '#a3684d', 5, 15, 22, 9)
+        _rect(s, PALE_WOOD, 5, 20, 22, 2)
+        _poly(s, INK, (4,15),(6,8),(10,5),(23,5),(27,8),(28,15))
+        _poly(s, '#bf8b60', (6,13),(8,8),(11,6),(22,6),(25,9),(26,13))
+        _rect(s, '#e0ad71', 9, 8, 14, 2)
+        if kind == 'open':
+            _rect(s, '#432f39', 6, 12, 20, 7)
+        for x in (7, 23):
+            _rect(s, '#6b626c', x, 8, 2, 16)
+        _rect(s, BRASS, 14, 13 if kind == 'chest' else 18, 4, 6)
+    elif kind == 'sign':
+        _rect(s, INK, 13, 10, 6, 17)
+        _rect(s, PALE_WOOD, 14, 10, 2, 16)
+        _rect(s, INK, 4, 5, 24, 14)
+        _rect(s, PALE_WOOD, 5, 6, 22, 10)
+        _rect(s, CREAM, 6, 6, 20, 1)
+        for w, y in ((13,9), (10,12)):
+            _rect(s, WOOD, 9, y, w, 1)
+    return s

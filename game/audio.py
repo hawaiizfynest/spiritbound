@@ -1,11 +1,8 @@
 """
 Spiritbound - audio.
 
-Guarded music + sound-effect plumbing. This is the *wiring*: the game currently
-ships no audio files, so every call here no-ops cleanly when the mixer can't
-start (no audio device / dummy SDL driver) or when a requested track/effect
-isn't present yet. Drop .ogg loops into assets/audio/music and .wav effects into
-assets/audio/sfx and they start playing - no code changes needed (#13).
+Guarded music and effects. The game ships original WAV assets. Mixer calls
+also handle unavailable devices and missing tracks or effects.
 
 Public API:
     audio.init()                       # once, after pygame is up
@@ -114,7 +111,7 @@ def write_status_log(path):
         lines += ["",
                   "Read me:",
                   " - mixer enabled False  -> this machine's audio device did not open.",
-                  " - files MISSING        -> the 'assets' folder isn't beside the program.",
+                  " - files MISSING        -> check bundled assets or the 'assets' folder beside the program.",
                   " - all OK but silent    -> check OS volume / output device, or 'muted' above."]
         with open(path, "w", encoding="utf-8") as fh:
             fh.write("\n".join(lines) + "\n")

@@ -1,16 +1,15 @@
 """
 Spiritbound - UI widgets and procedural art.
 
-Everything visual is drawn from primitives so the game ships with no image
-files. draw_creature renders a distinct stylised look per species from its
-shape + palette, draw_player / draw_npc render overworld characters, and
-Textbox / Menu provide controller-and-keyboard friendly UI.
+Creatures and characters use bundled pixel art with procedural fallbacks.
+Textbox and Menu provide controller-and-keyboard friendly UI.
 
 Written by LJ "HawaiizFynest" Eblacas
 """
 
 import math
 import os
+from functools import lru_cache
 
 import pygame
 
@@ -183,7 +182,6 @@ def _outline(art, col=(22, 22, 30), th=3):
 # ---------------------------------------------------------------------------
 # Creature rendering (baked + cached shaded sprites)
 # ---------------------------------------------------------------------------
-_creature_cache = {}
 
 
 def _eyes(art, cx, cy, S, face=1, r=None, glow=None):
@@ -633,6 +631,10 @@ _CREATURE_FEAT = {
     "breezel": ("plume", "none"),
     # fish (2)
     "finnow": ("frill", "stripes"), "marlance": ("crest", "none"),
+    "shoalfin": ("crest", "speckle"), "palewing": ("plume", "patch"),
+    "brineback": ("horns_pair", "spots"), "kelpup": ("frill", "stripes"),
+    "coilume": ("horns_pair", "vee"), "bellreign": ("crest", "stripes"),
+    "rimehare": ("ears_tall", "patch"), "noctisk": ("crest", "speckle"),
 }
 
 
@@ -781,8 +783,11 @@ def _fit_png_creature(img, B, face):
     so pixel art stays crisp), centred, flipped to match facing."""
     canvas = pygame.Surface((B, B), pygame.SRCALPHA)
     iw, ih = img.get_width(), img.get_height()
-    scale = min(B / iw, B / ih) if iw and ih else 1.0
-    nw, nh = max(1, int(round(iw * scale))), max(1, int(round(ih * scale)))
+    fit = 0.86 * min(B / iw, B / ih)
+    # Upscale whole pixels wherever possible. Small menu thumbnails still fit
+    # their slots, but full-size battle sprites retain their native pixel grid.
+    scale = int(fit) if fit >= 1 else fit
+    nw, nh = max(1, round(iw * scale)), max(1, round(ih * scale))
     scaled = pygame.transform.scale(img, (nw, nh))
     if face < 0:
         scaled = pygame.transform.flip(scaled, True, False)
@@ -790,6 +795,7 @@ def _fit_png_creature(img, B, face):
     return canvas
 
 
+@lru_cache(maxsize=192)
 def _render_creature(species_id, S, face):
     B = int(S * 2.2)
     png = _load_creature_png(species_id)
@@ -825,24 +831,52 @@ def _render_creature(species_id, S, face):
     return out, B, cy
 
 
-def draw_creature(surf, species_id, cx, cy, S, face=1, bob=0):
+@lru_cache(maxsize=64)
+def _oval_shadow(w, h, alpha, inset=0):
+    sh = pygame.Surface((w, h), pygame.SRCALPHA)
+    _ellipse(sh, (0, 0, 0, alpha), (inset, 0, w - 2 * inset, h))
+    return sh
+
+
+@lru_cache(maxsize=64)
+def _hit_silhouette(species_id, size, face):
+    sprite, _, _ = _render_creature(species_id, size, face)
+    return pygame.mask.from_surface(sprite).to_surface(setcolor=(255, 251, 227, 255),
+                                                         unsetcolor=(0, 0, 0, 0))
+
+
+@lru_cache(maxsize=40)
+def creature_silhouette(species_id, size):
+    sprite, _, _ = _render_creature(species_id, size, 1)
+    return pygame.mask.from_surface(sprite).to_surface(setcolor=(12, 16, 27, 255),
+                                                         unsetcolor=(0, 0, 0, 0))
+
+
+def draw_creature(surf, species_id, cx, cy, S, face=1, bob=0, scale=1.0, flash=0.0):
     """Draw species centred at (cx, cy). S ~ body height in px.
     face = 1 faces right, -1 faces left. bob shifts vertically (animation)."""
-    key = (species_id, int(S), 1 if face >= 0 else -1)
-    if key not in _creature_cache:
-        _creature_cache[key] = _render_creature(*key)
-    spr, B, cyc = _creature_cache[key]
-    # ground shadow
-    sh = pygame.Surface((B, max(6, B // 4)), pygame.SRCALPHA)
-    _ellipse(sh, (0, 0, 0, 70), (B * 0.22, 0, B * 0.56, max(6, B // 4)))
+    key = species_id, int(S), 1 if face >= 0 else -1
+    spr, B, cyc = _render_creature(*key)
+    if scale != 1.0:
+        # The Bond Card animates one existing sprite at a changing size. Keep
+        # those intermediate frames out of the regular creature sprite cache.
+        B = max(1, round(B * scale))
+        spr = pygame.transform.scale(spr, (B, B))
+        cyc = B // 2
+        S *= scale
+    sh = _oval_shadow(B, max(6, B // 4), 70, int(B * 0.22))
     surf.blit(sh, (int(cx - B / 2), int(cy + S * 0.4)))
-    surf.blit(spr, (int(cx - B / 2), int(cy + bob - cyc)))
+    dest = (int(cx - B / 2), int(cy + bob - cyc))
+    surf.blit(spr, dest)
+    if flash > 0 and scale == 1.0:
+        tint = _hit_silhouette(*key)
+        tint.set_alpha(int(210 * min(1.0, flash / 0.22)))
+        surf.blit(tint, dest)
 
 
 # ---------------------------------------------------------------------------
 # Overworld characters (baked + cached)
 # ---------------------------------------------------------------------------
-_char_cache = {}
 
 
 def _accessory(art, code, facing, hcx, hcy, hr, tx, ty, tw, th, cx, cy, s, shirt, trim):
@@ -1005,7 +1039,7 @@ def _accessory(art, code, facing, hcx, hcy, hr, tx, ty, tw, th, cx, cy, s, shirt
         mantle(trim)
 
 
-_char_png_cache = {}   # (key, facing) -> Surface | None
+_char_png_cache = {}   # (key, facing, pose) -> Surface | None
 
 
 def _slug(s):
@@ -1013,7 +1047,7 @@ def _slug(s):
     return "".join(c if c.isalnum() else "_" for c in str(s).lower()).strip("_")
 
 
-def _resolve_char_png(key, facing):
+def _resolve_char_png(key, facing, pose=0):
     """Find the best character PNG for key+facing under assets/sprites/characters/,
     trying directional variants then a single base file, flipping for left."""
     def load(name):
@@ -1029,6 +1063,16 @@ def _resolve_char_png(key, facing):
             return img
         except Exception:
             return None
+
+    if pose:
+        img = load(f"{key}_{facing}_{pose}")
+        if img is not None:
+            return img
+        if facing == "left":
+            img = load(f"{key}_right_{pose}")
+            if img is not None:
+                return pygame.transform.flip(img, True, False)
+        return _char_png_for(key, facing)
 
     img = load("%s_%s" % (key, facing))
     if img:
@@ -1046,12 +1090,12 @@ def _resolve_char_png(key, facing):
     return None
 
 
-def _char_png_for(key, facing):
+def _char_png_for(key, facing, pose=0):
     if not key:
         return None
-    ck = (key, facing)
+    ck = (key, facing, pose)
     if ck not in _char_png_cache:
-        _char_png_cache[ck] = _resolve_char_png(key, facing)
+        _char_png_cache[ck] = _resolve_char_png(*ck)
     return _char_png_cache[ck]
 
 
@@ -1062,18 +1106,18 @@ def _fit_png_char(png):
     B = int(s * 1.8)
     canvas = pygame.Surface((B, B), pygame.SRCALPHA)
     iw, ih = png.get_width(), png.get_height()
-    scale = min(B / iw, B / ih) if iw and ih else 1.0
+    scale = min(s / iw, (s * 1.25) / ih)
     nw, nh = max(1, int(round(iw * scale))), max(1, int(round(ih * scale)))
     scaled = pygame.transform.scale(png, (nw, nh))
     canvas.blit(scaled, ((B - nw) // 2, B - nh))   # bottom-centre
-    return canvas, B, int(s * 1.48)
+    return canvas, B, B - 1 - int(s * 0.38)
 
 
-def _render_char(palette, facing, frame, key=None, role=None):
+def _render_char(palette, facing, frame, key=None, role=None, pose=0):
     """A GBA-overworld-style person: large expressive head with real hair, a
     shirt with sleeves + collar, pants and shoes, shaded and outlined, with a
     two-frame walk. palette = (shirt, skin, hair, trim)."""
-    png = _char_png_for(key, facing) or _char_png_for(role, facing)
+    png = _char_png_for(key, facing, pose) or _char_png_for(role, facing, pose)
     if png is not None:
         # dedicated sprite (NPC-id first, then role); procedural path is fallback
         return _fit_png_char(png)
@@ -1195,31 +1239,37 @@ def _render_char(palette, facing, frame, key=None, role=None):
     return _outline(art, line, 2), B, cy
 
 
-def _draw_char(surf, cx, cy, palette, facing, step, key=None, role=None):
-    frame = (step // 7) % 2
-    ckey = (key, role, palette, facing, frame)
-    if ckey not in _char_cache:
-        _char_cache[ckey] = _render_char(palette, facing, frame, key, role)
-    spr, B, cyc = _char_cache[ckey]
+@lru_cache(maxsize=256)
+def _baked_char(palette, facing, frame=0, key=None, role=None, pose=0):
+    return _render_char(palette, facing, frame, key, role, pose)
+
+
+def _draw_char(surf, cx, cy, palette, facing, step, key=None, role=None, pose=0):
+    frame = int(pose == 2) if pose else (step // 7) % 2
+    spr, B, cyc = _baked_char(palette, facing, frame, key, role, pose)
     s = C.TILE
-    sh = pygame.Surface((int(s * 0.62), int(s * 0.2)), pygame.SRCALPHA)
-    _ellipse(sh, (0, 0, 0, 90), (0, 0, int(s * 0.62), int(s * 0.2)))
+    sh = _oval_shadow(int(s * 0.62), int(s * 0.2), 90)
     surf.blit(sh, (int(cx - s * 0.31), int(cy + s * 0.32)))
     surf.blit(spr, (int(cx - B / 2), int(cy - cyc)))
 
 
-def draw_trainer(surf, palette, cx, cy, S, face=-1):
-    """A larger battle-scale trainer, built from the baked character art so it
-    stays consistent with the overworld NPC. (cx, cy) is where the feet stand."""
+@lru_cache(maxsize=32)
+def _baked_trainer(palette, facing, size, key, role):
+    spr, B, cyc = _baked_char(palette, facing, key=key, role=role)
+    scale = max(1, int(size * 2.4) // B)
+    width = B * scale
+    bounds = spr.get_bounding_rect()
+    foot = (bounds.bottom - 1 if bounds.height else cyc) * scale
+    return pygame.transform.scale(spr, (width, width)), foot
+
+
+def draw_trainer(surf, palette, cx, cy, S, face=-1, key=None, role=None):
+    """Draw the overworld NPC at battle scale, with feet at (cx, cy)."""
     facing = "left" if face < 0 else "right"
-    spr, B, cyc = _render_char(palette, facing, 0)
-    scale = max(1.0, (S * 2.4) / B)
-    bw, bh = int(B * scale), int(B * scale)
-    big = pygame.transform.scale(spr, (bw, bh))
-    foot = (cyc + 0.32 * C.TILE) * scale          # figure's feet in scaled coords
+    big, foot = _baked_trainer(palette, facing, S, _slug(key) if key else None, role)
+    bw = big.get_width()
     sw = int(bw * 0.42)
-    sh = pygame.Surface((sw, max(6, sw // 4)), pygame.SRCALPHA)
-    _ellipse(sh, (0, 0, 0, 85), (0, 0, sw, max(6, sw // 4)))
+    sh = _oval_shadow(sw, max(6, sw // 4), 85)
     surf.blit(sh, (int(cx - sw / 2), int(cy - max(6, sw // 4) // 2)))
     surf.blit(big, (int(cx - bw / 2), int(cy - foot)))
 
@@ -1227,8 +1277,8 @@ def draw_trainer(surf, palette, cx, cy, S, face=-1):
 PLAYER_PALETTE = ((58, 104, 168), (228, 196, 160), (74, 52, 40), C.ACCENT)
 
 
-def draw_player(surf, cx, cy, facing, step):
-    _draw_char(surf, cx, cy, PLAYER_PALETTE, facing, step, key="player", role="player")
+def draw_player(surf, cx, cy, facing, pose):
+    _draw_char(surf, cx, cy, PLAYER_PALETTE, facing, 0, key="player", pose=pose)
 
 
 def draw_npc(surf, cx, cy, facing, palette, step=0, key=None, role=None):
@@ -1259,15 +1309,15 @@ NPC_PALETTES = {
 class Textbox:
     LINES_PER_PAGE = 3
 
-    def __init__(self, text, speaker=None):
+    def __init__(self, text, speaker=None, speed=60.0):
         self.speaker = speaker
         inner_w = C.SCREEN_W - 72
         lines = wrap_text(text, 22, inner_w)
         self.pages = [lines[i:i + self.LINES_PER_PAGE]
                       for i in range(0, len(lines), self.LINES_PER_PAGE)] or [[""]]
         self.page = 0
-        self.shown = 0.0
-        self.speed = 60.0
+        self.speed = speed
+        self.shown = len(self._full()) if speed == 0 else 0.0
         self.blink = 0.0
 
     def _full(self):
@@ -1287,11 +1337,11 @@ class Textbox:
             return "reveal"
         if self.page < len(self.pages) - 1:
             self.page += 1
-            self.shown = 0.0
+            self.shown = len(self._full()) if self.speed == 0 else 0.0
             return "more"
         return "done"
 
-    def draw(self, surf):
+    def draw(self, surf, show_prompt=True):
         h = 116
         rect = pygame.Rect(16, C.SCREEN_H - h - 12, C.SCREEN_W - 32, h)
         draw_panel(surf, rect, fill=C.NEAR_BLACK, border=C.ACCENT, width=2, radius=10)
@@ -1304,7 +1354,7 @@ class Textbox:
         for line in shown_text.split("\n"):
             draw_text(surf, line, rect.x + 20, y, 22, C.WHITE)
             y += 30
-        if self.revealed() and math.sin(self.blink * 6) > 0:
+        if show_prompt and self.revealed() and math.sin(self.blink * 6) > 0:
             tip = "next" if self.page < len(self.pages) - 1 else "ok"
             draw_text(surf, "\u25BC " + tip, rect.right - 60, rect.bottom - 26, 16, C.ACCENT)
 

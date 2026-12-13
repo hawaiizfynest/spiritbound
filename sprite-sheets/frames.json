@@ -1,0 +1,2733 @@
+{
+  "version": 1,
+  "rect_format": [
+    "x",
+    "y",
+    "width",
+    "height"
+  ],
+  "atlases": {
+    "creatures": {
+      "image": "creatures.png",
+      "sprites": {
+        "bellreign": {
+          "name": "Bellreign",
+          "sheet": "creatures/bellreign.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          }
+        },
+        "boulderon": {
+          "name": "Boulderon",
+          "sheet": "creatures/boulderon.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              192,
+              0,
+              64,
+              64
+            ]
+          }
+        },
+        "breezel": {
+          "name": "Breezel",
+          "sheet": "creatures/breezel.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              256,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              320,
+              0,
+              64,
+              64
+            ]
+          }
+        },
+        "brineback": {
+          "name": "Brineback",
+          "sheet": "creatures/brineback.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              384,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              448,
+              0,
+              64,
+              64
+            ]
+          }
+        },
+        "cinderbat": {
+          "name": "Cinderbat",
+          "sheet": "creatures/cinderbat.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              512,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              576,
+              0,
+              64,
+              64
+            ]
+          }
+        },
+        "cindle": {
+          "name": "Cindle",
+          "sheet": "creatures/cindle.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              640,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              704,
+              0,
+              64,
+              64
+            ]
+          }
+        },
+        "coilume": {
+          "name": "Coilume",
+          "sheet": "creatures/coilume.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              0,
+              64,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              64,
+              64,
+              64
+            ]
+          }
+        },
+        "coralisk": {
+          "name": "Coralisk",
+          "sheet": "creatures/coralisk.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              128,
+              64,
+              64,
+              64
+            ],
+            "left_idle": [
+              192,
+              64,
+              64,
+              64
+            ]
+          }
+        },
+        "craghorn": {
+          "name": "Craghorn",
+          "sheet": "creatures/craghorn.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              256,
+              64,
+              64,
+              64
+            ],
+            "left_idle": [
+              320,
+              64,
+              64,
+              64
+            ]
+          }
+        },
+        "driblet": {
+          "name": "Driblet",
+          "sheet": "creatures/driblet.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              384,
+              64,
+              64,
+              64
+            ],
+            "left_idle": [
+              448,
+              64,
+              64,
+              64
+            ]
+          }
+        },
+        "duneworm": {
+          "name": "Duneworm",
+          "sheet": "creatures/duneworm.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              512,
+              64,
+              64,
+              64
+            ],
+            "left_idle": [
+              576,
+              64,
+              64,
+              64
+            ]
+          }
+        },
+        "finnow": {
+          "name": "Finnow",
+          "sheet": "creatures/finnow.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              640,
+              64,
+              64,
+              64
+            ],
+            "left_idle": [
+              704,
+              64,
+              64,
+              64
+            ]
+          }
+        },
+        "floravine": {
+          "name": "Floravine",
+          "sheet": "creatures/floravine.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              0,
+              128,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              128,
+              64,
+              64
+            ]
+          }
+        },
+        "galecrest": {
+          "name": "Galecrest",
+          "sheet": "creatures/galecrest.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              128,
+              128,
+              64,
+              64
+            ],
+            "left_idle": [
+              192,
+              128,
+              64,
+              64
+            ]
+          }
+        },
+        "glimmer": {
+          "name": "Glimmer",
+          "sheet": "creatures/glimmer.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              256,
+              128,
+              64,
+              64
+            ],
+            "left_idle": [
+              320,
+              128,
+              64,
+              64
+            ]
+          }
+        },
+        "kelpup": {
+          "name": "Kelpup",
+          "sheet": "creatures/kelpup.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              384,
+              128,
+              64,
+              64
+            ],
+            "left_idle": [
+              448,
+              128,
+              64,
+              64
+            ]
+          }
+        },
+        "magmaw": {
+          "name": "Magmaw",
+          "sheet": "creatures/magmaw.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              512,
+              128,
+              64,
+              64
+            ],
+            "left_idle": [
+              576,
+              128,
+              64,
+              64
+            ]
+          }
+        },
+        "mantiscar": {
+          "name": "Mantiscar",
+          "sheet": "creatures/mantiscar.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              640,
+              128,
+              64,
+              64
+            ],
+            "left_idle": [
+              704,
+              128,
+              64,
+              64
+            ]
+          }
+        },
+        "marlance": {
+          "name": "Marlance",
+          "sheet": "creatures/marlance.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              0,
+              192,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              192,
+              64,
+              64
+            ]
+          }
+        },
+        "mawbug": {
+          "name": "Mawbug",
+          "sheet": "creatures/mawbug.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              128,
+              192,
+              64,
+              64
+            ],
+            "left_idle": [
+              192,
+              192,
+              64,
+              64
+            ]
+          }
+        },
+        "noctisk": {
+          "name": "Noctisk",
+          "sheet": "creatures/noctisk.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              256,
+              192,
+              64,
+              64
+            ],
+            "left_idle": [
+              320,
+              192,
+              64,
+              64
+            ]
+          }
+        },
+        "nullith": {
+          "name": "Nullith",
+          "sheet": "creatures/nullith.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              384,
+              192,
+              64,
+              64
+            ],
+            "left_idle": [
+              448,
+              192,
+              64,
+              64
+            ]
+          }
+        },
+        "palewing": {
+          "name": "Palewing",
+          "sheet": "creatures/palewing.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              512,
+              192,
+              64,
+              64
+            ],
+            "left_idle": [
+              576,
+              192,
+              64,
+              64
+            ]
+          }
+        },
+        "pebblit": {
+          "name": "Pebblit",
+          "sheet": "creatures/pebblit.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              640,
+              192,
+              64,
+              64
+            ],
+            "left_idle": [
+              704,
+              192,
+              64,
+              64
+            ]
+          }
+        },
+        "plumage": {
+          "name": "Plumage",
+          "sheet": "creatures/plumage.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              0,
+              256,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              256,
+              64,
+              64
+            ]
+          }
+        },
+        "puffcap": {
+          "name": "Puffcap",
+          "sheet": "creatures/puffcap.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              128,
+              256,
+              64,
+              64
+            ],
+            "left_idle": [
+              192,
+              256,
+              64,
+              64
+            ]
+          }
+        },
+        "pyrachs": {
+          "name": "Pyrachs",
+          "sheet": "creatures/pyrachs.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              256,
+              256,
+              64,
+              64
+            ],
+            "left_idle": [
+              320,
+              256,
+              64,
+              64
+            ]
+          }
+        },
+        "rimehare": {
+          "name": "Rimehare",
+          "sheet": "creatures/rimehare.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              384,
+              256,
+              64,
+              64
+            ],
+            "left_idle": [
+              448,
+              256,
+              64,
+              64
+            ]
+          }
+        },
+        "saltoad": {
+          "name": "Saltoad",
+          "sheet": "creatures/saltoad.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              512,
+              256,
+              64,
+              64
+            ],
+            "left_idle": [
+              576,
+              256,
+              64,
+              64
+            ]
+          }
+        },
+        "shoalfin": {
+          "name": "Shoalfin",
+          "sheet": "creatures/shoalfin.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              640,
+              256,
+              64,
+              64
+            ],
+            "left_idle": [
+              704,
+              256,
+              64,
+              64
+            ]
+          }
+        },
+        "sparrk": {
+          "name": "Sparrk",
+          "sheet": "creatures/sparrk.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              0,
+              320,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              320,
+              64,
+              64
+            ]
+          }
+        },
+        "sprigit": {
+          "name": "Sprigit",
+          "sheet": "creatures/sprigit.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              128,
+              320,
+              64,
+              64
+            ],
+            "left_idle": [
+              192,
+              320,
+              64,
+              64
+            ]
+          }
+        },
+        "thornkin": {
+          "name": "Thornkin",
+          "sheet": "creatures/thornkin.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              256,
+              320,
+              64,
+              64
+            ],
+            "left_idle": [
+              320,
+              320,
+              64,
+              64
+            ]
+          }
+        },
+        "tidewyrm": {
+          "name": "Tidewyrm",
+          "sheet": "creatures/tidewyrm.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              384,
+              320,
+              64,
+              64
+            ],
+            "left_idle": [
+              448,
+              320,
+              64,
+              64
+            ]
+          }
+        },
+        "tunneler": {
+          "name": "Tunneler",
+          "sheet": "creatures/tunneler.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              512,
+              320,
+              64,
+              64
+            ],
+            "left_idle": [
+              576,
+              320,
+              64,
+              64
+            ]
+          }
+        },
+        "voltagon": {
+          "name": "Voltagon",
+          "sheet": "creatures/voltagon.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              640,
+              320,
+              64,
+              64
+            ],
+            "left_idle": [
+              704,
+              320,
+              64,
+              64
+            ]
+          }
+        },
+        "voltkit": {
+          "name": "Voltkit",
+          "sheet": "creatures/voltkit.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              0,
+              384,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              384,
+              64,
+              64
+            ]
+          }
+        },
+        "zephlit": {
+          "name": "Zephlit",
+          "sheet": "creatures/zephlit.png",
+          "sheet_frames": {
+            "right_idle": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "left_idle": [
+              64,
+              0,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              128,
+              384,
+              64,
+              64
+            ],
+            "left_idle": [
+              192,
+              384,
+              64,
+              64
+            ]
+          }
+        }
+      }
+    },
+    "characters": {
+      "image": "characters.png",
+      "sprites": {
+        "bookkeeper_toll": {
+          "name": "Bookkeeper Toll",
+          "sheet": "characters/bookkeeper_toll.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          }
+        },
+        "dockhand_olin": {
+          "name": "Dockhand Olin",
+          "sheet": "characters/dockhand_olin.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              128,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              160,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              192,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              224,
+              0,
+              32,
+              40
+            ]
+          }
+        },
+        "elder_mara": {
+          "name": "Elder Mara",
+          "sheet": "characters/elder_mara.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              256,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              288,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              320,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              352,
+              0,
+              32,
+              40
+            ]
+          }
+        },
+        "fisher_pell": {
+          "name": "Fisher Pell",
+          "sheet": "characters/fisher_pell.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              384,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              416,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              448,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              480,
+              0,
+              32,
+              40
+            ]
+          }
+        },
+        "gran_edda": {
+          "name": "Gran Edda",
+          "sheet": "characters/gran_edda.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              512,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              544,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              576,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              608,
+              0,
+              32,
+              40
+            ]
+          }
+        },
+        "guide_luma": {
+          "name": "Guide Luma",
+          "sheet": "characters/guide_luma.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              640,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              672,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              704,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              736,
+              0,
+              32,
+              40
+            ]
+          }
+        },
+        "hiker_bem": {
+          "name": "Hiker Bem",
+          "sheet": "characters/hiker_bem.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              0,
+              40,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              40,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              40,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              40,
+              32,
+              40
+            ]
+          }
+        },
+        "host_valea": {
+          "name": "Host Valea",
+          "sheet": "characters/host_valea.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              128,
+              40,
+              32,
+              40
+            ],
+            "up_idle": [
+              160,
+              40,
+              32,
+              40
+            ],
+            "right_idle": [
+              192,
+              40,
+              32,
+              40
+            ],
+            "left_idle": [
+              224,
+              40,
+              32,
+              40
+            ]
+          }
+        },
+        "keeper_fen": {
+          "name": "Keeper Fen",
+          "sheet": "characters/keeper_fen.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              256,
+              40,
+              32,
+              40
+            ],
+            "up_idle": [
+              288,
+              40,
+              32,
+              40
+            ],
+            "right_idle": [
+              320,
+              40,
+              32,
+              40
+            ],
+            "left_idle": [
+              352,
+              40,
+              32,
+              40
+            ]
+          }
+        },
+        "kid": {
+          "name": "Kid",
+          "sheet": "characters/kid.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              384,
+              40,
+              32,
+              40
+            ],
+            "up_idle": [
+              416,
+              40,
+              32,
+              40
+            ],
+            "right_idle": [
+              448,
+              40,
+              32,
+              40
+            ],
+            "left_idle": [
+              480,
+              40,
+              32,
+              40
+            ]
+          }
+        },
+        "little_pim": {
+          "name": "Little Pim",
+          "sheet": "characters/little_pim.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              512,
+              40,
+              32,
+              40
+            ],
+            "up_idle": [
+              544,
+              40,
+              32,
+              40
+            ],
+            "right_idle": [
+              576,
+              40,
+              32,
+              40
+            ],
+            "left_idle": [
+              608,
+              40,
+              32,
+              40
+            ]
+          }
+        },
+        "masked_bandit": {
+          "name": "Masked Bandit",
+          "sheet": "characters/masked_bandit.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              640,
+              40,
+              32,
+              40
+            ],
+            "up_idle": [
+              672,
+              40,
+              32,
+              40
+            ],
+            "right_idle": [
+              704,
+              40,
+              32,
+              40
+            ],
+            "left_idle": [
+              736,
+              40,
+              32,
+              40
+            ]
+          }
+        },
+        "mentor_wren": {
+          "name": "Mentor Wren",
+          "sheet": "characters/mentor_wren.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              0,
+              80,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              80,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              80,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              80,
+              32,
+              40
+            ]
+          }
+        },
+        "mira": {
+          "name": "Mira",
+          "sheet": "characters/mira.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              128,
+              80,
+              32,
+              40
+            ],
+            "up_idle": [
+              160,
+              80,
+              32,
+              40
+            ],
+            "right_idle": [
+              192,
+              80,
+              32,
+              40
+            ],
+            "left_idle": [
+              224,
+              80,
+              32,
+              40
+            ]
+          }
+        },
+        "patient": {
+          "name": "Patient",
+          "sheet": "characters/patient.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              256,
+              80,
+              32,
+              40
+            ],
+            "up_idle": [
+              288,
+              80,
+              32,
+              40
+            ],
+            "right_idle": [
+              320,
+              80,
+              32,
+              40
+            ],
+            "left_idle": [
+              352,
+              80,
+              32,
+              40
+            ]
+          }
+        },
+        "player": {
+          "name": "Player",
+          "sheet": "characters/player.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ],
+            "down_step_1": [
+              0,
+              40,
+              32,
+              40
+            ],
+            "up_step_1": [
+              32,
+              40,
+              32,
+              40
+            ],
+            "right_step_1": [
+              64,
+              40,
+              32,
+              40
+            ],
+            "left_step_1": [
+              96,
+              40,
+              32,
+              40
+            ],
+            "down_step_2": [
+              0,
+              80,
+              32,
+              40
+            ],
+            "up_step_2": [
+              32,
+              80,
+              32,
+              40
+            ],
+            "right_step_2": [
+              64,
+              80,
+              32,
+              40
+            ],
+            "left_step_2": [
+              96,
+              80,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              384,
+              80,
+              32,
+              40
+            ],
+            "up_idle": [
+              416,
+              80,
+              32,
+              40
+            ],
+            "right_idle": [
+              448,
+              80,
+              32,
+              40
+            ],
+            "left_idle": [
+              480,
+              80,
+              32,
+              40
+            ],
+            "down_step_1": [
+              384,
+              120,
+              32,
+              40
+            ],
+            "up_step_1": [
+              416,
+              120,
+              32,
+              40
+            ],
+            "right_step_1": [
+              448,
+              120,
+              32,
+              40
+            ],
+            "left_step_1": [
+              480,
+              120,
+              32,
+              40
+            ],
+            "down_step_2": [
+              384,
+              160,
+              32,
+              40
+            ],
+            "up_step_2": [
+              416,
+              160,
+              32,
+              40
+            ],
+            "right_step_2": [
+              448,
+              160,
+              32,
+              40
+            ],
+            "left_step_2": [
+              480,
+              160,
+              32,
+              40
+            ]
+          }
+        },
+        "ranger_sela": {
+          "name": "Ranger Sela",
+          "sheet": "characters/ranger_sela.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              512,
+              80,
+              32,
+              40
+            ],
+            "up_idle": [
+              544,
+              80,
+              32,
+              40
+            ],
+            "right_idle": [
+              576,
+              80,
+              32,
+              40
+            ],
+            "left_idle": [
+              608,
+              80,
+              32,
+              40
+            ]
+          }
+        },
+        "rival_kade": {
+          "name": "Rival Kade",
+          "sheet": "characters/rival_kade.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              640,
+              80,
+              32,
+              40
+            ],
+            "up_idle": [
+              672,
+              80,
+              32,
+              40
+            ],
+            "right_idle": [
+              704,
+              80,
+              32,
+              40
+            ],
+            "left_idle": [
+              736,
+              80,
+              32,
+              40
+            ]
+          }
+        },
+        "scholar_aldo": {
+          "name": "Scholar Aldo",
+          "sheet": "characters/scholar_aldo.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              0,
+              200,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              200,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              200,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              200,
+              32,
+              40
+            ]
+          }
+        },
+        "scout_neri": {
+          "name": "Scout Neri",
+          "sheet": "characters/scout_neri.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              128,
+              200,
+              32,
+              40
+            ],
+            "up_idle": [
+              160,
+              200,
+              32,
+              40
+            ],
+            "right_idle": [
+              192,
+              200,
+              32,
+              40
+            ],
+            "left_idle": [
+              224,
+              200,
+              32,
+              40
+            ]
+          }
+        },
+        "tavi": {
+          "name": "Tavi",
+          "sheet": "characters/tavi.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              256,
+              200,
+              32,
+              40
+            ],
+            "up_idle": [
+              288,
+              200,
+              32,
+              40
+            ],
+            "right_idle": [
+              320,
+              200,
+              32,
+              40
+            ],
+            "left_idle": [
+              352,
+              200,
+              32,
+              40
+            ]
+          }
+        },
+        "tender_iris": {
+          "name": "Tender Iris",
+          "sheet": "characters/tender_iris.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              384,
+              200,
+              32,
+              40
+            ],
+            "up_idle": [
+              416,
+              200,
+              32,
+              40
+            ],
+            "right_idle": [
+              448,
+              200,
+              32,
+              40
+            ],
+            "left_idle": [
+              480,
+              200,
+              32,
+              40
+            ]
+          }
+        },
+        "tomas": {
+          "name": "Tomas",
+          "sheet": "characters/tomas.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              512,
+              200,
+              32,
+              40
+            ],
+            "up_idle": [
+              544,
+              200,
+              32,
+              40
+            ],
+            "right_idle": [
+              576,
+              200,
+              32,
+              40
+            ],
+            "left_idle": [
+              608,
+              200,
+              32,
+              40
+            ]
+          }
+        },
+        "villager": {
+          "name": "Villager",
+          "sheet": "characters/villager.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              640,
+              200,
+              32,
+              40
+            ],
+            "up_idle": [
+              672,
+              200,
+              32,
+              40
+            ],
+            "right_idle": [
+              704,
+              200,
+              32,
+              40
+            ],
+            "left_idle": [
+              736,
+              200,
+              32,
+              40
+            ]
+          }
+        },
+        "warden_isel": {
+          "name": "Warden Isel",
+          "sheet": "characters/warden_isel.png",
+          "sheet_frames": {
+            "down_idle": [
+              0,
+              0,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              0,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              0,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              0,
+              32,
+              40
+            ]
+          },
+          "atlas_frames": {
+            "down_idle": [
+              0,
+              240,
+              32,
+              40
+            ],
+            "up_idle": [
+              32,
+              240,
+              32,
+              40
+            ],
+            "right_idle": [
+              64,
+              240,
+              32,
+              40
+            ],
+            "left_idle": [
+              96,
+              240,
+              32,
+              40
+            ]
+          }
+        }
+      }
+    }
+  }
+}

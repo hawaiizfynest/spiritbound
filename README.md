@@ -2,221 +2,68 @@
 
 [![CI](https://github.com/HawaiizFynest/spiritbound/actions/workflows/ci.yml/badge.svg)](https://github.com/HawaiizFynest/spiritbound/actions/workflows/ci.yml)
 [![Build and Release](https://github.com/HawaiizFynest/spiritbound/actions/workflows/release.yml/badge.svg)](https://github.com/HawaiizFynest/spiritbound/actions/workflows/release.yml)
-[![Latest release](https://img.shields.io/github/v/release/HawaiizFynest/spiritbound?display_name=tag&sort=semver)](https://github.com/HawaiizFynest/spiritbound/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/HawaiizFynest/spiritbound/total)](https://github.com/HawaiizFynest/spiritbound/releases)
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
-[![Made with pygame-ce](https://img.shields.io/badge/made%20with-pygame--ce-44cc11)](https://pyga.me/)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)](#run-it)
-[![License](https://img.shields.io/badge/license-do%20what%20you%20like-brightgreen)](#license)
+[![Latest release](https://img.shields.io/github/v/release/HawaiizFynest/spiritbound?sort=semver)](https://github.com/HawaiizFynest/spiritbound/releases/latest)
 
-*Bond with the spirits of Aetheria.*
-
-Spiritbound: Legends of Aetheria is a self-contained RPG that pulls three things into one game: the top-down, walk-anywhere overworld of Zelda, the catch-train-evolve loop of Pokemon, and the turn-based, MP-driven battles of Final Fantasy. You explore Aetheria, a fading world, one tile at a time, find wild Aethers in tall grass, weaken and bond them with Bond Crystals, build a party, and push north to face Nullith, the hollow guardian of a corrupted spring.
-
-The whole game draws its art procedurally at runtime. There are no sprite sheets, image files, or sound files to ship. The Python source is the game. Scenes render to a low-resolution buffer and scale up for a chunky, GBA-style pixel look, while the interface stays crisp on top.
-
-Play it with a keyboard or a Bluetooth Xbox Series X controller. Both work at the same time, so you can pick up either one mid-session without touching a setting.
+Explore Aetheria, bond with its wild creatures, and follow the trail from Vale Village to the Hollow Spring, Saltwind Harbor, and the snowy Frostmere pass. Spiritbound combines GBA-style top-down exploration, creature collecting, and turn-based battles built around MP and elemental matchups. All 38 Aethers and the human cast have original pixel art.
 
 Written by LJ "HawaiizFynest" Eblacas
 
-## Run it
+## Play on Windows
 
-You need Python 3.10 or newer.
+Download `Spiritbound.exe` from [Releases](https://github.com/HawaiizFynest/spiritbound/releases/latest). Put it in a writable folder and run it. The standalone build includes its art, music, and sound effects.
 
-```
-pip install -r requirements.txt
-python main.py
-```
-
-This installs **pygame-ce** (pygame Community Edition), a drop-in replacement for classic pygame that ships pre-built wheels for current Python versions including 3.14. The code imports `pygame` exactly as normal, so nothing changes in how you write or read it.
-
-If you previously installed classic `pygame`, uninstall it first so the two don't clash: `pip uninstall pygame`.
-
-Your save lives in `spiritbound_save.json` next to the game.
+The title screen offers three save slots. Slot 1 uses `spiritbound_save.json`, including saves from earlier versions. Slots 2 and 3 use `spiritbound_save_2.json` and `spiritbound_save_3.json`. Keep those files next to the executable when upgrading. Use **Pause → Save** to record progress and per-slot settings. Starting over in an occupied slot requires confirmation.
 
 ## Controls
 
 | Action | Keyboard | Xbox controller |
-|--------|----------|-----------------|
-| Move | Arrow keys or WASD | Left stick or D-pad |
-| Confirm / Talk / Advance text | Z, Enter, or Space | A |
-| Cancel / Back | X, Backspace, or Esc | B |
-| Open menu (party, bag, save) | C or Tab | Y |
-| Pause | P | Start |
-| Run (hold while moving) | Shift | X |
+|---|---|---|
+| Move or navigate menus | Arrows or WASD | D-pad or left stick |
+| Confirm, interact, or advance text | Z, Enter, or Space | A |
+| Cancel or go back | X, Backspace, or Esc | B |
+| Open the menu | C or Tab | Y |
+| Pause or manage the highlighted Aether's charm | P | Start |
+| Run while exploring or open the release prompt in Party | Shift | X |
+| Toggle fullscreen | F11 | |
+| Toggle mute | M | |
 
-Stick deadzone and button mapping live in `game/config.py` if you want to remap anything.
+## Explore and battle
 
-## What you can do
+- Weaken wild Aethers before using a Bond Card. Status effects can improve your odds. Bring a Bond Card and a Sigil Shard to Mentor Wren to refine a Prime Card.
+- In a double battle, choose a move and target for each of your two active Aethers. Foes can single out a vulnerable partner. Breakers and Fault Line hit every opposing Aether on the field. Using an item, swapping, or trying to flee takes the team's turn.
+- Reorder your lead in Party with Confirm. In the Bag, press C / Tab / Y to pick up a stack, then Confirm to place it. Battle item lists follow your Bag's order.
+- Buy Keen, Bond, and Moss charms at Mira's Chandlery. Equip one charm per Aether through Party. The iDentifi records seen, bonded, and evolved species. Use Left / Right to filter by status or C / Tab / Y to filter by element. Show Aldo a complete catalog for a reward.
+- Enter Saltwind from the east end of Whisper Route. Borrow a line from Tavi and reel in when the float dips. Signal Corner at the harbor charges 60 coin to play for a Prime Card.
+- After restoring the Spring, talk to Keeper Fen for **The Bell Below**. When Bellreign is calm, the northwest trail in Hollow Grove opens to **Frostmere**. Find Rimehare among the daytime reeds and look for Noctisk after dark. The lodge lets you rest until day or night.
+- Earn the **Frost Badge** from Warden Isel to enter **the Starwell**. Use the dungeon map from the Bag. Push the carved stone onto the plate, find the small key, and face the Sentinel.
 
-- Walk a four-map world (Aether Vale, Whisper Route, the Hollow Grove, the Aether Spring) with smooth tile movement, running, and warps between areas.
-- Catch wild Aethers in tall grass. Lower their HP, then throw a Bond Crystal. Poisoned and weakened targets bond more easily, and a Prime Crystal raises your odds.
-- Raise a party of up to six, with a reserve box for the rest. Aethers gain EXP, learn moves, and evolve at set levels.
-- Fight turn-based battles built around four stats (HP, ATK, DEF, SPD), MP-cost abilities, a six-element type chart, buffs and debuffs that stack across six stages, status conditions (poison, burn, paralysis, sleep), battle weather that boosts and weakens elements, and item use mid-fight.
-- Face multiple foes at once in some encounters and trainer fights (2-on-1, 3-on-1), choosing which one to strike, with turn order rolled across everyone on the field.
-- Swap your active Aether during battle, and reorder your lead from the party menu.
-- Battle rival, hiker, and ranger trainers and a final boss, earn coin, and spend it at the supply shop. A village healer patches your team up for free.
-- Follow a tracked main quest line and pick up optional side quests from the folk of Aetheria, with a Quests tab in the pause menu showing your current objective.
-- Fill out the iDentifi, a catalog of every Aether you've seen and bonded, with each entry's type, weaknesses, resistances, and lore (unknown ones stay silhouetted until you meet them).
-- Reach one of several endings, chosen by how you played: how widely you bonded, how much you helped the folk of Aetheria, and the path you walked to the Spring.
-- Save and continue from the title screen or the pause menu.
+## Run from source
 
-Lose a battle and you wake back in Aether Vale with a healed party. No harsh penalty, no lost progress.
+Use Python 3.10 or later with pygame-ce. The source runs on Windows, macOS, and Linux. The packaged release targets Windows.
 
-## How the code is laid out
-
-```
-main.py              entry point: window, save path, main loop
-requirements.txt
-game/
-  config.py          tunables, palette, controller mapping, screen size
-  input.py           merged keyboard + controller input, hot-plug aware
-  core.py            App, the state stack, font cache, draw helpers
-  data.py            species, moves, items, type chart, XP math (no pygame)
-  entities.py        Aether, Party, Inventory, GameData save model (no pygame)
-  ui.py              procedural creatures, player, NPCs, textbox, menus
-  maps.py            tile maps, warps, encounters, NPCs, chests, rendering
-  battle.py          turn-based battle: damage, status, catch, XP, menus
-  overworld.py       movement, collision, encounters, interaction, camera
-  menus.py           title, starter pick, dialogue, pause, shop, game over
-  quests.py          quest table + state helpers: main line + side quests (no pygame)
-  dex.py             iDentifi catalog: order, seen/bonded status, completion (no pygame)
-  endings.py         branching-ending buckets + a choose(save) selector (no pygame)
-tests/
-  test_logic.py      headless tests for data, entities, maps, battle, quests, dex, status/weather, endings
+```sh
+python -m pip install -r requirements.txt
+python main.py
 ```
 
-`data.py` and `entities.py` hold no pygame imports, which is what lets the test suite check the rules without a display.
+## Build and verify
 
-## Tests
-
-The suite runs headless with a dummy video driver, so it needs no window.
-
-```
+```sh
 python tests/test_logic.py
-```
-
-It also works under pytest if you have it:
-
-```
-pip install pytest
-pytest tests/
-```
-
-The tests cover the type chart, the XP curve, leveling and evolution, party overflow into reserve, save and load round-trips, every map's shape and reachability (a flood fill confirms warps, NPCs, and chests can all be walked to), the battle outcomes (knockout, catch, trainer reward, loss callback), multi-creature battles (a multi-foe field, reserve send-out, target redirection, catching one foe mid-fight, and the 1-on-1 path staying unchanged), status conditions and weather (ticks, burn's damage cut, paralysis and sleep turn-skips, weather multipliers), the quest system (state transitions, objective matching, reward granting, and a full main-line walkthrough), the iDentifi (seen/bonded tracking, completion tallies, and save backfill), and the branching endings (each bucket is reachable and the selector is total).
-
-## Download a ready-built executable
-
-Every tagged release ships a standalone Windows build. Grab the latest
-`Spiritbound.exe` from the [Releases page](https://github.com/HawaiizFynest/spiritbound/releases/latest),
-double-click it, and play. Nothing to install. The save file is written next to
-the executable.
-
-## Build a standalone executable yourself
-
-PyInstaller bundles the game into one file. The window icon is rendered
-procedurally by `build_icon.py`, so build it first if you want the crystal icon
-embedded. **Use the bundled spec — it packs the `assets/` folder (music, sound
-effects, sprite art) into the EXE so audio and sprites work in the build:**
-
-```
-pip install pyinstaller
+python tools/make_sprite_sheets.py --check
+python -m pip install pyinstaller==6.19.0
 python build_icon.py
-pyinstaller Spiritbound.spec
+python -m PyInstaller --noconfirm Spiritbound.spec
+python tools/smoke_exe.py dist/Spiritbound.exe
 ```
 
-The executable lands in `dist/`. The save file writes next to it.
+Build the Windows executable on Windows. The spec bundles `assets/` into a single executable at `dist/Spiritbound.exe`. The smoke test runs the packaged game in a temporary directory and verifies startup and bundled audio.
 
-If you'd rather use a one-line command instead of the spec, you must include the
-asset folder yourself with `--add-data` (use `;` on Windows, `:` on macOS/Linux):
+Update `assets/sprites/` and run `python tools/make_sprite_sheets.py` when adding Aethers or characters. Commit the regenerated individual sheets, atlases, and frame metadata in `sprite-sheets/` together with the art. Use `python tools/make_sprites.py --preview build/roster.png` to regenerate the PNGs from their original art recipes. `python tools/benchmark_render.py --screenshots build/previews` captures scenes and reports local draw times.
 
-```
-python -m PyInstaller --onefile --noconsole --name Spiritbound --icon spiritbound.ico --collect-submodules game --add-data "assets;assets" main.py
-```
+## Publish a release from GitHub Desktop
 
-Leaving out `--add-data` (or the spec) is why a build can run silently with no
-music or sound effects — the audio files never get bundled. As a quick fix for an
-already-built EXE, you can also just drop the `assets` folder next to
-`Spiritbound.exe`; the game looks there too.
-
-### Automated releases
-
-`.github/workflows/release.yml` does all of this on GitHub's Windows runners:
-it runs the test suite, generates the icon, builds the one-file executable, and
-attaches it to a Release. It fires when you push a version tag like `v1.0.0`
-(in GitHub Desktop: create the tag, then push tags), and can also be run on
-demand from the repository's **Actions** tab via **Run workflow**.
-
-## Glossary
-
-### Elements
-
-Two type triangles drive the matchups. Hitting a type you beat deals double damage; hitting a type that beats you deals half.
-
-| Triangle | Beats in a cycle |
-|----------|------------------|
-| Fire / Plant / Water | Ember > Verdant > Tide > Ember |
-| Electric / Wind / Earth | Bolt > Gale > Terra > Bolt |
-
-| Element | Theme |
-|---------|-------|
-| Ember | Fire |
-| Verdant | Plant |
-| Tide | Water |
-| Bolt | Electric |
-| Gale | Wind |
-| Terra | Earth |
-
-### Aethers
-
-| Aether | Element | Notes |
-|--------|---------|-------|
-| Cindle | Ember | Starter, evolves into Pyrachs at level 16 |
-| Sprigit | Verdant | Starter, evolves into Floravine at level 16 |
-| Driblet | Tide | Starter, evolves into Tidewyrm at level 16 |
-| Pyrachs | Ember | Evolved form of Cindle |
-| Floravine | Verdant | Evolved form of Sprigit |
-| Tidewyrm | Tide | Evolved form of Driblet |
-| Magmaw | Ember | Wild |
-| Thornkin | Verdant | Wild |
-| Coralisk | Tide | Wild |
-| Sparrk | Bolt | Wild, evolves into Voltagon at level 18 |
-| Voltagon | Bolt | Evolved form of Sparrk |
-| Zephlit | Gale | Wild, evolves into Galecrest at level 18 |
-| Galecrest | Gale | Evolved form of Zephlit |
-| Plumage | Gale | Wild |
-| Pebblit | Terra | Wild, evolves into Boulderon at level 18 |
-| Boulderon | Terra | Evolved form of Pebblit |
-| Tunneler | Terra | Wild |
-| Finnow | Tide | Wild, evolves into Marlance at level 20 |
-| Marlance | Tide | Evolved form of Finnow |
-| Mawbug | Verdant | Wild, evolves into Mantiscar at level 18 |
-| Mantiscar | Verdant | Evolved form of Mawbug |
-| Cinderbat | Ember | Wild |
-| Duneworm | Terra | Wild |
-| Glimmer | Bolt | Wild |
-| Puffcap | Verdant | Wild |
-| Craghorn | Terra | Wild |
-| Saltoad | Tide | Wild |
-| Breezel | Gale | Wild |
-| Voltkit | Bolt | Wild |
-| Nullith | Bolt | The hollow guardian. A boss, and it cannot be bonded |
-
-### Terms
-
-| Term | Meaning |
-|------|---------|
-| Aether | A creature you bond, train, and battle with |
-| Bond Crystal | The item you throw to catch a weakened wild Aether |
-| Prime Crystal | A stronger crystal with better catch odds |
-| Spring Key | Opens the gate to the Aether Spring |
-| Reserve | Where caught Aethers go once your party of six is full |
-| MP | The pool that ability use draws from; it does not refill on its own outside battle |
-| Coin | Currency for the supply shop |
-
-## Repository
-
-https://github.com/HawaiizFynest/spiritbound
+The next release is set in `VERSION` as **v1.1.0**. Commit the changes to `main` and click **Push origin** in GitHub Desktop. GitHub Actions checks the version, runs the test suite, checks the sprite sheets, builds and smoke-tests the Windows executable, and publishes it to Releases. The workflow creates the tag on the pushed commit. Once a version has been published, subsequent pushes leave that release alone. Change `VERSION` to publish a later release. The workflow also accepts version tag pushes and can build a downloadable test artifact from the Actions tab.
 
 ## License
 

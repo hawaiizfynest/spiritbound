@@ -4,6 +4,8 @@ Spiritbound - core application shell + state stack + draw helpers.
 Written by LJ "HawaiizFynest" Eblacas
 """
 
+from functools import lru_cache
+
 import pygame
 from . import config as C
 from . import audio
@@ -25,17 +27,22 @@ def get_font(size, bold=False):
     return f
 
 
+@lru_cache(maxsize=768)
+def render_text(text, size, color, bold=False):
+    """Shared, read-only rasterized text. Callers with mutable alpha need a copy."""
+    return get_font(size, bold).render(text, True, color)
+
+
 def draw_text(surf, text, x, y, size=20, color=C.WHITE, center=False,
               right=False, bold=False, shadow=False):
-    font = get_font(size, bold)
     if shadow:
-        sh = font.render(text, True, C.BLACK)
+        sh = render_text(text, size, C.BLACK, bold)
         srect = sh.get_rect()
         if center:   srect.center = (x + 1, y + 1)
         elif right:  srect.topright = (x + 1, y + 1)
         else:        srect.topleft = (x + 1, y + 1)
         surf.blit(sh, srect)
-    img = font.render(text, True, color)
+    img = render_text(text, size, tuple(pygame.Color(color)) if isinstance(color, str) else tuple(color), bold)
     rect = img.get_rect()
     if center:   rect.center = (x, y)
     elif right:  rect.topright = (x, y)
@@ -138,9 +145,7 @@ class App:
     def _apply_music(self):
         """Let the top scene drive the music. A state opts in with a `music`
         class attr (e.g. OverworldState.music = 'overworld'); overlays that don't
-        set one leave the current track alone. play_music is idempotent + guarded
-        and the game currently ships no tracks, so this is silent until files are
-        added (#13)."""
+        set one leave the current track alone."""
         if self.stack:
             track = getattr(self.stack[-1], "music", None)
             if track:
@@ -191,6 +196,8 @@ class App:
                 self.running = False
                 break
 
+            if self.save is not None:
+                self.save.playtime += dt
             self.stack[-1].update(self.input, dt)
             self._draw()
             pygame.display.flip()

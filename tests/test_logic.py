@@ -121,6 +121,9 @@ def test_moves_table():
         assert 0 <= mv["acc"] <= 100
         assert mv["mp"] >= 0
         eff = mv.get("effect")
+        assert mv["target"] in ("enemy", "all_foes")
+        if mv["target"] == "all_foes":
+            assert mv["power"] > 0 and not eff
         if eff:
             assert eff["kind"] in ("heal", "heal_mp", "cure", "buff", "debuff",
                                    "poison", "status", "weather")
@@ -176,7 +179,9 @@ def test_items_table():
         for key in ("name", "kind", "price", "desc"):
             assert key in it, f"{iid} missing {key}"
         assert it["kind"] in ("heal_hp", "heal_mp", "revive", "cure", "catch", "key",
-                              "full_restore", "max_revive")
+                              "full_restore", "max_revive", "material", "gear")
+        if it["kind"] == "gear":
+            assert it["held"] and not it["battle"] and not it["field"]
     for iid in SHOP_STOCK:
         assert iid in ITEMS
     assert "spring_key" not in SHOP_STOCK  # key item is never sold
@@ -212,7 +217,11 @@ def test_fatal_hit_still_plays_its_fx():
     assert foe.fainted
     assert id(foe) in b._fx, "foe FX dropped before the hit could animate"
     b._post_round()                              # resolve + present the 'used X!' line
-    assert b.shake > 0, "fatal hit skipped its hit FX (reveal found no foe)"
+    assert b._move_fx is not None
+    assert b.shake == 0, "impact fired before the move reached its target"
+    b._animate(b._move_fx.impact + 0.01)
+    assert b.shake > 0, "fatal hit skipped its impact FX"
+    assert b.dmg_pops[-1]["val"] == 1 and b._fx[id(foe)]["show"] == 0
     _drain(b)                                    # finish; foe leaves on its 'fell!' line
     assert b.outcome == "win"
     assert id(foe) not in b._fx
@@ -247,7 +256,7 @@ def test_creature_sprite_pipeline():
     left = ui._fit_png_creature(img, 44, face=-1)
     assert right.get_size() == (44, 44) and left.get_size() == (44, 44)
     # flipping must change the pixels (the marked corner moves to the other side)
-    assert pygame.image.tostring(right, "RGBA") != pygame.image.tostring(left, "RGBA")
+    assert pygame.image.tobytes(right, "RGBA") != pygame.image.tobytes(left, "RGBA")
 
 
 def test_character_sprite_pipeline():
@@ -276,16 +285,107 @@ def test_character_sprite_pipeline():
         ui._char_png_cache.clear()
         # id present -> id wins over role
         spr, _, _ = ui._render_char(pal, "down", 0, key="ztest_npc", role="ztest_role")
-        assert b"\xff\x00\x00\xff" in pygame.image.tostring(spr, "RGBA")
+        assert b"\xff\x00\x00\xff" in pygame.image.tobytes(spr, "RGBA")
         # id absent -> falls back to role
         ui._char_png_cache.clear()
         spr2, _, _ = ui._render_char(pal, "down", 0, key="zz_absent_character", role="ztest_role")
-        assert b"\x00\xff\x00\xff" in pygame.image.tostring(spr2, "RGBA")
+        assert b"\x00\xff\x00\xff" in pygame.image.tobytes(spr2, "RGBA")
     finally:
         for p in (idp, rolep):
             if os.path.exists(p):
                 os.remove(p)
         ui._char_png_cache.clear()
+
+
+def test_bundled_sprites_cover_aethers_and_overworld_cast():
+    from game import ui
+
+    sprites = [ui._load_creature_png(sid) for sid in SPECIES]
+    assert all(sprite is not None and sprite.get_bounding_rect().height for sprite in sprites)
+    assert len({pygame.image.tobytes(sprite, "RGBA") for sprite in sprites}) == len(SPECIES)
+    cast = {ui._slug(npc["name"]) for entry in M.MAP_DEFS.values() for npc in entry.get("npcs", [])
+            if not npc.get("sign") and not npc.get("creature")}
+    for key in cast | {"player"}:
+        for direction in ("down", "up", "right", "left"):
+            sprite = ui._char_png_for(key, direction)
+            assert sprite is not None and sprite.get_bounding_rect().height
+    for direction in ("down", "up", "right", "left"):
+        poses = [ui._char_png_for("player", direction, pose) for pose in (0, 1, 2)]
+        assert all(sprite.get_bounding_rect().bottom == 39 for sprite in poses)
+        assert len({pygame.image.tobytes(sprite, "RGBA") for sprite in poses}) == 3
+
+
+def test_cached_map_scroll_and_water_animation():
+    from unittest.mock import patch
+
+    region = M.get_map("vale")
+    whole = pygame.Surface((region.w * C.TILE, region.h * C.TILE))
+    view = pygame.Surface((C.VIEW_W_PX, C.VIEW_H_PX))
+    cam = (137, 51)
+    with patch.object(pygame.time, "get_ticks", return_value=0):
+        region.draw(view, *cam)
+        assert 0 < len(region._terrain_chunks) < 12
+        region.draw(whole, 0, 0)
+    expected = whole.subsurface(pygame.Rect(cam, view.get_size()))
+    assert pygame.image.tobytes(view, "RGB") == pygame.image.tobytes(expected, "RGB")
+    with patch.object(pygame.time, "get_ticks", return_value=220):
+        region.draw(view, *cam)
+    assert pygame.image.tobytes(view, "RGB") != pygame.image.tobytes(expected, "RGB")
+
+
+def test_terrain_canopies_cross_chunk_boundaries_and_arena_biomes_differ():
+    from game import battle_backdrops
+
+    region = M.get_map("whisper")
+    whole = pygame.Surface((region.w * C.TILE, region.h * C.TILE))
+    # A border tree on row 8 extends above a horizontal terrain chunk boundary.
+    cam = (0, 8 * C.TILE - 20)
+    crop = pygame.Surface((96, 72))
+    region.draw(whole, 0, 0)
+    region.draw(crop, *cam)
+    assert pygame.image.tobytes(crop, "RGB") == pygame.image.tobytes(
+        whole.subsurface(pygame.Rect(cam, crop.get_size())), "RGB"
+    )
+    _, _, crowns = region._terrain_chunk(0, 0)
+    assert crowns.get_at((16, 8 * C.TILE - 3)).a > 0
+    backgrounds = [battle_backdrops.backdrop(M.get_map(mid).biome) for mid in
+                   ("vale", "whisper", "grove", "spring", "saltwind", "tidevault")]
+    assert len({pygame.image.tobytes(bg, "RGB") for bg in backgrounds}) == len(backgrounds)
+
+
+def test_bond_animation_holds_target_and_automatically_shows_result():
+    from unittest.mock import Mock
+
+    screen = pygame.Surface((C.SCREEN_W, C.SCREEN_H))
+    for success, shakes in ((True, 4), (False, 0), (False, 2)):
+        g = _save_with([("cindle", 12)], prime_crystal=1)
+        other, target = make_wild("glimmer", 5), make_wild("driblet", 4)
+        b = BattleState(_StubApp(g), [other, target], active_on_field=2)
+        _drain(b)
+        b._attempt_catch = Mock(return_value=(success, shakes))
+        inp = Mock()
+        inp.pressed.side_effect = lambda action: action == "confirm"
+        inp.dir_repeat.return_value = None
+        b._open_bond_menu()
+        b.update(inp, 1 / 60)
+        assert b.phase == "bond_target" and g.inventory.count("prime_crystal") == 1
+        inp.dir_repeat.return_value = "down"
+        b.update(inp, 1 / 60)
+        animation = b._bond_fx
+        assert animation.foe is target and b._visible_foes() == [other, target]
+        assert g.inventory.count("prime_crystal") == 0
+        assert (target in g.party.members) is success
+        for _ in range(45):
+            b.update(inp, 1 / 60)
+        assert b._bond_fx is animation
+        assert b.msg_queue[0][0].startswith("You played")
+        b.draw(screen)
+        while b._bond_fx:
+            b.update(inp, 1 / 60)
+        assert b.msg_queue[0][0] == (f"Gotcha! {target.name} was bonded!" if success
+                                    else f"{target.name} broke free!")
+        assert b._visible_foes() == ([other] if success else [other, target])
+        _drain(b)
 
 
 def test_audio_is_safe_without_device_or_files():
@@ -386,10 +486,11 @@ def test_character_stats_round_trip():
 def test_rare_items_and_finds():
     import random
     from game.menus import apply_field_item
-    # rare items exist, are pricey, and are in the premium stock list
-    for iid in ("full_restore", "max_revive", "aether_crystal"):
+    # Premium healing items are sold at rank; the Aether Card is a quest reward.
+    for iid in RARE_STOCK:
         assert iid in ITEMS and ITEMS[iid]["price"] >= 800
-    assert set(RARE_STOCK) <= set(ITEMS) and RARE_STOCK_RANK >= 1
+    assert RARE_STOCK_RANK >= 1
+    assert "aether_crystal" not in SHOP_STOCK and "aether_crystal" not in RARE_STOCK
     # field finds: only valid ids or None; Luck raises the hit rate
     rng = random.Random(1)
     lo = sum(roll_field_find(0, rng) is not None for _ in range(5000))
@@ -400,6 +501,7 @@ def test_rare_items_and_finds():
     for _ in range(1000):
         f = roll_field_find(8, rng)
         assert f is None or f in ITEMS
+        assert f != "aether_crystal"
     # Full Restore heals HP + MP and cures status
     a = Aether("cindle", 25)
     a.hp = 1
@@ -707,7 +809,7 @@ def test_maps_rectangular_and_valid():
     assert len(M.ALL_MAP_IDS) >= 4
     for mid in M.ALL_MAP_IDS:
         m = M.get_map(mid)
-        widths = {len(row) for row in m.grid}
+        widths = {len(row) for row in M.MAP_DEFS[mid]["grid"]}
         assert len(widths) == 1, f"{mid} rows are not equal length"
         assert m.validate(opened_flags=set()) == [], f"{mid} failed validate()"
 
@@ -726,18 +828,18 @@ def _arrival_tiles(map_id):
     return tiles
 
 
-def _flood(m, starts):
+def _flood(m, starts, blocked=()):
     seen = set()
     q = deque()
     for s in starts:
-        if m.tile_walkable(*s):
+        if s not in blocked and m.tile_walkable(*s):
             seen.add(s)
             q.append(s)
     while q:
         x, y = q.popleft()
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             n = (x + dx, y + dy)
-            if n not in seen and m.tile_walkable(*n):
+            if n not in seen and n not in blocked and m.tile_walkable(*n):
                 seen.add(n)
                 q.append(n)
     return seen
@@ -746,7 +848,12 @@ def _flood(m, starts):
 def test_map_connectivity():
     for mid in M.ALL_MAP_IDS:
         m = M.get_map(mid)
-        reach = _flood(m, _arrival_tiles(mid))
+        blocks = {(obj["x"], obj["y"]) for obj in m.npcs + m.chests}
+        blocks |= {xy for xy, fixture in m.fixtures.items()
+                   if fixture.get("block") and not fixture.get("unlock")}
+        arrivals = _arrival_tiles(mid)
+        reach = _flood(m, arrivals[:1], blocks)
+        assert set(arrivals) <= reach, f"{mid}: at least one arrival is isolated or blocked"
         assert reach, f"{mid}: no reachable tiles from arrivals"
         for (wx, wy) in m.warps:
             assert (wx, wy) in reach, f"{mid}: warp ({wx},{wy}) unreachable"
@@ -760,6 +867,10 @@ def test_map_connectivity():
         for ch in m.chests:
             assert neighbour_reachable(ch["x"], ch["y"]), \
                 f"{mid}: chest {ch.get('item')} unreachable"
+        for (x, y), fixture in m.fixtures.items():
+            assert neighbour_reachable(x, y), f"{mid}: fixture {fixture['name']} unreachable"
+            if fixture.get("talk_to"):
+                assert any(n["name"] == fixture["talk_to"] for n in m.npcs)
 
 
 def test_warp_targets_walkable():
@@ -781,6 +892,9 @@ class _StubApp:
         self.save = save
         self.stack = ["overworld"]
         self.popped = False
+
+    def push(self, state):
+        self.stack.append(state)
 
     def pop(self):
         self.popped = True
@@ -815,13 +929,13 @@ def _autoplay(b, cap=800):
         guard += 1
         if b.phase == "msg":
             b._advance_message()
-        elif b.phase == "menu":
-            b.take_fight(_best_damage_move(b.active))
+        elif b.phase in ("menu", "fight"):
+            move = _best_damage_move(b.active)
+            b.take_fight(move if MOVES[move]["mp"] <= b.active.mp else "strike")
         elif b.phase == "force_swap":
             picked = False
-            for i, a in enumerate(b.party.members):
-                if not a.fainted:
-                    b.take_swap(i, forced=True)
+            for i in b._bench_indices():
+                if b.take_swap(i, forced=True):
                     picked = True
                     break
             if not picked:
@@ -1126,6 +1240,109 @@ def test_bond_quest_species_specific():
     msgs = Q.notify(g, "bond", species="finnow")
     assert Q.is_done(g, "edda_finnow")
     assert g.inventory.count("greater_salve") >= 2   # reward granted
+
+
+def test_wren_refines_cards_from_exploration():
+    from unittest.mock import Mock, patch
+    from game.menus import CardUpgradeState, DialogueState, PauseMenuState
+    from game.overworld import OverworldState
+
+    def press(state, action):
+        inp = Mock()
+        inp.pressed.side_effect = lambda key: key == action
+        inp.dir_repeat.return_value = None
+        state.update(inp, 1 / 60)
+
+    def finish_dialogue(app):
+        for _ in range(16):
+            if not isinstance(app.stack[-1], DialogueState):
+                return
+            press(app.stack[-1], "confirm")
+        assert not isinstance(app.stack[-1], DialogueState)
+
+    g = _save_with([("cindle", 5)], bond_crystal=1)
+    g.started = True
+    g.map_id, g.px, g.py, g.facing = "whisper", 26, 5, "right"
+    app = _StubApp(g)
+    route = OverworldState(app)
+    assert route._interact() and g.inventory.count("sigil_shard") == 1
+    finish_dialogue(app)
+    assert not route._interact()  # the same chest only pays out once
+
+    # The material is visible in the Bag and selecting it offers directions.
+    bag = PauseMenuState(app)
+    bag._build_bag()
+    bag.menu.move("down")
+    assert bag.menu.selected() == "sigil_shard"
+    press(bag, "confirm")
+    assert bag.mode == "bag" and "Mentor Wren" in bag.msg
+
+    # Use the normal talk flow, preserving Wren's heal and checking the trade.
+    g.map_id, g.px, g.py, g.facing = "vale", 19, 6, "up"
+    g.party.members[0].hp = 1
+    vale = OverworldState(app)
+    assert vale._interact()
+    assert g.party.members[0].hp == g.party.members[0].max_hp
+    finish_dialogue(app)
+    upgrade = app.stack[-1]
+    assert isinstance(upgrade, CardUpgradeState)
+    press(upgrade, "cancel")
+    assert g.inventory.serialize() == {"bond_crystal": 1, "sigil_shard": 1}
+    assert vale._interact()
+    finish_dialogue(app)
+    upgrade = app.stack[-1]
+    press(upgrade, "confirm")
+    assert g.inventory.serialize() == {"prime_crystal": 1} and g.money == 500
+    assert upgrade.menu.selected() == "leave" and not upgrade.menu.items[0].enabled
+    press(upgrade, "confirm")
+    assert g.inventory.serialize() == {"prime_crystal": 1}
+
+    # A crafted card survives save/load and a healthy wild foe can be bonded.
+    restored = GameData.from_dict(g.serialize())
+    assert restored.has_flag("chest_whisper_sigil")
+    foe = Aether("thornkin", 4)
+    b = BattleState(_StubApp(restored), [foe], kind="wild")
+    _drain(b)
+    b._open_bond_menu()
+    assert b.menu.selected() == "prime_crystal" and foe.hp == foe.max_hp
+    with patch("game.battle.random.random", return_value=0.72):
+        press(b, "confirm")
+    assert b.outcome == "caught" and b._bond_fx is not None
+    assert restored.inventory.count("prime_crystal") == 0
+
+
+def test_low_hp_improves_bond_card_odds():
+    from unittest.mock import patch
+
+    g = _save_with([("cindle", 5)])
+    foe = Aether("thornkin", 4)
+    battle = BattleState(_StubApp(g), [foe], kind="wild")
+    with patch("game.battle.random.random", return_value=0.72):
+        assert not battle._attempt_catch("bond_crystal")[0]
+        foe.hp = foe.max_hp // 2
+        assert battle._attempt_catch("bond_crystal")[0]
+
+
+def test_first_bonds_requires_a_wild_bond_and_rewards_once():
+    from unittest.mock import patch
+
+    g = _save_with([("cindle", 5)], bond_crystal=1)
+    g.started = True
+    Q.start(g, "kade_starter_lesson")
+    assert Q.is_active(g, "kade_starter_lesson") and not g.inventory.has("prime_crystal")
+    foe = Aether("thornkin", 4)
+    b = BattleState(_StubApp(g), [foe], kind="wild")
+    _drain(b)
+    with patch("game.battle.random.random", return_value=0.1):
+        assert b.take_item("bond_crystal")
+    assert Q.is_done(g, "kade_starter_lesson") and g.inventory.count("prime_crystal") == 1
+    assert not Q.start(g, "kade_starter_lesson")
+    legacy = g.serialize()
+    legacy.update(flags=[], quests={}, quest_step={}, inventory={})
+    restored = GameData.from_dict(legacy)
+    Q.start(restored, "kade_starter_lesson")
+    assert Q.is_done(restored, "kade_starter_lesson")
+    assert restored.inventory.count("prime_crystal") == 1
 
 
 def test_main_quest_full_walkthrough():
@@ -1741,14 +1958,15 @@ def test_dex_bonded_implies_seen():
 
 def test_dex_completion_excludes_boss():
     g = GameData()
-    # boss is bondable-excluded: it can be seen but never counts toward bonded total
-    assert "nullith" in D.UNBONDABLE
-    assert "nullith" not in D.bondable_species()
+    # Guardians can be seen but never count toward bonded completion.
+    assert {"nullith", "bellreign"} <= D.UNBONDABLE
+    assert D.UNBONDABLE.isdisjoint(D.bondable_species())
     assert D.bondable_total() == D.total_species() - len(D.UNBONDABLE)
     # bond every bondable species -> dex complete even though boss isn't bonded
     for sid in D.bondable_species():
         g.dex_bond(sid)
-    g.dex_see("nullith")
+    for sid in D.UNBONDABLE:
+        g.dex_see(sid)
     assert D.is_complete(g)
     assert D.bonded_pct(g) == 1.0
     assert D.seen_count(g) == D.total_species()   # boss seen too
@@ -1877,6 +2095,641 @@ def test_kindness_counter_round_trip_and_quest_bump():
     assert h.kindness == 1 and h.creatures_freed == 4
     h2 = GameData.from_dict({"party": {}, "inventory": {}})
     assert h2.kindness == 0 and h2.creatures_freed == 0
+
+
+# ---------------------------------------------------------------------------
+# Saltwind expansion
+# ---------------------------------------------------------------------------
+def _world_at(save, mid, x, y, facing):
+    from game.overworld import OverworldState
+    save.map_id, save.px, save.py, save.facing = mid, x, y, facing
+    app = _StubApp(save)
+    world = OverworldState(app)
+    app.stack[:] = [world]
+    return world
+
+
+def _dismiss_world_dialogue(world):
+    from unittest.mock import Mock
+    from game.menus import DialogueState
+    inp = Mock()
+    inp.pressed.side_effect = lambda action: action == "confirm"
+    for _ in range(24):
+        top = world.app.stack[-1]
+        if not isinstance(top, DialogueState):
+            return top
+        top.update(inp, 2)
+    raise AssertionError("Dialogue wait exceeded")
+
+
+def test_coast_story_from_legacy_save():
+    from game.menus import DialogueState
+
+    save = _save_with([("tidewyrm", 27), ("voltagon", 27)], prime_crystal=1)
+    save.char_level = 28
+    fen = _world_at(save, "saltwind", 18, 8, "up")
+    assert fen._interact()
+    assert Q.status(save, "coast_main") == Q.NOT_STARTED
+    coast = _world_at(save, "breakwater", 12, 6, "up")
+    assert coast._interact() and not save.has_flag("coast_lantern_dune")
+    sea = _world_at(save, "breakwater", 28, 9, "up")
+    sea.move_to = (28, 8)
+    sea._on_arrive(None)
+    assert sea._fade_warp is None and isinstance(sea.app.stack[-1], DialogueState)
+
+    # A pre-expansion save only needs the original guardian flag.
+    save = GameData.from_dict({**save.serialize(), "flags": ["nullith_beaten"], "quests": {"main": Q.DONE}})
+    fen = _world_at(save, "saltwind", 18, 8, "up")
+    assert fen._interact() and Q.step_index(save, "coast_main") == 0
+    sea = _world_at(save, "breakwater", 28, 10, "right")
+    assert sea._interact() and not save.has_flag("coast_lantern_sea")
+    dune = _world_at(save, "breakwater", 12, 6, "up")
+    assert dune._interact() and Q.step_index(save, "coast_main") == 1
+    assert dune._interact() and Q.step_index(save, "coast_main") == 1
+    save = GameData.from_dict(save.serialize())
+    walk = _world_at(save, "breakwater", 7, 12, "up")
+    assert walk._interact() and Q.step_index(save, "coast_main") == 2
+    sea = _world_at(save, "breakwater", 28, 10, "right")
+    assert sea._interact() and Q.step_index(save, "coast_main") == 3
+    _dismiss_world_dialogue(sea)
+    sea.move_to = (28, 8)
+    sea._on_arrive(None)
+    sea._do_warp()
+    assert save.map_id == "tidevault"
+    save.party.members[0].hp = 1
+    sea.px, sea.py, sea.facing = 11, 10, "up"
+    assert sea._interact() and save.party.members[0].hp == save.party.members[0].max_hp
+    _dismiss_world_dialogue(sea)
+    sea.px, sea.py = 11, 5
+    assert sea._interact()
+    battle = _dismiss_world_dialogue(sea)
+    assert isinstance(battle, BattleState) and not battle.can_catch and battle.weather == "rain"
+    assert battle.biome == "vault"
+    random.seed(7)
+    assert _autoplay(battle) == "win"
+    assert _dismiss_world_dialogue(sea) is sea  # Bellreign does not roll the Spring credits.
+    assert save.has_flag("bellreign_calmed") and Q.step_index(save, "coast_main") == 4
+    assert sea._interact() and _dismiss_world_dialogue(sea) is sea  # no repeat battle
+    fen = _world_at(save, "saltwind", 18, 8, "up")
+    assert fen._interact() and Q.is_done(save, "coast_main")
+    assert save.inventory.count("prime_crystal") == 4
+    money = save.money
+    assert fen._interact() and save.money == money
+
+
+def test_coast_fishing_and_satchel_turn_in():
+    from unittest.mock import patch
+
+    save = _save_with([("cindle", 6)], prime_crystal=1)
+    pier = _world_at(save, "saltwind", 30, 8, "right")
+    assert pier._interact() and _dismiss_world_dialogue(pier) is pier
+    tavi = _world_at(save, "saltwind", 29, 8, "down")
+    assert tavi._interact() and Q.is_active(save, "tavi_shoalfin")
+    pier = _world_at(save, "saltwind", 30, 8, "right")
+    with patch("game.maps.random.uniform", return_value=1):
+        assert pier._interact()
+        fishing = pier.app.stack[-1]
+        fishing.update(_menu_input(action="confirm"), 0.4)
+        assert fishing.result.startswith("Too early")
+        fishing.update(_menu_input(action="confirm"), 0)
+        fishing.update(_menu_input(action="confirm"), 1.1)
+    battle = pier.app.stack[-1]
+    assert isinstance(battle, BattleState) and battle.enemy.species_id == "shoalfin"
+    assert battle.enemy.level == 5 and battle.can_catch
+    _drain(battle)
+    with patch.object(battle, "_attempt_catch", return_value=(True, 4)):
+        assert battle.take_item("prime_crystal")
+    _drain(battle)
+    assert Q.step_index(save, "tavi_shoalfin") == 1
+    tavi = _world_at(save, "saltwind", 29, 8, "down")
+    assert tavi._interact() and Q.is_done(save, "tavi_shoalfin")
+    assert any(a.species_id == "shoalfin" for a in save.party.members)
+
+    shore = _world_at(save, "breakwater", 23, 16, "right")
+    assert shore._interact()
+    _dismiss_world_dialogue(shore)
+    assert save.inventory.count("trade_satchel") == 1
+    olin = _world_at(save, "chandlery_in", 9, 5, "up")
+    assert olin._interact() and Q.is_done(save, "olin_cargo")
+    assert not save.inventory.has("trade_satchel")
+    assert save.inventory.count("greater_salve") == 2
+    assert olin._interact() and save.inventory.count("greater_salve") == 2
+
+
+def test_building_door_and_service_counters():
+    from unittest.mock import Mock
+    from game.menus import ShopState
+
+    save = _save_with([("cindle", 5)], salve=2)
+    vale = _world_at(save, "vale", 22, 14, "up")
+    assert vale._interact()
+    vale._do_warp()
+    assert (save.map_id, save.px, save.py) == ("shop_in", 6, 7)
+    vale.px, vale.py = 4, 4
+    Q.start(save, "pell_salves")
+    assert vale._interact()
+    shop = _dismiss_world_dialogue(vale)
+    assert isinstance(shop, ShopState) and shop.menu.selected() == "salve"
+    inp = Mock()
+    inp.dir_repeat.return_value = None
+    inp.pressed.side_effect = lambda action: action == "confirm"
+    shop.update(inp, 1 / 60)
+    assert Q.is_done(save, "pell_salves") and save.inventory.count("salve") == 3
+    clinic = _world_at(save, "clinic_in", 4, 4, "up")
+    save.party.members[0].hp = 1
+    assert clinic._interact() and save.party.members[0].hp == save.party.members[0].max_hp
+    harbor = _world_at(save, "chandlery_in", 8, 4, "up")
+    assert harbor._interact()
+    shop = _dismiss_world_dialogue(harbor)
+    assert isinstance(shop, ShopState) and shop.menu.selected() == "bond_crystal"
+
+
+# ---------------------------------------------------------------------------
+# Handoff features
+# ---------------------------------------------------------------------------
+def _menu_input(direction=None, action=None):
+    from types import SimpleNamespace
+    return SimpleNamespace(dir_repeat=lambda: direction, pressed=lambda key: key == action)
+
+
+def test_spread_move_resolves_per_foe_and_keeps_reserve_safe():
+    from unittest.mock import patch
+
+    save = _save_with([("palewing", 23)])
+    foes = [Aether(sid, 10) for sid in ("cindle", "glimmer", "brineback", "breezel")]
+    battle = BattleState(_StubApp(save), foes, active_on_field=3)
+    _drain(battle)
+    foes[2].hp = 0
+    first_hp, second_hp, reserve_hp = foes[0].hp, foes[1].hp, foes[3].hp
+    first_mp = battle.active.mp
+    with (patch("game.battle.random.random", side_effect=(0.0, 0.99)),
+          patch.object(battle, "_calc_damage", return_value=(7, 2.0, False)) as damage):
+        battle._use_move(battle.active, foes[0], "breakers", "player")
+        assert damage.call_count == 1
+    assert battle.active.mp == first_mp - MOVES["breakers"]["mp"]
+    assert foes[0].hp == first_hp - 7 and foes[1].hp == second_hp and foes[3].hp == reserve_hp
+    assert any("dodged" in text for text, _ in battle.msg_queue)
+    battle._start_drain()
+    assert battle._fx[id(foes[0])]["show"] == first_hp and len(battle._spread_fx) == 1
+    battle._animate(battle._move_fx.impact)
+    assert battle._fx[id(foes[0])]["show"] == first_hp - 7
+    assert battle._fx[id(foes[1])]["show"] == second_hp and len(battle.dmg_pops) == 1
+
+
+def test_spread_move_skips_picker_and_plays_victory_after_knockouts():
+    from unittest.mock import patch
+
+    save = _save_with([("palewing", 22)])
+    save.char_level = 25
+    battle = BattleState(_StubApp(save), [Aether("magmaw", 3), Aether("cindle", 3)], active_on_field=2)
+    _drain(battle)
+    battle.active.moves = ["breakers"]
+    for foe in battle.enemies:
+        foe.hp = 1
+        battle._init_fx(foe)
+    battle._open_move_menu()
+    with patch("game.battle.random.random", return_value=0):
+        battle._move_input(_menu_input(action="confirm"))
+    assert battle.phase == "msg" and battle.outcome == "win" and len(battle._move_impact) == 2
+    battle._animate(battle._move_fx.impact)
+    assert [pop["val"] for pop in battle.dmg_pops] == [1, 1]
+    assert battle._victory_t is None
+    _drain(battle)
+    assert battle._done and battle._victory_t == 0.0
+
+
+def test_enemy_move_choice_uses_damage_and_avoids_wasted_status():
+    save = _save_with([("magmaw", 25), ("cindle", 20)])
+    enemy = Aether("palewing", 25)
+    battle = BattleState(_StubApp(save), [enemy], weather="rain")
+    enemy.moves = ["strike", "torrent", "aquaheal", "toxicspore"]
+    assert battle._enemy_choose_move(enemy, battle.active) == "torrent"
+    enemy.moves = ["strike", "aquaheal"]
+    assert battle._enemy_choose_move(enemy, battle.active) == "strike"
+    bench = save.party.members[1]
+    battle._ally_target = bench
+    bench.hp = enemy.hp = 1
+    assert battle._enemy_choose_move(enemy, battle.active) == "aquaheal"
+    battle._apply_effect(enemy, battle.active, MOVES["mend"]["effect"])
+    assert enemy.hp > 1 and bench.hp == 1
+    battle.active.status = "poison"
+    enemy.moves = ["toxicspore", "strike"]
+    assert battle._enemy_choose_move(enemy, battle.active) == "strike"
+
+
+def test_held_charms_inventory_round_trip_and_combat():
+    from unittest.mock import patch
+    from game.menus import PauseMenuState
+
+    save = _save_with([("cindle", 5)], keen_charm=1, bond_charm=1, moss_charm=1, salve=1)
+    member = save.party.members[0]
+    assert not save.equip(member, "salve") and not save.equip(Aether("cindle", 5), "keen_charm")
+    menu = PauseMenuState(_StubApp(save))
+    menu._build_party()
+    menu.update(_menu_input(action="start"), 1 / 60)
+    assert menu.mode == "gear" and menu.menu.selected() == "keen_charm"
+    menu.update(_menu_input(action="confirm"), 1 / 60)
+    assert member.held_item == "keen_charm" and not save.inventory.has("keen_charm")
+    foe = Aether("finnow", 5)
+    battle = BattleState(_StubApp(save), [foe])
+    crit_rate = 1 / 16 + min(0.10, member.battle_stat("agi") / 900.0)
+    with patch("game.battle.random.random", return_value=crit_rate + 0.04):
+        assert battle._calc_damage(member, foe, MOVES["strike"])[2]
+    threshold = ((foe.species['catch'] / 255) / 3 * (1 + 0.03 * save.luck)) ** 0.25
+    with patch("game.battle.random.random", return_value=threshold * 1.025):
+        assert not battle._attempt_catch("bond_crystal")[0]
+        assert save.equip(member, "bond_charm") and battle._attempt_catch("bond_crystal")[0]
+    assert save.equip(member, "moss_charm") and save.inventory.count("keen_charm") == 1
+    battle._inflict_status(member, "poison")
+    assert member.status is None
+    battle._inflict_status(member, "burn")
+    assert member.status == "burn"
+    restored = GameData.from_dict(save.serialize())
+    assert restored.party.members[0].held_item == "moss_charm"
+    assert restored.equip(restored.party.members[0], None) and restored.inventory.count("moss_charm") == 1
+    snapshot = member.serialize()
+    snapshot.pop("held_item")
+    assert Aether.from_dict(snapshot).held_item is None
+
+
+def test_settings_controls_and_instant_text_page_behavior():
+    from unittest.mock import patch
+    from game.menus import DialogueState, PauseMenuState
+    from game.ui import Textbox
+
+    app = _StubApp(_save_with([("cindle", 5)]))
+    menu = PauseMenuState(app)
+    menu._build_settings()
+    menu.update(_menu_input(direction="right"), 1 / 60)
+    assert DialogueState(app, ["Hello."]).box.speed == 120.0
+    menu.update(_menu_input(direction="right"), 1 / 60)
+    assert DialogueState(app, ["Hello."]).box.revealed()
+    box = Textbox("One\nTwo\nThree\nFour", speed=0)
+    assert box.revealed() and box.confirm() == "more" and box.revealed()
+    menu.update(_menu_input(direction="down"), 1 / 60)
+    with patch("game.menus.audio.set_volume") as apply_volume:
+        menu.update(_menu_input(direction="left"), 1 / 60)
+    apply_volume.assert_called_once_with(0.5)
+    menu.update(_menu_input(direction="down"), 1 / 60)
+    with patch("game.menus.audio.set_muted") as apply_mute:
+        menu.update(_menu_input(action="confirm"), 1 / 60)
+    apply_mute.assert_called_once_with(True)
+    restored = GameData.from_dict(app.save.serialize())
+    assert restored.text_speed == "instant" and restored.audio_volume == 0.5 and restored.audio_muted
+    assert GameData.from_dict({}).text_speed == "normal"
+    assert BattleState(_StubApp(restored), [Aether("finnow", 5)]).msgbox.revealed()
+
+
+def test_identifi_filters_keep_numbers_and_hide_unseen_names():
+    from game.menus import PauseMenuState
+
+    save = GameData()
+    save.dex_see("bellreign")
+    save.dex_bond("shoalfin")
+    menu = PauseMenuState(_StubApp(save))
+    menu._build_dex()
+    assert "?????" in menu.menu.items[0].label
+    menu.update(_menu_input(direction="right"), 1 / 60)
+    assert [it.value for it in menu.menu.items] == ["shoalfin", "bellreign"]
+    assert menu.menu.items[0].label == f"{D.order().index('shoalfin') + 1:02d} Shoalfin"
+    menu.update(_menu_input(direction="right"), 1 / 60)
+    assert [it.value for it in menu.menu.items] == ["shoalfin"]
+    for element in ELEMENTS:
+        menu.update(_menu_input(action="menu"), 1 / 60)
+        assert menu._dex_element == element
+        expected = "shoalfin" if SPECIES["shoalfin"]["type"] == element else None
+        assert menu.menu.selected() == expected
+    menu.update(_menu_input(action="menu"), 1 / 60)
+    assert menu._dex_element is None and menu.menu.selected() == "shoalfin"
+
+
+def test_save_slots_keep_legacy_save_and_confirm_replacement():
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from unittest.mock import Mock
+    from game.save_slots import slot_path, load_slot
+    from game.menus import SaveSlotState
+
+    with TemporaryDirectory() as root:
+        base = Path(root) / "spiritbound_save.json"
+        old = GameData()
+        old.money = 777
+        old.save_to_file(base)
+        slot_path(base, 2).write_text("{broken", encoding="utf-8")
+        app = _StubApp(old)
+        app.first_save_path = base
+        title = Mock()
+        picker = SaveSlotState(app, title, new=False)
+        assert not picker.menu.items[1].enabled
+        picker.update(_menu_input(action="confirm"), 0)
+        assert title._continue.call_args.args[1].money == 777
+        picker = SaveSlotState(app, title, new=True)
+        picker.update(_menu_input(action="confirm"), 0)
+        picker.update(_menu_input(action="cancel"), 0)
+        assert load_slot(base).money == 777
+        picker.menu.index = 2
+        picker.update(_menu_input(action="confirm"), 0)
+        assert title._new_game.call_args.args[0] == slot_path(base, 3)
+        assert load_slot(slot_path(base, 3)).money == 500
+        assert load_slot(base).money == 777
+
+
+def test_title_continues_an_old_save_through_slot_one():
+    import json
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from game.core import App
+    from game.menus import SaveSlotState, TitleState
+    from game.overworld import OverworldState
+
+    with TemporaryDirectory() as root:
+        base = Path(root) / "spiritbound_save.json"
+        legacy = _save_with([("cindle", 10)]).serialize()
+        for key in ("playtime", "world_clock", "blocks", "tonics_used"):
+            legacy.pop(key)
+        legacy.update(map_id="whisper", px=29, py=10, facing="right", started=True)
+        base.write_text(json.dumps(legacy), encoding="utf-8")
+        original = base.read_bytes()
+        app = App.__new__(App)
+        app.stack = []
+        app.first_save_path = app.save_path = base
+        app.push(TitleState(app))
+        app.stack[-1].update(_menu_input(direction="down", action="confirm"), 0)
+        assert isinstance(app.stack[-1], SaveSlotState)
+        app.stack[-1].update(_menu_input(action="confirm"), 0)
+        world = app.stack[-1]
+        assert isinstance(world, OverworldState) and len(app.stack) == 1
+        assert (world.map.id, world.px, world.py) == ("whisper", 29, 10)
+        assert app.save_path == base and app.save.playtime == 0
+        assert app.save.party.members[0].name == "Cindle"
+        assert base.read_bytes() == original
+
+
+def test_bag_order_survives_save_round_trip():
+    from game.menus import PauseMenuState
+
+    save = GameData()
+    save.inventory.add("salve", 2)
+    save.inventory.add("bond_crystal", 5)
+    menu = PauseMenuState(_StubApp(save))
+    menu._build_bag()
+    menu.update(_menu_input(action="menu"), 0)
+    menu.update(_menu_input(direction="down"), 0)
+    menu.update(_menu_input(action="confirm"), 0)
+    restored = GameData.from_dict(save.serialize())
+    assert restored.inventory.ordered_ids() == ["bond_crystal", "salve"]
+    assert restored.inventory.count("salve") == 2
+
+
+def test_double_battle_queues_both_actors_and_redirects_after_knockout():
+    from unittest.mock import patch
+
+    save = GameData()
+    save.char_level = 25
+    save.party.add(Aether("galecrest", 20))
+    save.party.add(Aether("palewing", 19))
+    foes = [Aether("sprigit", 4), Aether("driblet", 4)]
+    for foe in foes:
+        foe.hp = 1
+    battle = BattleState(_StubApp(save), foes, active_on_field=2, player_on_field=2)
+    battle._open_action_menu()
+    battle.take_fight("strike", target_index=0)
+    assert battle.phase == "fight" and battle.active.name == "Palewing"
+    assert [foe.hp for foe in foes] == [1, 1]
+    battle._move_input(_menu_input(action="cancel"))
+    assert battle.active.name == "Galecrest" and not battle._commands
+    with patch("game.battle.random.random", return_value=0.25):
+        battle.take_fight("strike", target_index=0)
+        battle.take_fight("strike", target_index=0)
+    assert battle.outcome == "win" and all(foe.fainted for foe in foes)
+    battle.draw(pygame.Surface((C.SCREEN_W, C.SCREEN_H)))
+
+
+def test_double_battle_swap_picker_replaces_the_selected_partner():
+    from unittest.mock import patch
+
+    save = _save_with([("cindle", 10), ("sprigit", 10), ("driblet", 10)])
+    lead, partner, bench = save.party.members
+    battle = BattleState(_StubApp(save), [Aether("finnow", 3)], player_on_field=2)
+    _drain(battle)
+    battle.menu.index = next(i for i, row in enumerate(battle.menu.items) if row.value == "swap")
+    battle.update(_menu_input(action="confirm"), 0)
+    assert battle.phase == "swap_slot"
+    battle.update(_menu_input(direction="down", action="confirm"), 0)
+    assert battle.phase == "swap" and battle.active is partner
+    assert battle.menu.selected() == 2
+    with patch.object(battle, "_enemy_turn_only") as enemy_turn:
+        battle.update(_menu_input(action="confirm"), 0)
+        enemy_turn.assert_called_once_with()
+    assert battle._field_players() == [lead, bench]
+
+
+def test_double_battle_enemy_targets_and_replaces_the_fainted_slot():
+    from unittest.mock import patch
+
+    save = GameData()
+    for sid in ("cindle", "sprigit", "driblet"):
+        save.party.add(Aether(sid, 10))
+    lead, partner, bench = save.party.members
+    partner.hp = 1
+    enemy = Aether("pyrachs", 10)
+    enemy.moves = ["strike"]
+    battle = BattleState(_StubApp(save), [enemy], player_on_field=2)
+    assert battle._player_anchor(lead) != battle._player_anchor(partner)
+    with patch("game.battle.random.random", return_value=0.25):
+        battle._enemy_turn_only()
+    assert partner.fainted and lead.hp == lead.max_hp
+    battle._post_round()
+    assert battle.need_swap and battle._swap_slot == 1
+    assert battle.take_swap(2, forced=True)
+    assert battle._field_players() == [lead, bench] and not battle.need_swap
+
+
+def test_enemy_spread_hits_both_player_slots_and_reveals_individual_hp():
+    from unittest.mock import patch
+
+    save = GameData()
+    for sid in ("driblet", "sprigit"):
+        save.party.add(Aether(sid, 20))
+    foe = Aether("palewing", 18)
+    battle = BattleState(_StubApp(save), [foe], player_on_field=2)
+    battle.msg_queue.clear()
+    with patch("game.battle.random.random", return_value=0.25):
+        battle._use_move(foe, battle.active, "breakers", "enemy")
+    battle._start_drain()
+    battle._apply_move_impact()
+    assert len(battle.dmg_pops) == 2
+    for ally in battle._field_players():
+        assert ally.hp < ally.max_hp and battle._fx[id(ally)]["show"] == ally.hp
+
+
+def test_frostmere_starwell_quest_from_entry_to_reward():
+    from unittest.mock import patch
+
+    from types import SimpleNamespace
+
+    def tick(world, direction=None, action=None, dt=0.25):
+        world.update(SimpleNamespace(down=lambda key: key == direction,
+                                     pressed=lambda key: key == action), dt)
+
+    save = _save_with([("galecrest", 43), ("boulderon", 43)])
+    save.started = True
+    save.char_level = 45
+    grove = _world_at(save, "grove", 4, 2, "up")
+    grove._use_warp(grove.map.warp_at(4, 1))
+    assert grove._fade_warp is None
+    _dismiss_world_dialogue(grove)
+    save.set_flag("bellreign_calmed")
+    grove._use_warp(grove.map.warp_at(4, 1))
+    grove._do_warp()
+    assert save.map_id == "frostmere"
+    lodge = _world_at(save, "frost_lodge", 9, 4, "up")
+    assert lodge._interact()
+    duel = _dismiss_world_dialogue(lodge)
+    assert isinstance(duel, BattleState) and len(duel._living_players()) == 2
+    with patch("game.battle.random.random", return_value=0.25):
+        assert _autoplay(duel) == "win"
+    assert save.has_flag("frost_badge") and Q.is_active(save, "starwell_main")
+    _dismiss_world_dialogue(lodge)
+    dungeon = _world_at(save, "frost_lodge", 9, 1, "up")
+    tick(dungeon, direction="up")
+    tick(dungeon)
+    tick(dungeon)
+    assert save.map_id == "starwell" and dungeon._blocked(11, 10)
+    assert (dungeon.px, dungeon.py) == (11, 14)
+
+    def walk(world, direction, count):
+        for _ in range(count):
+            if world.facing != direction:
+                tick(world, direction=direction)
+            tick(world, direction=direction)
+            assert world.moving
+            tick(world)
+
+    walk(dungeon, "left", 5)
+    tick(dungeon, direction="up")
+    tick(dungeon, action="confirm")
+    assert save.inventory.has("starwell_map")
+    _dismiss_world_dialogue(dungeon)
+    walk(dungeon, "right", 2)
+    walk(dungeon, "up", 2)
+    tick(dungeon, direction="right")
+    for push in range(4):
+        tick(dungeon, action="confirm")
+        if push < 3:
+            walk(dungeon, "right", 1)
+    assert not dungeon._blocked(11, 10) and save.has_flag("starwell_plate")
+    _dismiss_world_dialogue(dungeon)
+    restored = GameData.from_dict(save.serialize())
+    dungeon = _world_at(restored, "starwell", restored.px, restored.py, restored.facing)
+    assert dungeon._block_tile() == (13, 12)
+    walk(dungeon, "up", 4)
+    walk(dungeon, "right", 6)
+    tick(dungeon, direction="up")
+    tick(dungeon, action="confirm")
+    assert restored.inventory.has("starwell_key")
+    _dismiss_world_dialogue(dungeon)
+    walk(dungeon, "left", 6)
+    walk(dungeon, "up", 2)
+    assert dungeon._blocked(11, 5)
+    tick(dungeon, action="confirm")
+    assert not dungeon._blocked(11, 5) and not restored.inventory.has("starwell_key")
+    _dismiss_world_dialogue(dungeon)
+    walk(dungeon, "up", 3)
+    tick(dungeon, action="confirm")
+    with patch("game.battle.random.random", return_value=0.25):
+        assert _autoplay(_dismiss_world_dialogue(dungeon)) == "win"
+    _dismiss_world_dialogue(dungeon)
+    walk(dungeon, "down", 12)
+    tick(dungeon)
+    assert restored.map_id == "frost_lodge"
+    walk(dungeon, "down", 1)
+    tick(dungeon, action="confirm")
+    assert Q.is_done(restored, "starwell_main")
+    assert restored.inventory.count("aether_crystal") == 2
+    _dismiss_world_dialogue(dungeon)
+    tick(dungeon, action="confirm")
+    assert restored.inventory.count("aether_crystal") == 2
+
+
+def test_frostmere_search_rest_and_night_quest():
+    from unittest.mock import patch
+
+    save = _save_with([("cindle", 16)])
+    luma = _world_at(save, "frostmere", 14, 7, "right")
+    assert luma._interact() and Q.is_active(save, "luma_survey")
+    pond = _world_at(save, "frostmere", 17, 11, "down")
+    assert pond._interact() and save.inventory.has("survey_lens")
+    luma._interact()
+    assert Q.is_done(save, "luma_survey") and not save.inventory.has("survey_lens")
+    luma._interact()
+    assert Q.is_active(save, "luma_night")
+    drift = _world_at(save, "frostmere", 5, 3, "down")
+    assert drift._interact() and not save.inventory.has("insight_tonic")
+    save.luck = 4
+    assert drift._interact() and save.use_tonic() and save.insight == 4
+    lodge = _world_at(save, "frost_lodge", 14, 9, "up")
+    assert lodge._interact() and save.night
+    trail = _world_at(save, "frostmere", 6, 6, "right")
+    with patch("game.maps.random.uniform", return_value=0):
+        trail._start_encounter()
+    assert trail.app.stack[-1].enemy.species_id == "noctisk"
+
+
+def test_signal_corner_charges_once_and_rewards_a_correct_sequence():
+    from unittest.mock import patch
+    from game.activities import SignalGame
+
+    save = GameData()
+    signal = SignalGame(_StubApp(save))
+    sequence = ["up", "left", "right", "down", "up"]
+    with patch("game.activities.random.choices", return_value=sequence):
+        signal.update(_menu_input(action="confirm"), 0)
+    assert save.money == 440
+    signal.update(_menu_input(), 4)
+    for arrow in sequence:
+        signal.update(_menu_input(action=arrow), 0.1)
+    assert signal.phase == "done" and save.inventory.count("prime_crystal") == 1
+    signal.update(_menu_input(action="up"), 0)
+    assert save.money == 440 and save.inventory.count("prime_crystal") == 1
+    save.money = 59
+    signal.update(_menu_input(action="confirm"), 0)
+    assert save.money == 59 and signal.phase == "done"
+
+
+def test_release_returns_charm_and_parley_resolves_without_combat():
+    from game.menus import ChoiceState
+
+    save = _save_with([("cindle", 5), ("sprigit", 5)], keen_charm=1)
+    first, second = save.party.members
+    assert save.equip(first, "keen_charm") and save.release(first)
+    assert save.inventory.has("keen_charm") and save.creatures_freed == 1
+    assert not save.release(second)
+    save.charisma = 5
+    bandit = _world_at(save, "whisper", 6, 19, "down")
+    assert bandit._interact()
+    choice = _dismiss_world_dialogue(bandit)
+    assert isinstance(choice, ChoiceState)
+    choice.update(_menu_input(action="confirm"), 0)
+    assert save.has_flag("bandit_spared") and save.kindness == 2
+    assert not isinstance(_dismiss_world_dialogue(bandit), BattleState)
+
+
+def test_catalog_species_can_all_be_bonded_and_aldo_rewards_them_once():
+    available = {sid for m in M.MAP_DEFS.values()
+                 for sid, *_ in m.get("encounters", []) + m.get("night_encounters", [])}
+    available |= {sid for m in M.MAP_DEFS.values() for fixture in m.get("fixtures", [])
+                  for sid, *_ in fixture.get("encounters", [])}
+    available |= {data["evolve"][1] for sid, data in SPECIES.items()
+                  if sid in available and data["evolve"]}
+    assert set(D.bondable_species()) <= available
+    save = GameData()
+    for sid in D.bondable_species():
+        save.dex_bond(sid)
+    aldo = _world_at(save, "vale", 16, 13, "up")
+    assert aldo._interact() and Q.is_done(save, "catalog_reward")
+    assert save.inventory.count("aether_crystal") == 3
+    assert aldo._interact() and save.inventory.count("aether_crystal") == 3
 
 
 # ---------------------------------------------------------------------------

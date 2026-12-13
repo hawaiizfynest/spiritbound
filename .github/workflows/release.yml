@@ -1,95 +1,120 @@
-# Builds the Windows executable and publishes it as a GitHub Release.
-#
-# Triggers:
-#   - Pushing a version tag like v1.0.0  (GitHub Desktop: create the tag, then
-#     push tags). The release is named after the tag.
-#   - Manually from the Actions tab via "Run workflow" (enter a version, e.g.
-#     v1.0.0-test). No tag needed; useful for a quick build any time.
-#
-# The icon is rendered procedurally at build time (build_icon.py) to keep the
-# repo asset-free, then embedded by PyInstaller.
-#
+# Build and publish the version in VERSION on a push to main.
 # Written by LJ "HawaiizFynest" Eblacas
-
 name: Build and Release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Version label for this build (e.g. v1.0.0)"
-        required: true
-        default: "v0.0.0-dev"
 
-# Allow the workflow to create releases and upload assets.
 permissions:
   contents: write
 
+concurrency:
+  group: spiritbound-release
+  cancel-in-progress: false
+
 jobs:
-  build:
+  release:
     runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
 
     steps:
-      - name: Check out the code
+      - name: Check out the pushed commit
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check the release version
+        id: version
+        shell: bash
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          version=$(tr -d '\r\n' < VERSION)
+          if [[ "$REF_TYPE" == tag ]]; then
+            version="$GITHUB_REF_NAME"
+          fi
+          if [[ ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release versions must look like v1.1.0."
+            exit 1
+          fi
+          echo "label=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          published=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name')
+          if grep -Fqx "$version" <<< "$published"; then
+            echo "$version is already published."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Set up Python
+        if: steps.version.outputs.build == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install dependencies
+        if: steps.version.outputs.build == 'true'
+        run: python -m pip install -r requirements.txt pyinstaller==6.19.0
+
+      - name: Test gameplay and generated sprite sheets
+        if: steps.version.outputs.build == 'true'
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pyinstaller
+          python tests/test_logic.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/make_sprite_sheets.py --check
 
-      - name: Run the test suite (headless)
-        env:
-          SDL_VIDEODRIVER: dummy
-          SDL_AUDIODRIVER: dummy
-        run: python tests/test_logic.py
-
-      - name: Build the executable
-        # Build from the spec, NOT a bare command: the spec bundles assets/
-        # (music + sound effects + sprite art) into the EXE via `datas`, plus
-        # the game submodules and the icon. A bare PyInstaller command without
-        # --add-data ships a silent EXE with no audio.
-        run: python -m PyInstaller --onefile --noconsole --name Spiritbound --collect-submodules game --add-data "assets;assets" main.py
-
-      - name: Determine version label
-        id: version
-        shell: bash
+      - name: Build the standalone Windows game
+        if: steps.version.outputs.build == 'true'
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then
-            echo "label=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-          else
-            echo "label=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
-          fi
+          python build_icon.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m PyInstaller --noconfirm --log-level WARN Spiritbound.spec
 
-      - name: Upload the build artifact
+      - name: Smoke-test the packaged game
+        if: steps.version.outputs.build == 'true'
+        run: python tools/smoke_exe.py dist/Spiritbound.exe
+
+      - name: Upload the workflow build
+        if: steps.version.outputs.build == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Spiritbound-${{ steps.version.outputs.label }}
           path: dist/Spiritbound.exe
           if-no-files-found: error
 
-      # Publish a Release only for real tag pushes. Manual runs just leave the
-      # artifact attached to the workflow run (download from the Actions tab).
-      - name: Publish the GitHub Release
-        if: github.event_name == 'push'
-        uses: softprops/action-gh-release@v2
-        with:
-          name: Spiritbound ${{ steps.version.outputs.label }}
-          tag_name: ${{ github.ref_name }}
-          generate_release_notes: true
-          files: dist/Spiritbound.exe
-          body: |
-            **Spiritbound: Legends of Aetheria** — ${{ steps.version.outputs.label }}
-
-            Download `Spiritbound.exe` below and run it. The save file is
-            written next to the executable. No install required.
+      - name: Publish the GitHub release
+        if: github.event_name == 'push' && steps.version.outputs.build == 'true'
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.label }}
+        run: |
+          set -euo pipefail
+          # Resolve the built commit for branch pushes and annotated tag pushes alike.
+          commit=$(git rev-parse HEAD)
+          tag="refs/tags/$RELEASE_VERSION"
+          ref=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$RELEASE_VERSION" --jq ".[] | select(.ref == \"$tag\") | .object | [.type, .sha] | @tsv")
+          if [[ -n "$ref" ]]; then
+            read -r type tagged <<< "$ref"
+            while [[ "$type" == tag ]]; do
+              ref=$(gh api "repos/$GH_REPO/git/tags/$tagged" --jq '.object | [.type, .sha] | @tsv')
+              read -r type tagged <<< "$ref"
+            done
+            if [[ "$type" != commit || "$tagged" != "$commit" ]]; then
+              echo "::error::$RELEASE_VERSION already points to another commit. Update VERSION for the next release."
+              exit 1
+            fi
+          fi
+          gh release create "$RELEASE_VERSION" dist/Spiritbound.exe \
+            --target "$commit" --title "Spiritbound $RELEASE_VERSION" --generate-notes \
+            --notes "Download Spiritbound.exe and run it from a folder you can write to. Keep your existing save files beside the new executable."

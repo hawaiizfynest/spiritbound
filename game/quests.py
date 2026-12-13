@@ -13,7 +13,7 @@ those game events already happen (battle win, bond/catch, item pickup, map
 enter, talk), and `start(save, qid)` when a giver hands a quest out.
 
 Objective kinds:
-  talk    {who}            - spoke to an NPC (event "talk" with who=name)
+  talk    {who, take?}     - spoke to an NPC, optionally handing in one item
   defeat  {flag}           - a trainer/boss whose defeat_flag is now set
   bond    {species?, n?}   - bonded an Aether (optionally a species, n times)
   collect {item, n}        - hold at least n of an item in the bag
@@ -71,13 +71,72 @@ QUESTS = {
                  "items": [("aether_crystal", 1)]},
     ),
 
+    "coast_main": _q(
+        "coast_main", "The Bell Below", "The restored Spring woke an echo beneath the coast. "
+        "Keeper Fen asks you to follow it to the Tidevault.", "Keeper Fen", main=True,
+        objectives=[
+            _o("flag", "Light the Dune Lantern on the Breakwater.", flag="coast_lantern_dune"),
+            _o("flag", "Light the lantern at the west end of the boardwalk.", flag="coast_lantern_walk"),
+            _o("flag", "Light the Sea Lantern by the vault landing.", flag="coast_lantern_sea"),
+            _o("defeat", "Enter the Tidevault and calm Bellreign.", flag="bellreign_calmed"),
+            _o("talk", "Tell Keeper Fen what rang beneath the coast.", who="Keeper Fen"),
+        ], rewards={"coin": 1200, "char_xp": 140, "items": [("prime_crystal", 3), ("sigil_shard", 2)]},
+    ),
+
+    "starwell_main": _q(
+        "starwell_main", "Light on the Pass", "Warden Isel opened Frostmere’s northern door. Restore the Starwell trail beacon.",
+        "Warden Isel", main=True, objectives=[
+            _o("collect", "Take the map from the Starwell entrance room.", item="starwell_map"),
+            _o("flag", "Push the carved stone onto the switch.", flag="starwell_plate"),
+            _o("flag", "Find the small key and open the inner door.", flag="starwell_door"),
+            _o("defeat", "Calm the Starwell Sentinel.", flag="starwell_guardian"),
+            _o("talk", "Report back to Warden Isel.", who="Warden Isel"),
+        ], rewards={"coin": 1600, "char_xp": 200, "items": [("aether_crystal", 2)]}),
+    "luma_survey": _q(
+        "luma_survey", "Tracks by Starlight", "Find Luma’s survey lens beside the frozen pond.", "Guide Luma",
+        objectives=[_o("collect", "Search the pond bank.", item="survey_lens"),
+                    _o("talk", "Return the lens to Guide Luma.", who="Guide Luma", take="survey_lens")],
+        rewards={"coin": 420, "char_xp": 65}),
+    "luma_night": {**_q(
+        "luma_night", "Wings After Dark", "Guide Luma wants to record a Noctisk’s wing markings.", "Guide Luma",
+        objectives=[_o("bond", "Find a Noctisk in the reeds after dusk.", species="noctisk"),
+                    _o("talk", "Show Guide Luma the Noctisk.", who="Guide Luma")],
+        rewards={"coin": 600, "char_xp": 95, "items": [("insight_tonic", 1)]}),
+        "requires": ["luma_survey"]},
+    "bem_patrol": _q(
+        "bem_patrol", "Clear the Trail", "Check in after Hiker Bem’s practice patrol on Whisper Route.", "Elder Mara",
+        objectives=[_o("defeat", "Win Hiker Bem’s practice battle.", flag="hiker1_beaten"),
+                    _o("talk", "Report to Elder Mara.", who="Elder Mara")],
+        rewards={"coin": 200, "char_xp": 30}),
+    "catalog_reward": _q(
+        "catalog_reward", "Aetheria Indexed", "Scholar Aldo wants a complete bondable catalog.", "Scholar Aldo",
+        objectives=[_o("flag", "Bond every bondable Aether.", flag="catalog_complete"),
+                    _o("talk", "Show the finished iDentifi to Scholar Aldo.", who="Scholar Aldo")],
+        rewards={"coin": 1600, "items": [("aether_crystal", 3)]}),
+
     # ---- side quests -----------------------------------------------------
+    "tavi_shoalfin": _q(
+        "tavi_shoalfin", "Lights in the Shallows", "Use Tavi's fishing line at the end of "
+        "Saltwind pier, or search for a Shoalfin in the beach tracks.", "Tavi",
+        objectives=[
+            _o("bond", "Bond a Shoalfin.", species="shoalfin"),
+            _o("talk", "Show Tavi the Shoalfin. You can keep it.", who="Tavi"),
+        ], rewards={"coin": 260, "char_xp": 35, "items": [("prime_crystal", 2)]},
+    ),
+    "olin_cargo": _q(
+        "olin_cargo", "Washed Ashore", "A storm swept Olin's shipping records away. Search "
+        "the beach south of the Breakwater boardwalk.", "Dockhand Olin",
+        objectives=[
+            _o("collect", "Find Olin's Trade Satchel on the Breakwater.", item="trade_satchel"),
+            _o("talk", "Return the satchel to Olin at the chandlery.", who="Dockhand Olin", take="trade_satchel"),
+        ], rewards={"coin": 360, "char_xp": 45, "items": [("greater_salve", 2)]},
+    ),
     "kade_starter_lesson": _q(
         "kade_starter_lesson", "First Bonds",
-        "Rival Kade dared you to bond a wild Aether of your own.",
+        "Rival Kade put up a Prime Card as a reward for your first wild bond.",
         "Rival Kade",
         objectives=[
-            _o("bond", "Bond any wild Aether.", n=1),
+            _o("flag", "Bond any wild Aether.", flag="bonded_wild_aether"),
         ],
         rewards={"coin": 150, "items": [("prime_crystal", 1)]},
     ),
@@ -90,7 +149,7 @@ QUESTS = {
         objectives=[
             _o("bond", "Bond a Finnow.", species="finnow", n=1),
         ],
-        rewards={"coin": 200, "items": [("greater_salve", 2)]},
+        rewards={"coin": 200, "items": [("greater_salve", 2), ("sigil_shard", 1)]},
     ),
 
     "pell_salves": _q(
@@ -179,7 +238,8 @@ def _objective_met(save, obj, event):
     if kind == "reach":
         return event.get("event") == "reach" and event.get("map") == obj["map"]
     if kind == "talk":
-        return event.get("event") == "talk" and event.get("who") == obj["who"]
+        return (event.get("event") == "talk" and event.get("who") == obj["who"]
+                and (not obj.get("take") or save.inventory.has(obj["take"])))
     return False
 
 
@@ -195,6 +255,8 @@ def _advance_while_met(save, qid, event=None):
             break
         if not _objective_met(save, objs[i], event):
             break
+        if objs[i].get("take"):
+            save.inventory.remove(objs[i]["take"], 1)
         save.quest_step[qid] = i + 1
         # 'reach'/'talk' fire only on their own event; clear it so we don't
         # advance two such objectives on one trigger.

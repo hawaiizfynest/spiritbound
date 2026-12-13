@@ -12,9 +12,14 @@ Written by LJ "HawaiizFynest" Eblacas
 """
 
 import json
+import os
 import random
+import tempfile
 
-from .data import (SPECIES, MOVES, xp_for_level, stage_mult)
+from .data import (ITEMS, SPECIES, MOVES, xp_for_level, stage_mult)
+
+TEXT_SPEEDS = {"slow": 30.0, "normal": 60.0, "fast": 120.0, "instant": 0.0}
+DEFAULT_TEXT_SPEED = "normal"
 
 MAX_LEVEL = 50
 MAX_MOVES = 4
@@ -103,6 +108,7 @@ class Aether:
         self.species_id = species_id
         self.level = max(1, min(MAX_LEVEL, level))
         self.nickname = nickname
+        self.held_item = None
         self.xp = xp_for_level(self.level)
         self.iv = iv or {k: random.randint(0, 3) for k in ("hp", "atk", "def", "spd")}
         self.moves = []
@@ -125,6 +131,9 @@ class Aether:
     @property
     def type(self):
         return self.species["type"]
+
+    def held_bonus(self, key, default=0):
+        return ITEMS.get(self.held_item, {}).get("held", {}).get(key, default)
 
     # --- stats ---
     def raw_stat(self, key):
@@ -281,7 +290,7 @@ class Aether:
         return {"species_id": self.species_id, "nickname": self.nickname,
                 "level": self.level, "xp": self.xp, "iv": self.iv,
                 "moves": list(self.moves), "hp": self.hp, "mp": self.mp,
-                "status": self.status}
+                "status": self.status, "held_item": self.held_item}
 
     @classmethod
     def from_dict(cls, d):
@@ -291,6 +300,9 @@ class Aether:
         a.hp = d.get("hp", a.max_hp)
         a.mp = d.get("mp", a.max_mp)
         a.status = d.get("status")
+        held = d.get("held_item")
+        if isinstance(held, str) and ITEMS.get(held, {}).get("held"):
+            a.held_item = held
         a.hp = min(a.hp, a.max_hp)
         a.mp = min(a.mp, a.max_mp)
         return a
@@ -364,6 +376,18 @@ class Inventory:
     def has(self, item_id):
         return self.count(item_id) > 0
 
+    def ordered_ids(self):
+        return [iid for iid, count in self.items.items() if iid in ITEMS and count > 0]
+
+    def swap(self, first, second):
+        if first == second or not self.has(first) or not self.has(second):
+            return False
+        keys = list(self.items)
+        a, b = keys.index(first), keys.index(second)
+        keys[a], keys[b] = keys[b], keys[a]
+        self.items = {key: self.items[key] for key in keys}
+        return True
+
     def serialize(self):
         return dict(self.items)
 
@@ -388,6 +412,9 @@ class GameData:
         self.py = 8
         self.facing = "down"
         self.playtime = 0.0
+        self.world_clock = 0.0
+        self.blocks = {}
+        self.tonics_used = 0
         self.started = False    # has the player chosen a starter?
         # character stats (grow later via character leveling / items)
         self.charisma = 3       # better shop prices and negotiations
@@ -413,6 +440,43 @@ class GameData:
         # audio prefs (persisted so a mute sticks across sessions) - #13
         self.audio_muted = False
         self.audio_volume = 0.6
+        self.text_speed = DEFAULT_TEXT_SPEED
+
+    @property
+    def night(self):
+        return self.world_clock % 240 >= 140
+
+    def use_tonic(self):
+        if self.tonics_used >= 3 or not self.inventory.has("insight_tonic"):
+            return False
+        self.inventory.remove("insight_tonic")
+        self.tonics_used += 1
+        self.insight += 1
+        return True
+
+    def release(self, aether):
+        if aether not in self.party.members or len(self.party.members) < 2:
+            return False
+        if not any(other is not aether and not other.fainted for other in self.party.members):
+            return False
+        self.party.members.remove(aether)
+        if aether.held_item:
+            self.inventory.add(aether.held_item)
+        self.creatures_freed += 1
+        return True
+
+    def equip(self, aether, item_id):
+        """Exchange one equipped charm with the Bag. None takes a charm off."""
+        if (aether not in self.party.members or item_id == aether.held_item
+                or (item_id is not None and (not ITEMS.get(item_id, {}).get("held")
+                                             or not self.inventory.has(item_id)))):
+            return False
+        if item_id is not None:
+            self.inventory.remove(item_id, 1)
+        if aether.held_item is not None:
+            self.inventory.add(aether.held_item, 1)
+        aether.held_item = item_id
+        return True
 
     def has_flag(self, f):
         return f in self.flags
@@ -510,6 +574,9 @@ class GameData:
             "map_id": self.map_id,
             "px": self.px, "py": self.py, "facing": self.facing,
             "playtime": self.playtime,
+            "world_clock": self.world_clock,
+            "blocks": {mid: list(xy) for mid, xy in self.blocks.items()},
+            "tonics_used": self.tonics_used,
             "started": self.started,
             "charisma": self.charisma,
             "luck": self.luck,
@@ -525,6 +592,7 @@ class GameData:
             "creatures_freed": self.creatures_freed,
             "audio_muted": self.audio_muted,
             "audio_volume": self.audio_volume,
+            "text_speed": self.text_speed,
             "stashes": {rid: {"items": dict(s.get("items", {})),
                               "creatures": list(s.get("creatures", []))}
                         for rid, s in self.stashes.items()},
@@ -543,6 +611,9 @@ class GameData:
         g.py = int(d.get("py", 8))
         g.facing = d.get("facing", "down")
         g.playtime = float(d.get("playtime", 0.0))
+        g.world_clock = float(d.get("world_clock", 0.0)) % 240
+        g.blocks = {mid: tuple(xy) for mid, xy in (d.get("blocks") or {}).items()}
+        g.tonics_used = int(d.get("tonics_used", 0))
         g.started = bool(d.get("started", True))
         g.charisma = int(d.get("charisma", 3))
         g.luck = int(d.get("luck", 3))
@@ -557,7 +628,10 @@ class GameData:
         g.kindness = int(d.get("kindness", 0))
         g.creatures_freed = int(d.get("creatures_freed", 0))
         g.audio_muted = bool(d.get("audio_muted", False))
-        g.audio_volume = float(d.get("audio_volume", 0.6))
+        g.audio_volume = max(0.0, min(1.0, float(d.get("audio_volume", 0.6))))
+        speed = d.get("text_speed")
+        if isinstance(speed, str) and speed in TEXT_SPEEDS:
+            g.text_speed = speed
         g.stashes = {rid: {"items": {k: int(v) for k, v in (s.get("items") or {}).items()},
                            "creatures": list(s.get("creatures") or [])}
                      for rid, s in (d.get("stashes") or {}).items()}
@@ -565,13 +639,32 @@ class GameData:
         # backfills the dex for saves made before the iDentifi existed
         for a in g.party.members + g.party.reserve:
             g.dex_bonded.add(a.species_id)
+        # Older saves did not track the first wild bond. Only the starter is
+        # given, so an additional Aether in the party, reserve, or stash counts.
+        owned = len(g.party.members) + len(g.party.reserve)
+        owned += sum(len(stash["creatures"]) for stash in g.stashes.values())
+        if owned > 1:
+            g.set_flag("bonded_wild_aether")
         # bonded always implies seen
         g.dex_seen |= g.dex_bonded
         return g
 
     def save_to_file(self, path):
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(self.serialize(), f, indent=2)
+        path = os.path.abspath(path)
+        pending = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False,
+                                             dir=os.path.dirname(path), suffix=".tmp",
+                                             prefix="spiritbound-save-") as f:
+                pending = f.name
+                json.dump(self.serialize(), f, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(pending, path)
+            pending = None
+        finally:
+            if pending is not None:
+                os.unlink(pending)
 
     @classmethod
     def load_from_file(cls, path):

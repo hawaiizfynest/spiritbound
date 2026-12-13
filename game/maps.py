@@ -10,11 +10,13 @@ so the overworld can drive them generically.
 Written by LJ "HawaiizFynest" Eblacas
 """
 
-import math
 import random
+
 import pygame
 
-from . import config as C
+from . import config as C, terrain_art, world_art
+from .coast import COAST_MAPS
+from .highlands import HIGHLAND_MAPS
 
 # ---------------------------------------------------------------------------
 # Tile legend:  char -> (walkable, kind)
@@ -83,8 +85,8 @@ VALE_GRID = [
     "T..#####....*....#####.....T",
     "T..#####....*....#####.....T",
     "T..#d###....*....###d#.....T",
-    "T..........======..........T",
-    "T...,,================,,...T",
+    "T...=......======...=......T",
+    "T...==================,,...T",
     "T...,......==~~~~.....,....T",
     "T..........==~~~~..........T",
     "T..........==============.=.",
@@ -92,7 +94,7 @@ VALE_GRID = [
     "T..........==.......#####..T",
     "T..........==.......#####..T",
     "T..........==.......##d##..T",
-    "T.....,,...==..............T",
+    "T.....,,...============....T",
     "T..........==.......,,.....T",
     "T..........==..............T",
     "T..........................T",
@@ -111,7 +113,7 @@ WHISPER_GRID = [
     "T...................=.\"\"\"\"\"\".T",
     "T...........\"\"\"\"\"\"\".=.\"\"\"\"\"\".T",
     ".=========..\"\"\"\"\"\"\".=.\"\"\"\"\"\".T",
-    ".........=..\"\"\"\"\"\"\".=.\"\"\"\"\"\".T",
+    ".........=..\"\"\"\"\"\"\".=========.",
     "T.\"\"\"\"\"\"\"=..\"\"\"\"\"\"\".=.\"\"\"\"\"\".T",
     "T.\"\"\"\"\"\"\"=..\"\"\"\"\"\"\".=.\"\"\"\"\"\".T",
     "T.\"\"\"\"\"\"\"=..\"\"\"\"\"\"\".=.\"\"\"\"\"\".T",
@@ -127,7 +129,7 @@ WHISPER_GRID = [
 
 GROVE_GRID = [
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TRRRRRRRRRRRRRggRRRRRRRRRRRRRT",
+    "TRRR=fRRRRRRRRggRRRRRRRRRRRRRT",
     "TRRRffffffffffffffffffffffRRRT",
     "TRRRffffffffffffffffffffffRRRT",
     "TRRRffffffffffffffffffffffRRRT",
@@ -182,19 +184,19 @@ SHOP_GRID = [
     "WFKKKFFFKKKFW",
     "WFFFFFFFFFFFW",
     "WFFFFFFFFFFFW",
-    "WFFFFrrFFFFFW",
+    "WFFrrrrrrrFFW",
     "WFFFFFFFFFFFW",
     "WWWWWWeWWWWWW",
 ]
 
 CLINIC_GRID = [
     "WWwWWWWWwWWWW",
-    "WbbFFFFFFbbFW",
+    "WbbFpFFpFbbFW",
     "WFFFFFFFFFFFW",
     "WFKKKFFFKKKFW",
     "WFFFFFFFFFFFW",
     "WpFFFFFFFFFpW",
-    "WFFFFrrFFFFFW",
+    "WFFrrrrrrrFFW",
     "WFFFFFFFFFFFW",
     "WWWWWWeWWWWWW",
 ]
@@ -206,8 +208,8 @@ HOUSE_GRID = [
     "WFcttcFFFFFFW",
     "WFFFFFFFFppFW",
     "WFFFFFFFFFFFW",
-    "WFrrFFFFFFFFW",
-    "WFFFFFFFFFFFW",
+    "WFrrrrrFFFFFW",
+    "WFrrrrrFFFFFW",
     "WWWWWWeWWWWWW",
 ]
 
@@ -218,13 +220,15 @@ HOUSE_GRID = [
 # warp value: {"to","tx","ty","face", optional "need_item","locked"}
 # npc:        {"x","y","face","pal"|"creature","name","lines",
 #              optional "script","heal","shop","battle","win_lines",
-#              "defeat_flag","gives","gives_flag","sign","reward"}
+#              "defeat_flag","gives","gives_flag","sign","reward","card_upgrade"}
 # chest:      {"x","y","item","qty","flag"}
 # ===========================================================================
 MAP_DEFS = {
     "vale": {
         "name": "Vale Village",
         "grid": VALE_GRID,
+        "buildings": [(3, 2, 5, "clinic", 4), (17, 2, 5, "home", 20),
+                      (20, 11, 5, "shop", 22)],
         "encounters": [],
         "warps": {
             (27, 9):  {"to": "whisper", "tx": 1, "ty": 9, "face": "right"},
@@ -235,18 +239,15 @@ MAP_DEFS = {
         },
         "npcs": [
             {"x": 19, "y": 5, "face": "down", "pal": "mentor", "name": "Mentor Wren",
-             "script": "starter",
+             "script": "starter", "card_upgrade": True,
              "lines": [
                  "Ah, there you are. The Aether Spring at the heart of Aetheria has gone quiet.",
                  "Its guardian, Nullith, has fallen hollow, and Aetheria's spirits are scattering.",
                  "You have the knack for bonding, I can tell. Choose a companion and go to it.",
              ],
              "gives": [("bond_crystal", 5)], "gives_flag": "got_starter_kit",
-             "win_lines": [
-                 "Your team looks rested. The Spring lies north, past Whisper Route and the Grove.",
-                 "Bond with the wild Aethers you meet. Strength in numbers, strength in trust.",
-             ]},
-            {"x": 5, "y": 5, "face": "down", "pal": "elder", "name": "Elder Mara",
+             "win_lines": ["Your Aethers are rested. Have any cards you'd like me to refine?"]},
+            {"x": 5, "y": 5, "face": "down", "pal": "elder", "name": "Elder Mara", "offers": ["bem_patrol"],
              "lines": [
                  "In my youth the Spring sang at dawn. Now there is only static on the wind.",
                  "If anyone can mend the bond, it is one who bonds freely. Be careful up there.",
@@ -270,7 +271,7 @@ MAP_DEFS = {
                  "Finnow used to crowd this pond. Lately they spook at the static in the air.",
                  "Bond a fast one and it'll evolve into a Marlance. Now that's a catch.",
              ]},
-            {"x": 16, "y": 12, "face": "down", "pal": "scholar", "name": "Scholar Aldo",
+            {"x": 16, "y": 12, "face": "down", "pal": "scholar", "name": "Scholar Aldo", "offers": ["catalog_reward"],
              "reactions": [
                  {"stat": "insight", "min": 4,
                   "lines": ["You've a sharp eye - so here's the deeper trick:",
@@ -291,6 +292,13 @@ MAP_DEFS = {
     "shop_in": {
         "name": "Tomas's Supplies",
         "grid": SHOP_GRID,
+        "theme": "shop",
+        "fixtures": [
+            {"x": 3, "y": 1, "name": "Field remedies", "lines": ["Salves on the left, Ether on the right. Tomas labeled every bottle by hand."]},
+            {"x": 9, "y": 1, "name": "Card rack", "lines": ["The gold-bordered Prime Cards sit behind glass. The plain ones are for everyday bonds."]},
+            {"x": 4, "y": 3, "name": "Shop counter", "talk_to": "Tomas"},
+            {"x": 8, "y": 3, "name": "Shop counter", "talk_to": "Tomas"},
+        ],
         "encounters": [],
         "warps": {
             (6, 8): {"to": "vale", "tx": 22, "ty": 14, "face": "down"},
@@ -313,6 +321,12 @@ MAP_DEFS = {
     "clinic_in": {
         "name": "Vale Clinic",
         "grid": CLINIC_GRID,
+        "theme": "clinic",
+        "fixtures": [
+            {"x": 2, "y": 1, "name": "Recovery cot", "lines": ["The blanket is still warm. Iris keeps a cot ready for injured Aethers."]},
+            {"x": 4, "y": 3, "name": "Clinic counter", "talk_to": "Tender Iris"},
+            {"x": 8, "y": 3, "name": "Clinic counter", "talk_to": "Tender Iris"},
+        ],
         "encounters": [],
         "warps": {
             (6, 8): {"to": "vale", "tx": 4, "ty": 5, "face": "down"},
@@ -339,6 +353,12 @@ MAP_DEFS = {
     "house_in": {
         "name": "Vale Home",
         "grid": HOUSE_GRID,
+        "theme": "home",
+        "fixtures": [
+            {"x": 4, "y": 1, "name": "Hearth", "lines": ["A kettle hisses over the embers. Someone has set out a second cup."]},
+            {"x": 8, "y": 1, "name": "Family bookshelf", "lines": ["An old coastal saying fills the page. One light for the dunes, one for the walkers, and one for those at sea."]},
+            {"x": 5, "y": 3, "name": "Kitchen table", "lines": ["Gran Edda left a little dish of honey cakes here for Pim."]},
+        ],
         "encounters": [],
         "warps": {
             (6, 8): {"to": "vale", "tx": 20, "ty": 5, "face": "down"},
@@ -358,7 +378,8 @@ MAP_DEFS = {
                   "lines": ["A reader, are you? Then here's a margin note:",
                             "An Aether's element decides which wall its moves test - aim at the weaker one and the bond comes quicker, too."]},
              ],
-             "lines": ["So many ledgers, so little shelf. Mind the stacks by the bookcase."]},
+             "lines": ["I keep three weather ledgers: the Spring's waterline, Saltwind's tides, and the first snow on Frostmere.",
+                       "All three went wrong the week the Spring fell quiet. I keep the books side by side now."]},
         ],
         "chests": [
             {"x": 1, "y": 6, "item": "salve", "qty": 2, "flag": "house_chest"},
@@ -382,6 +403,7 @@ MAP_DEFS = {
             (0, 10):  {"to": "vale", "tx": 25, "ty": 10, "face": "left"},
             (14, 0):  {"to": "grove", "tx": 14, "ty": 22, "face": "up"},
             (15, 0):  {"to": "grove", "tx": 15, "ty": 22, "face": "up"},
+            (29, 10): {"to": "saltwind", "tx": 1, "ty": 8, "face": "right"},
         },
         "npcs": [
             {"x": 9, "y": 12, "face": "down", "pal": "rival", "name": "Rival Kade",
@@ -400,6 +422,7 @@ MAP_DEFS = {
              "offers": ["kade_starter_lesson"],
              "win_lines": [
                  "Tch. Your team actually listens to you. Respect.",
+                 "Lower HP makes a bond easier. A Prime Card helps even when an Aether's fresh.",
                  "Go on, the Grove's just north. Watch the cavern; the wild ones there hit harder.",
              ]},
             {"x": 24, "y": 14, "face": "down", "pal": "hiker", "name": "Hiker Bem",
@@ -424,6 +447,8 @@ MAP_DEFS = {
              "reward": 320,
              "defeat_flag": "bandit_beaten",
              "robber": "masked_bandit",
+             "parley": {"min": 5, "lines": ["You’re the first to ask why I’m out here.",
+                        "Fine. I’ll leave the route alone. Tell the village I can still carry my own pack."]},
              "recover_lines": [
                  "Argh - fine, fine! Take your stuff back, it's cursed luck anyway.",
                  "Your stolen items and Aethers are returned to you!",
@@ -431,11 +456,15 @@ MAP_DEFS = {
              "win_lines": [
                  "You actually beat me. Don't let it go to your head.",
              ]},
+            {"x": 22, "y": 9, "sign": True, "name": "Trail marker",
+             "lines": ["East: Saltwind Harbor. North: Hollow Grove. West: Vale Village."]},
             {"x": 2, "y": 16, "face": "down", "sign": True, "name": "Sign",
-             "lines": ["WHISPER ROUTE  -  Wild Aethers stir in the tall grass. Weaken one before you bond it."]},
+             "lines": ["WHISPER ROUTE. Wild Aethers stir in the tall grass. Lower their HP to improve your odds.",
+                       "Found a Sigil Shard? Take it and a Bond Card to Mentor Wren in Vale."]},
         ],
         "chests": [
             {"x": 26, "y": 19, "item": "bond_crystal", "qty": 3, "flag": "chest_whisper_1"},
+            {"x": 27, "y": 5, "item": "sigil_shard", "qty": 1, "flag": "chest_whisper_sigil"},
         ],
     },
 
@@ -462,6 +491,8 @@ MAP_DEFS = {
         "warps": {
             (14, 23): {"to": "whisper", "tx": 14, "ty": 1, "face": "down"},
             (15, 23): {"to": "whisper", "tx": 15, "ty": 1, "face": "down"},
+            (4, 1): {"to": "frostmere", "tx": 12, "ty": 16, "face": "up",
+                     "need_flag": "bellreign_calmed", "locked": "Calm the Tidevault guardian to reopen the mountain trail."},
             (14, 2):  {"to": "spring", "tx": 11, "ty": 15, "face": "up",
                        "need_item": "spring_key",
                        "locked": "A sealed gate hums with old Aether. It needs the Spring Key."},
@@ -490,6 +521,7 @@ MAP_DEFS = {
             {"x": 25, "y": 17, "item": "spring_key", "qty": 1, "flag": "got_spring_key"},
             {"x": 3, "y": 17, "item": "greater_salve", "qty": 2, "flag": "chest_grove_1"},
             {"x": 24, "y": 6, "item": "prime_crystal", "qty": 1, "flag": "chest_grove_2"},
+            {"x": 4, "y": 7, "item": "sigil_shard", "qty": 1, "flag": "chest_grove_sigil"},
         ],
     },
 
@@ -508,22 +540,31 @@ MAP_DEFS = {
                  "It does not know you. It remembers only the Spring, and the silence that took it.",
              ],
              "battle": [("nullith", 25)],
-             "boss": True,
+             "boss": True, "credits": True,
              "defeat_flag": "nullith_beaten",
              "win_lines": [
                  "As the last spark fades, Nullith's form softens - and the Spring draws a long, clear breath.",
                  "Light returns to the water. Somewhere far below, the land remembers how to sing.",
-                 "You did not conquer the guardian. You reminded it how to bond. Spiritbound - thank you for playing.",
+                 "From far downriver, a bell answers. Someone in Saltwind Harbor must have heard it, too.",
              ]},
         ],
         "chests": [],
     },
+    **COAST_MAPS,
+    **HIGHLAND_MAPS,
 }
 
 
 # ===========================================================================
 # Map class
 # ===========================================================================
+_CHUNK_TILES = 8
+_GRASS_KINDS = {"grass", "grass2", "tall", "flower", "tree"}
+_WALL_KINDS = {"void", "cwall", "wall", "gate", "rock"}
+_WATER_PERIODS = {"water": 220, "sea": 240, "spring": 200}
+_BIOMES = {"whisper": "route", "grove": "grove", "spring": "spring"}
+
+
 class Map:
     def __init__(self, map_id):
         d = MAP_DEFS[map_id]
@@ -538,8 +579,16 @@ class Map:
         self.encounters = d.get("encounters", [])
         self.npcs = d.get("npcs", [])
         self.chests = d.get("chests", [])
+        self.fixtures = {(f["x"], f["y"]): f for f in d.get("fixtures", [])}
+        self.theme = d.get("theme")
+        self.biome = d.get("biome", _BIOMES.get(map_id, self.theme if self.theme in ("coast", "vault", "snow") else "vale"))
+        self.night_encounters = d.get("night_encounters")
+        self.block_puzzle = d.get("block_puzzle")
+        self.buildings = d.get("buildings", [])
+        self._dressing = None
         self.weather = d.get("weather")     # optional ambient battle weather id
         self.double_chance = d.get("double_chance", 0.0)  # chance of a 2-foe wild pack
+        self._terrain_chunks = {}
 
     # --- queries -----------------------------------------------------------
     def char_at(self, x, y):
@@ -577,18 +626,19 @@ class Map:
                 return ch
         return None
 
-    def roll_encounter(self):
-        """Pick (species_id, level) from this map's weighted table, or None."""
-        if not self.encounters:
+    def roll_encounter(self, table=None):
+        """Pick (species_id, level) from the map or an interactable's table."""
+        table = self.encounters if table is None else table
+        if not table:
             return None
-        total = sum(e[1] for e in self.encounters)
+        total = sum(e[1] for e in table)
         r = random.uniform(0, total)
         upto = 0
-        for sid, weight, lo, hi in self.encounters:
+        for sid, weight, lo, hi in table:
             upto += weight
             if r <= upto:
                 return sid, random.randint(lo, hi)
-        sid, _, lo, hi = self.encounters[-1]
+        sid, _, lo, hi = table[-1]
         return sid, random.randint(lo, hi)
 
     # --- validation (used by tests) ---------------------------------------
@@ -613,605 +663,90 @@ class Map:
                 problems.append(f"{self.id}: chest at ({x},{y}) out of bounds")
             elif not has_walk_neighbor(x, y):
                 problems.append(f"{self.id}: chest at ({x},{y}) unreachable")
+        for x, y in self.fixtures:
+            if not self.in_bounds(x, y) or not has_walk_neighbor(x, y):
+                problems.append(f"{self.id}: fixture at ({x},{y}) unreachable")
         return problems
 
     # --- rendering ---------------------------------------------------------
+    def _terrain_chunk(self, left, top):
+        key = (left, top)
+        if key not in self._terrain_chunks:
+            right = min(left + _CHUNK_TILES, self.w)
+            bottom = min(top + _CHUNK_TILES, self.h)
+            tile = C.TILE
+            layer = pygame.Surface(((right-left)*tile, (bottom-top)*tile))
+            animated = []
+            chunk = pygame.Rect(left * tile, top * tile, *layer.get_size())
+            # Each interior already supplies a single opaque room painting.
+            indoor = self.theme in world_art.ROOMS
+            crowns = None
+            if not indoor:
+                for ty in range(top, bottom):
+                    for tx in range(left, right):
+                        x, y = (tx-left)*tile, (ty-top)*tile
+                        kind = _kind(self.char_at(tx, ty))
+                        seed = terrain_art.variant_at(tx, ty)
+                        if kind in _WATER_PERIODS and self.biome != "snow":
+                            mask = self._edge_mask(tx, ty, lambda neighbor: neighbor not in (kind, "void"))
+                            animated.append((x, y, terrain_art.water(kind, mask, seed % 4), _WATER_PERIODS[kind]))
+                        else:
+                            layer.blit(self._static_tile(tx, ty, kind, seed), (x, y))
+                # Include neighboring trunks whose crowns overhang this chunk.
+                for ty in range(top, min(bottom + 1, self.h)):
+                    for tx in range(max(left - 1, 0), min(right + 1, self.w)):
+                        if self.char_at(tx, ty) == "T":
+                            if crowns is None:
+                                crowns = pygame.Surface(layer.get_size(), pygame.SRCALPHA)
+                            sprite = terrain_art.canopy(self.biome, terrain_art.variant_at(tx, ty))
+                            crowns.blit(sprite, ((tx-left)*tile - 3, (ty-top)*tile - 14))
+            if self._dressing is None:
+                self._dressing = world_art.map_dressing(self)
+            for image, bounds in self._dressing:
+                if chunk.colliderect(bounds):
+                    layer.blit(image, (bounds.x - chunk.x, bounds.y - chunk.y))
+            self._terrain_chunks[key] = layer, animated, crowns
+        return self._terrain_chunks[key]
+
+    def _edge_mask(self, x, y, predicate):
+        return sum(1 << i for i, (dx, dy) in enumerate(terrain_art.EDGES)
+                   if predicate(_kind(self.char_at(x + dx, y + dy))))
+
+    def _static_tile(self, x, y, kind, seed):
+        mask = 0
+        if kind in ("wall", "door") and any(bx <= x < bx + width and by <= y < by + 3
+                                           for bx, by, width, _, _ in self.buildings):
+            kind = "grass"
+        if kind == "path":
+            mask = self._edge_mask(x, y, _GRASS_KINDS.__contains__)
+        elif kind == "dock":
+            mask = self._edge_mask(x, y, {"sea", "water"}.__contains__)
+        elif kind in ("cwall", "wall"):
+            mask = self._edge_mask(x, y, lambda neighbor: neighbor not in _WALL_KINDS)
+        return terrain_art.static_tile(kind, self.biome, seed, mask)
+
     def draw(self, surf, cam_px, cam_py):
-        """Draw visible tiles. cam_px/cam_py is the top-left world pixel."""
+        """Blit cached terrain chunks and animate the visible water and spring tiles."""
         t = C.TILE
-        x0 = max(0, cam_px // t)
-        y0 = max(0, cam_py // t)
-        x1 = min(self.w, (cam_px + C.SCREEN_W) // t + 1)
-        y1 = min(self.h, (cam_py + C.SCREEN_H) // t + 1)
-        for ty in range(y0, y1):
-            for tx in range(x0, x1):
-                sx = tx * t - cam_px
-                sy = ty * t - cam_py
-                _draw_tile(surf, self, sx, sy, tx, ty)
-
-
-# ===========================================================================
-# Tile rendering (procedural, baked into cached surfaces)
-# ===========================================================================
-import random as _random
-
-
-def _lt(c, f):
-    return (min(255, int(c[0] + (255 - c[0]) * f)), min(255, int(c[1] + (255 - c[1]) * f)),
-            min(255, int(c[2] + (255 - c[2]) * f)))
-
-
-def _dk(c, f):
-    return (max(0, int(c[0] * (1 - f))), max(0, int(c[1] * (1 - f))), max(0, int(c[2] * (1 - f))))
-
-
-def _mx(a, b, f):
-    return (int(a[0] + (b[0] - a[0]) * f), int(a[1] + (b[1] - a[1]) * f), int(a[2] + (b[2] - a[2]) * f))
-
-
-def _rng(*key):
-    return _random.Random(hash(key) & 0xffffffff)
-
-
-_VARIANTS = 6
-_tile_cache = {}      # kind -> [Surface,...]
-_anim_cache = {}      # kind -> [frame Surface,...]
-_FOAM = None
-
-
-def _grass_surf(seed):
-    t = C.TILE
-    s = pygame.Surface((t, t))
-    base = C.C_GRASS if seed % 2 == 0 else C.C_GRASS_2
-    s.fill(base)
-    r = _rng("grass", seed)
-    # very soft, sparse mottling so large grass areas read as texture, not a pattern
-    if r.random() < 0.55:
-        pygame.draw.ellipse(s, _dk(base, 0.05),
-                            (r.randint(2, t - 12), r.randint(2, t - 10),
-                             r.randint(8, 12), r.randint(5, 8)))
-    # an occasional small grass tuft (little v shapes)
-    for _ in range(r.randint(0, 2)):
-        x = r.randint(5, t - 6); y = r.randint(t // 2, t - 5)
-        pygame.draw.line(s, _dk(base, 0.2), (x, y), (x - 2, y - 4), 1)
-        pygame.draw.line(s, _dk(base, 0.2), (x, y), (x + 2, y - 4), 1)
-        pygame.draw.line(s, _lt(base, 0.18), (x + 1, y), (x + 1, y - 3), 1)
-    return s
-
-
-def _ifloor_surf(seed):
-    """Warm wood-plank interior floor; used as the base for furniture tiles."""
-    t = C.TILE
-    r = _rng("ifloor", seed)
-    base = (164, 126, 84)
-    s = pygame.Surface((t, t)); s.fill(base)
-    plank_h = t // 2
-    for py in range(0, t, plank_h):
-        shade = _lt(base, 0.05) if (py // plank_h) % 2 == 0 else _dk(base, 0.06)
-        pygame.draw.rect(s, shade, (0, py, t, plank_h))
-        pygame.draw.line(s, _dk(base, 0.30), (0, py), (t, py), 1)
-        pygame.draw.line(s, _lt(base, 0.10), (0, py + 1), (t, py + 1), 1)
-    off = (seed % 2) * (t // 2)
-    pygame.draw.line(s, _dk(base, 0.22), (off % t, 0), (off % t, plank_h), 1)
-    pygame.draw.line(s, _dk(base, 0.22), ((off + t // 2) % t, plank_h),
-                     ((off + t // 2) % t, t), 1)
-    for _ in range(8):
-        s.set_at((r.randint(0, t - 1), r.randint(0, t - 1)), _dk(base, 0.12))
-    return s
-
-
-def _cfloor_surf(seed):
-    """Dark stone cave floor; base for crystal/stalagmite tiles."""
-    t = C.TILE
-    r = _rng("cfloor", seed)
-    base = (74, 72, 88)
-    s = pygame.Surface((t, t)); s.fill(base)
-    pygame.draw.ellipse(s, _dk(base, 0.08), (r.randint(1, 6), r.randint(1, 6),
-                                             r.randint(9, 14), r.randint(7, 10)))
-    for _ in range(7):
-        s.set_at((r.randint(0, t - 1), r.randint(0, t - 1)),
-                 _lt(base, 0.10) if r.random() < 0.5 else _dk(base, 0.13))
-    return s
-
-
-def _bake(kind, seed):
-    t = C.TILE
-    r = _rng(kind, seed)
-    if kind in ("grass", "grass2"):
-        return _grass_surf(seed)
-    if kind == "tall":
-        s = _grass_surf(seed + 7)
-        pygame.draw.ellipse(s, _dk(C.C_TALL, 0.25), (2, t - 10, t - 4, 10))
-        for bx in (4, 10, 16, 22, 27):
-            base_y = t - 3 + r.randint(-1, 1)
-            h = r.randint(13, 19)
-            pygame.draw.line(s, _dk(C.C_TALL, 0.2), (bx, base_y), (bx, base_y - h), 3)
-            pygame.draw.line(s, C.C_TALL, (bx + 1, base_y), (bx + 1, base_y - h + 2), 2)
-            pygame.draw.line(s, _lt(C.C_TALL, 0.25), (bx + 1, base_y - h + 2), (bx + 1, base_y - h), 2)
-        return s
-    if kind == "path":
-        s = pygame.Surface((t, t)); s.fill(C.C_PATH)
-        for _ in range(26):
-            x = r.randint(0, t); y = r.randint(0, t)
-            c = _lt(C.C_PATH, 0.12) if r.random() < 0.5 else _dk(C.C_PATH, 0.12)
-            s.set_at((x, y), c)
-        for _ in range(r.randint(1, 2)):
-            x = r.randint(5, t - 5); y = r.randint(5, t - 5); rad = r.randint(2, 3)
-            pygame.draw.circle(s, _dk(C.C_PATH, 0.18), (x, y + 1), rad)
-            pygame.draw.circle(s, _lt(C.C_PATH, 0.16), (x, y), rad)
-        return s
-    if kind == "sand":
-        s = pygame.Surface((t, t)); s.fill(C.C_SAND)
-        for _ in range(30):
-            s.set_at((r.randint(0, t - 1), r.randint(0, t - 1)),
-                     _dk(C.C_SAND, 0.1) if r.random() < 0.5 else _lt(C.C_SAND, 0.12))
-        return s
-    if kind == "floor":
-        s = pygame.Surface((t, t)); s.fill(C.C_FLOOR)
-        h = t // 2
-        for by in range(0, t, h):
-            for bx in range(0, t, h):
-                shade = _lt(C.C_FLOOR, 0.06) if (bx // h + by // h) % 2 == 0 else _dk(C.C_FLOOR, 0.08)
-                pygame.draw.rect(s, shade, (bx + 1, by + 1, h - 2, h - 2))
-        for k in range(0, t + 1, h):
-            pygame.draw.line(s, _dk(C.C_FLOOR, 0.3), (0, k), (t, k), 1)
-            pygame.draw.line(s, _dk(C.C_FLOOR, 0.3), (k, 0), (k, t), 1)
-        if r.random() < 0.3:
-            x = r.randint(4, t - 4)
-            pygame.draw.line(s, _dk(C.C_FLOOR, 0.25), (x, 4), (x + r.randint(-4, 4), t - 4), 1)
-        return s
-    if kind == "void":
-        s = pygame.Surface((t, t))
-        for y in range(t):
-            f = y / t
-            pygame.draw.line(s, _mx(C.C_VOID, C.C_VOID_2, f), (0, y), (t, y))
-        for _ in range(r.randint(2, 4)):
-            x = r.randint(2, t - 2); y = r.randint(2, t - 2)
-            s.set_at((x, y), _lt(C.C_VOID, 0.4))
-        return s
-    if kind == "wall":
-        s = pygame.Surface((t, t)); s.fill(C.C_WALL)
-        pygame.draw.rect(s, C.C_WALL_HI, (0, 0, t, 7))
-        pygame.draw.rect(s, _dk(C.C_WALL, 0.35), (0, t - 6, t, 6))
-        # brick seams (staggered)
-        pygame.draw.line(s, _dk(C.C_WALL, 0.4), (0, t // 2), (t, t // 2), 2)
-        pygame.draw.line(s, _dk(C.C_WALL, 0.4), (t // 2, 7), (t // 2, t // 2), 2)
-        off = (seed % 2) * (t // 2)
-        pygame.draw.line(s, _dk(C.C_WALL, 0.4), ((off) % t, t // 2), ((off) % t, t - 6), 2)
-        pygame.draw.line(s, _lt(C.C_WALL, 0.12), (0, 8), (t, 8), 1)
-        return s
-    if kind == "rock":
-        s = _grass_surf(seed + 3)
-        pygame.draw.ellipse(s, (0, 0, 0, 0), (0, 0, 0, 0))
-        pygame.draw.ellipse(s, _dk(C.C_GRASS, 0.25), (5, t - 9, t - 10, 8))
-        pts = [(5, t - 6), (4, 13), (11, 5), (t - 9, 5), (t - 4, 14), (t - 5, t - 6)]
-        pygame.draw.polygon(s, C.C_ROCK, pts)
-        pygame.draw.polygon(s, C.C_ROCK_HI, [(11, 5), (t - 9, 5), (t - 13, 14), (12, 15)])
-        pygame.draw.polygon(s, _dk(C.C_ROCK, 0.22), [(t - 9, 5), (t - 4, 14), (t - 8, t - 7), (t - 13, 15)])
-        pygame.draw.line(s, _dk(C.C_ROCK, 0.3), (14, 7), (16, t - 7), 1)
-        return s
-    if kind == "tree":
-        s = _grass_surf(seed + 5)
-        cx, cy = t // 2, t // 2
-        pygame.draw.ellipse(s, _dk(C.C_GRASS, 0.34), (cx - 12, t - 9, 24, 8))
-        # trunk (shaded)
-        pygame.draw.rect(s, (96, 66, 42), (cx - 3, cy + 2, 6, 13))
-        pygame.draw.rect(s, (118, 84, 54), (cx - 3, cy + 2, 2, 13))
-        pygame.draw.rect(s, (70, 48, 32), (cx + 1, cy + 2, 2, 13))
-        # canopy on a temp layer so we can give it one clean dark rim
-        lay = pygame.Surface((t, t), pygame.SRCALPHA)
-        clumps = ((0, -9, 12), (-8, -2, 9), (8, -2, 9), (-4, 4, 8), (5, 4, 8))
-        for dx, dy, rad in clumps:
-            pygame.draw.circle(lay, C.C_TREE, (cx + dx, cy + dy), rad)
-        rim = pygame.mask.from_surface(lay).to_surface(
-            setcolor=(*_dk(C.C_TREE, 0.45), 255), unsetcolor=(0, 0, 0, 0))
-        for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            s.blit(rim, (ox, oy))
-        s.blit(lay, (0, 0))
-        # highlight + leafy texture
-        pygame.draw.circle(s, C.C_TREE_HI, (cx - 4, cy - 11), 6)
-        pygame.draw.circle(s, _lt(C.C_TREE_HI, 0.14), (cx - 5, cy - 12), 3)
-        rr = _rng("treetex", seed)
-        for _ in range(5):
-            dx = rr.randint(-9, 9); dy = rr.randint(-14, 3)
-            pygame.draw.circle(s, _dk(C.C_TREE, 0.14), (cx + dx, cy + dy), 2)
-        return s
-    if kind == "tree_old_unused":
-        return _grass_surf(seed)
-    if kind == "flower":
-        s = _grass_surf(seed + 9)
-        cx, cy = t // 2 + r.randint(-3, 3), t // 2 + r.randint(-2, 2)
-        petal = [(220, 110, 140), (240, 210, 90), (170, 140, 220), (235, 235, 240)][seed % 4]
-        pygame.draw.line(s, _dk(C.C_GRASS, 0.1), (cx, cy + 6), (cx, cy + 1), 1)
-        for ang in range(0, 360, 72):
-            import math as _m
-            px = cx + int(4 * _m.cos(_m.radians(ang)))
-            py = cy + int(4 * _m.sin(_m.radians(ang)))
-            pygame.draw.circle(s, petal, (px, py), 3)
-        pygame.draw.circle(s, C.GOLD, (cx, cy), 2)
-        return s
-    if kind == "gate":
-        s = pygame.Surface((t, t)); s.fill(C.C_WALL)
-        pygame.draw.rect(s, C.C_WALL_HI, (0, 0, t, 6))
-        pygame.draw.rect(s, _dk(C.C_WALL, 0.3), (0, t - 6, t, 6))
-        for bx in (7, 15, 23):
-            pygame.draw.line(s, C.ACCENT_DK, (bx, 4), (bx, t - 4), 3)
-            pygame.draw.line(s, C.ACCENT, (bx, 5), (bx, t - 5), 1)
-        pygame.draw.rect(s, C.ACCENT_DK, (1, 1, t - 2, t - 2), width=2)
-        return s
-    if kind == "ifloor":
-        return _ifloor_surf(seed)
-    if kind == "iwall":
-        base = (150, 116, 82)
-        s = pygame.Surface((t, t)); s.fill(base)
-        pygame.draw.rect(s, (200, 184, 158), (0, 0, t, int(t * 0.55)))   # plaster upper
-        pygame.draw.line(s, (120, 92, 64), (0, int(t * 0.55)), (t, int(t * 0.55)), 2)
-        pygame.draw.rect(s, (170, 154, 130), (0, 0, t, 3))               # top highlight
-        pygame.draw.rect(s, _dk(base, 0.4), (0, t - 4, t, 4))            # base shadow
-        for gx in range(6, t, 8):
-            pygame.draw.line(s, _dk(base, 0.15), (gx, int(t * 0.55) + 2), (gx, t - 4), 1)
-        return s
-    if kind == "window":
-        base = (150, 116, 82)
-        s = pygame.Surface((t, t)); s.fill((200, 184, 158))
-        pygame.draw.rect(s, (118, 90, 62), (5, 4, t - 10, t - 13))       # frame
-        pygame.draw.rect(s, (150, 205, 230), (7, 6, t - 14, t - 17))     # sky pane
-        pygame.draw.line(s, (205, 232, 246), (8, 8), (t - 9, t - 13), 1)  # glint
-        pygame.draw.line(s, (118, 90, 62), (t // 2, 6), (t // 2, t - 11), 2)
-        pygame.draw.line(s, (118, 90, 62), (7, (t - 11) // 2 + 2), (t - 8, (t - 11) // 2 + 2), 2)
-        pygame.draw.rect(s, _dk(base, 0.4), (0, t - 4, t, 4))
-        return s
-    if kind == "bed":
-        s = _ifloor_surf(seed)
-        frame = (122, 84, 52)
-        pygame.draw.rect(s, frame, (3, 2, t - 6, t - 4), border_radius=3)
-        pygame.draw.rect(s, (238, 236, 240), (6, 4, t - 12, 8), border_radius=2)  # pillow
-        blanket = (70, 150, 165)
-        pygame.draw.rect(s, blanket, (5, 13, t - 10, t - 17), border_radius=2)
-        pygame.draw.line(s, _lt(blanket, 0.18), (5, 16), (t - 5, 16), 1)
-        pygame.draw.rect(s, _dk(frame, 0.3), (3, 2, t - 6, t - 4), width=2, border_radius=3)
-        return s
-    if kind == "table":
-        s = _ifloor_surf(seed)
-        top = (156, 114, 74)
-        pygame.draw.ellipse(s, _dk((164, 126, 84), 0.25), (5, t - 9, t - 10, 7))
-        for lx in (7, t - 9):
-            pygame.draw.rect(s, (96, 66, 42), (lx, t // 2, 3, t // 2 - 3))
-        pygame.draw.rect(s, top, (4, 8, t - 8, 10), border_radius=2)
-        pygame.draw.rect(s, _lt(top, 0.16), (4, 8, t - 8, 3), border_radius=2)
-        pygame.draw.rect(s, _dk(top, 0.3), (4, 15, t - 8, 3))
-        return s
-    if kind == "chair":
-        s = _ifloor_surf(seed)
-        pygame.draw.ellipse(s, _dk((164, 126, 84), 0.22), (9, t - 8, t - 18, 6))
-        pygame.draw.rect(s, (120, 86, 54), (11, 5, t - 22, 14), border_radius=2)   # back
-        pygame.draw.rect(s, (140, 100, 62), (9, 15, t - 18, 7), border_radius=2)   # seat
-        for lx in (10, t - 12):
-            pygame.draw.rect(s, (96, 66, 42), (lx, 21, 3, 7))
-        return s
-    if kind == "shelf":
-        s = _ifloor_surf(seed)
-        case = (108, 78, 50)
-        pygame.draw.rect(s, case, (2, 1, t - 4, t - 3))
-        pygame.draw.rect(s, _dk(case, 0.3), (2, 1, t - 4, t - 3), width=2)
-        for shy in (10, 19, 28):
-            pygame.draw.line(s, _dk(case, 0.4), (3, shy), (t - 3, shy), 2)
-        cols = [(190, 72, 72), (70, 120, 180), (80, 160, 90), (210, 180, 80), (150, 90, 170)]
-        rr2 = _rng("books", seed)
-        for shy in (2, 11, 20):
-            bx = 4
-            while bx < t - 6:
-                bw = rr2.randint(2, 4); bh = rr2.randint(6, 8)
-                pygame.draw.rect(s, cols[rr2.randint(0, len(cols) - 1)], (bx, shy + (8 - bh), bw, bh))
-                bx += bw + 1
-        return s
-    if kind == "rug":
-        s = _ifloor_surf(seed)
-        base, border = (170, 70, 70), (228, 206, 160)
-        pygame.draw.rect(s, border, (3, 6, t - 6, t - 12), border_radius=4)
-        pygame.draw.rect(s, base, (6, 9, t - 12, t - 18), border_radius=3)
-        pygame.draw.rect(s, border, (t // 2 - 3, 9, 6, t - 18))
-        pygame.draw.rect(s, border, (6, t // 2 - 3, t - 12, 6))
-        return s
-    if kind == "plant":
-        s = _ifloor_surf(seed)
-        pot = (180, 104, 66)
-        pygame.draw.polygon(s, pot, [(11, t - 4), (t - 11, t - 4), (t - 13, t - 12), (13, t - 12)])
-        pygame.draw.rect(s, _lt(pot, 0.15), (12, t - 12, t - 24, 2))
-        leaf = (70, 150, 80)
-        for dx, dy in ((0, -6), (-5, -2), (5, -2), (-3, -9), (3, -9)):
-            pygame.draw.circle(s, leaf, (t // 2 + dx, t - 13 + dy), 5)
-        pygame.draw.circle(s, _lt(leaf, 0.18), (t // 2 - 2, t - 22), 3)
-        return s
-    if kind == "counter":
-        s = _ifloor_surf(seed)
-        wood = (140, 100, 62)
-        pygame.draw.rect(s, wood, (0, 4, t, t - 8))
-        pygame.draw.rect(s, _lt(wood, 0.18), (0, 4, t, 4))
-        pygame.draw.rect(s, _dk(wood, 0.32), (0, t - 8, t, 4))
-        pygame.draw.line(s, _dk(wood, 0.25), (0, t // 2), (t, t // 2), 1)
-        return s
-    if kind == "fireplace":
-        base = (150, 116, 82)
-        s = pygame.Surface((t, t)); s.fill(base)
-        pygame.draw.rect(s, (200, 184, 158), (0, 0, t, int(t * 0.4)))
-        stone = (120, 120, 134)
-        pygame.draw.rect(s, stone, (2, 4, t - 4, t - 6))
-        pygame.draw.rect(s, _dk(stone, 0.3), (2, 4, t - 4, t - 6), width=2)
-        pygame.draw.rect(s, (30, 24, 28), (7, 12, t - 14, t - 16))       # firebox
-        pygame.draw.rect(s, (96, 66, 42), (8, t - 9, t - 16, 3))         # log
-        for fx, fh, col in ((t // 2 - 4, 8, (220, 120, 40)), (t // 2, 11, (240, 180, 60)),
-                            (t // 2 + 4, 7, (220, 120, 40))):
-            pygame.draw.polygon(s, col, [(fx - 3, t - 9), (fx + 3, t - 9), (fx, t - 9 - fh)])
-        pygame.draw.rect(s, (140, 100, 62), (0, 2, t, 4))               # mantel
-        return s
-    if kind == "door":
-        s = _bake("wall", seed)
-        door = (88, 60, 38)
-        pygame.draw.rect(s, (60, 42, 28), (5, 2, t - 10, 3))            # lintel
-        pygame.draw.rect(s, door, (7, 4, t - 14, t - 4))
-        pygame.draw.rect(s, (110, 78, 50), (9, 6, t - 18, t - 8))       # inner panel
-        pygame.draw.rect(s, _dk(door, 0.4), (7, 4, t - 14, t - 4), width=2)
-        pygame.draw.line(s, (60, 42, 28), (t // 2, 6), (t // 2, t - 2), 1)
-        pygame.draw.circle(s, C.GOLD, (t - 12, t // 2), 2)             # knob
-        return s
-    if kind == "exit":
-        s = _ifloor_surf(seed)
-        pygame.draw.rect(s, (120, 92, 64), (4, 0, t - 8, 7))            # threshold
-        mat = (150, 120, 80)
-        pygame.draw.rect(s, mat, (7, t - 12, t - 14, 8), border_radius=2)
-        pygame.draw.rect(s, _dk(mat, 0.25), (7, t - 12, t - 14, 8), width=1, border_radius=2)
-        pygame.draw.polygon(s, C.ACCENT, [(t // 2 - 4, t - 8), (t // 2 + 4, t - 8), (t // 2, t - 3)])
-        return s
-    if kind == "cfloor":
-        return _cfloor_surf(seed)
-    if kind == "cwall":
-        base = (36, 34, 48)
-        s = pygame.Surface((t, t)); s.fill(base)
-        pygame.draw.rect(s, _lt(base, 0.24), (0, 0, t, 4))         # bright lit top
-        pygame.draw.rect(s, _lt(base, 0.10), (0, 4, t, 3))
-        pygame.draw.rect(s, _dk(base, 0.4), (0, t - 5, t, 5))      # dark base
-        rr = _rng("cwall", seed)
-        for _ in range(3):
-            x = rr.randint(3, t - 9); y = rr.randint(8, t - 10)
-            w = rr.randint(5, 9); h = rr.randint(4, 6)
-            pygame.draw.polygon(s, _lt(base, 0.12), [(x, y + h), (x + w // 2, y), (x + w, y + h)])
-            pygame.draw.line(s, _dk(base, 0.35), (x, y + h), (x + w, y + h), 1)
-        return s
-    if kind == "crystal":
-        s = _cfloor_surf(seed)
-        glow = pygame.Surface((t, t), pygame.SRCALPHA)
-        pygame.draw.circle(glow, (*C.ACCENT, 60), (t // 2, t // 2 + 2), int(t * 0.42))
-        s.blit(glow, (0, 0))
-        cyan, cyan_dk = C.ACCENT, C.ACCENT_DK
-        for bx, h, w in ((t * 0.5, t * 0.72, t * 0.18), (t * 0.34, t * 0.5, t * 0.14),
-                         (t * 0.66, t * 0.52, t * 0.14)):
-            by = t - 4
-            pts = [(bx, by - h), (bx + w / 2, by - h * 0.45), (bx + w * 0.3, by),
-                   (bx - w * 0.3, by), (bx - w / 2, by - h * 0.45)]
-            ipts = [(int(px), int(py)) for px, py in pts]
-            pygame.draw.polygon(s, cyan_dk, [(px + 1, py + 1) for px, py in ipts])
-            pygame.draw.polygon(s, cyan, ipts)
-            pygame.draw.polygon(s, _lt(cyan, 0.4),
-                                [(int(bx), int(by - h)), (int(bx + w * 0.18), int(by - h * 0.5)),
-                                 (int(bx), int(by - h * 0.2)), (int(bx - w * 0.14), int(by - h * 0.5))])
-        return s
-    if kind == "stalag":
-        s = _cfloor_surf(seed)
-        rock = (96, 96, 112)
-        by = t - 3
-        pts = [(t * 0.46, 4), (t * 0.46 + t * 0.22, by), (t * 0.46 - t * 0.22, by)]
-        ipts = [(int(px), int(py)) for px, py in pts]
-        pygame.draw.polygon(s, _dk(rock, 0.25), [(px + 1, py) for px, py in ipts])
-        pygame.draw.polygon(s, rock, ipts)
-        pygame.draw.polygon(s, _lt(rock, 0.18),
-                            [(int(t * 0.46), 4), (int(t * 0.46 + t * 0.07), int(t * 0.5)),
-                             (int(t * 0.46 - t * 0.03), int(t * 0.5))])
-        pts2 = [(t * 0.74, t * 0.52), (t * 0.74 + t * 0.12, by), (t * 0.74 - t * 0.12, by)]
-        pygame.draw.polygon(s, rock, [(int(px), int(py)) for px, py in pts2])
-        return s
-    if kind == "lava":
-        top, bot = (160, 58, 22), (96, 32, 14)
-        s = pygame.Surface((t, t))
-        for y in range(t):
-            f = y / t
-            s.fill((int(top[0] + (bot[0] - top[0]) * f),
-                    int(top[1] + (bot[1] - top[1]) * f),
-                    int(top[2] + (bot[2] - top[2]) * f)), (0, y, t, 1))
-        rr = _rng("lava", seed)
-        for _ in range(3):                                          # cooled crust patches
-            pygame.draw.ellipse(s, _dk(bot, 0.28),
-                                (rr.randint(0, t - 11), rr.randint(0, t - 9),
-                                 rr.randint(7, 12), rr.randint(5, 8)))
-        for _ in range(3):                                          # molten cracks
-            x1 = rr.randint(2, t - 2); y1 = rr.randint(2, t - 2)
-            x2 = x1 + rr.randint(-9, 9); y2 = y1 + rr.randint(-9, 9)
-            pygame.draw.line(s, (255, 168, 56), (x1, y1), (x2, y2), 2)
-            pygame.draw.line(s, (255, 232, 140), (x1, y1), ((x1 + x2) // 2, (y1 + y2) // 2), 1)
-        for _ in range(4):
-            s.set_at((rr.randint(0, t - 1), rr.randint(0, t - 1)), (255, 220, 120))
-        return s
-    if kind == "wetsand":
-        base = (166, 144, 98)
-        s = pygame.Surface((t, t)); s.fill(base)
-        rr = _rng("wetsand", seed)
-        for y in (int(t * 0.28), int(t * 0.55), int(t * 0.82)):     # seamless ripples
-            pygame.draw.line(s, _dk(base, 0.13), (0, y), (t, y), 1)
-            pygame.draw.line(s, _lt(base, 0.09), (0, y + 1), (t, y + 1), 1)
-        for _ in range(7):
-            s.set_at((rr.randint(0, t - 1), rr.randint(0, t - 1)),
-                     _dk(base, 0.16) if rr.random() < 0.6 else _lt(base, 0.12))
-        return s
-    if kind == "sea":
-        top, bot = (66, 158, 182), (40, 116, 150)
-        s = pygame.Surface((t, t))
-        for y in range(t):
-            f = y / t
-            s.fill((int(top[0] + (bot[0] - top[0]) * f),
-                    int(top[1] + (bot[1] - top[1]) * f),
-                    int(top[2] + (bot[2] - top[2]) * f)), (0, y, t, 1))
-        rr = _rng("sea", seed)
-        for _ in range(2):                                                # foam streaks
-            y = rr.randint(3, t - 5)
-            pygame.draw.line(s, _lt(top, 0.22), (rr.randint(0, 6), y),
-                             (rr.randint(t - 8, t), y + rr.randint(-1, 1)), 1)
-        for _ in range(3):
-            s.set_at((rr.randint(0, t - 1), rr.randint(0, t - 1)), (212, 240, 246))
-        return s
-    if kind == "palm":
-        s = _bake("sand", seed)
-        trunk = (132, 96, 56)
-        tx0 = int(t * 0.5)
-        pygame.draw.line(s, trunk, (tx0, t - 2), (tx0 - 2, int(t * 0.42)), max(2, int(t * 0.08)))
-        pygame.draw.line(s, _lt(trunk, 0.15), (tx0, t - 2), (tx0 - 2, int(t * 0.42)), 1)
-        leaf, leaf_d = (60, 150, 80), (40, 110, 56)
-        cxp, cyp = tx0 - 2, int(t * 0.4)
-        for dx, dy in ((-1, -0.4), (1, -0.4), (-0.8, 0.15), (0.8, 0.15), (0, -1)):
-            ex, ey = cxp + dx * t * 0.32, cyp + dy * t * 0.3
-            pygame.draw.line(s, leaf_d, (cxp, cyp), (int(ex), int(ey)), 3)
-            pygame.draw.line(s, leaf, (cxp, cyp), (int(ex), int(ey)), 2)
-        pygame.draw.circle(s, (120, 90, 60), (cxp, cyp), 2)
-        return s
-    if kind == "beachrock":
-        s = _bake("sand", seed)
-        rock = (150, 142, 150)
-        pygame.draw.ellipse(s, _dk(rock, 0.3), (5, int(t * 0.4), t - 10, int(t * 0.5)))
-        pygame.draw.ellipse(s, rock, (5, int(t * 0.36), t - 10, int(t * 0.46)))
-        pygame.draw.ellipse(s, _lt(rock, 0.16), (9, int(t * 0.4), int(t * 0.4), int(t * 0.2)))
-        return s
-    if kind == "shell":
-        s = _bake("sand", seed)
-        rr = _rng("shell", seed)
-        col = (236, 170, 180) if rr.random() < 0.5 else (240, 200, 140)
-        cxp, cyp = int(t * 0.5), int(t * 0.54)
-        hinge = (cxp, cyp + int(t * 0.12))
-        fan = [hinge]
-        for dx in (-0.2, -0.1, 0.0, 0.1, 0.2):
-            fan.append((int(cxp + dx * t), cyp - int(t * 0.14)))
-        pygame.draw.polygon(s, col, fan)
-        pygame.draw.polygon(s, _dk(col, 0.25), fan, 1)
-        for dx in (-0.12, 0.0, 0.12):
-            pygame.draw.line(s, _dk(col, 0.2), hinge, (int(cxp + dx * t), cyp - int(t * 0.12)), 1)
-        return s
-    if kind == "dock":
-        water = (46, 120, 150)
-        s = pygame.Surface((t, t)); s.fill(water)
-        wood = (150, 110, 68)
-        ph = t // 4
-        for i, py in enumerate(range(0, t, ph)):
-            pygame.draw.rect(s, wood if i % 2 == 0 else _dk(wood, 0.08), (0, py + 1, t, ph - 2))
-            pygame.draw.line(s, _lt(wood, 0.15), (0, py + 1), (t, py + 1), 1)
-        for py in range(ph // 2, t, ph):
-            pygame.draw.circle(s, _dk(wood, 0.4), (3, py), 1)
-            pygame.draw.circle(s, _dk(wood, 0.4), (t - 3, py), 1)
-        return s
-    # fallback
-    return _grass_surf(seed)
-
-
-def _water_frames():
-    if "water" in _anim_cache:
-        return _anim_cache["water"]
-    t = C.TILE
-    frames = []
-    for f in range(4):
-        s = pygame.Surface((t, t))
-        for y in range(t):
-            fr = y / t
-            s.fill(_mx(C.C_WATER, C.C_WATER_2, fr), (0, y, t, 1))
-        for row in range(-6, t, 7):
-            y = row + (f * 2) % 7
-            x0 = (f * 5) % 10
-            pygame.draw.line(s, _lt(C.C_WATER, 0.22), (x0, y), (x0 + 11, y), 2)
-            pygame.draw.line(s, _lt(C.C_WATER, 0.22), (x0 + 17, y + 3), (x0 + 27, y + 3), 2)
-        frames.append(s)
-    _anim_cache["water"] = frames
-    return frames
-
-
-def _spring_frames():
-    if "spring" in _anim_cache:
-        return _anim_cache["spring"]
-    t = C.TILE
-    base = (26, 64, 78)
-    frames = []
-    for f in range(4):
-        s = pygame.Surface((t, t)); s.fill(base)
-        cx, cy = t // 2, t // 2
-        for k in range(3):
-            rad = (f * 2 + k * 5) % 16 + 2
-            a = max(0, 160 - rad * 9)
-            ring = pygame.Surface((t, t), pygame.SRCALPHA)
-            pygame.draw.circle(ring, (*C.C_SPRING, a), (cx, cy), rad, 2)
-            s.blit(ring, (0, 0))
-        glow = pygame.Surface((t, t), pygame.SRCALPHA)
-        pygame.draw.circle(glow, (*C.C_SPRING, 70), (cx, cy), 6)
-        s.blit(glow, (0, 0))
-        pygame.draw.circle(s, (235, 252, 255), (cx, cy), 2)
-        r = _rng("spring", f)
-        for _ in range(3):
-            s.set_at((r.randint(2, t - 2), r.randint(2, t - 2)), (210, 245, 250))
-        frames.append(s)
-    _anim_cache["spring"] = frames
-    return frames
-
-
-def _variant(kind, tx, ty):
-    if kind not in _tile_cache:
-        _tile_cache[kind] = [_bake(kind, i) for i in range(_VARIANTS)]
-    return _tile_cache[kind][(tx * 7 + ty * 13) % _VARIANTS]
-
-
-def _foam_edge():
-    global _FOAM
-    if _FOAM is None:
-        t = C.TILE
-        _FOAM = pygame.Surface((t, 4), pygame.SRCALPHA)
-        for x in range(t):
-            if (x // 3) % 2 == 0:
-                _FOAM.set_at((x, 1), (*_lt(C.C_WATER, 0.5), 200))
-                _FOAM.set_at((x, 2), (*_lt(C.C_WATER, 0.35), 150))
-    return _FOAM
-
-
-def _draw_tile(surf, m, sx, sy, tx, ty):
-    t = C.TILE
-    ch = m.char_at(tx, ty)
-    kind = _kind(ch)
-
-    if kind == "water":
-        frames = _water_frames()
-        surf.blit(frames[(pygame.time.get_ticks() // 220) % len(frames)], (sx, sy))
-        # shoreline foam where a neighbour is land
-        foam = _foam_edge()
-        if _kind(m.char_at(tx, ty - 1)) != "water":
-            surf.blit(foam, (sx, sy))
-        if _kind(m.char_at(tx, ty + 1)) != "water":
-            surf.blit(pygame.transform.flip(foam, False, True), (sx, sy + t - 4))
-        if _kind(m.char_at(tx - 1, ty)) != "water":
-            surf.blit(pygame.transform.rotate(foam, -90), (sx, sy))
-        if _kind(m.char_at(tx + 1, ty)) != "water":
-            surf.blit(pygame.transform.rotate(foam, 90), (sx + t - 4, sy))
-        return
-
-    if kind == "spring":
-        frames = _spring_frames()
-        surf.blit(frames[(pygame.time.get_ticks() // 200) % len(frames)], (sx, sy))
-        return
-
-    surf.blit(_variant(kind, tx, ty), (sx, sy))
-
-    # subtle dirt rim where a path meets greenery
-    if kind == "path":
-        rim = _dk(C.C_PATH, 0.16)
-        if _kind(m.char_at(tx, ty - 1)) in ("grass", "grass2", "tall", "flower"):
-            pygame.draw.line(surf, rim, (sx, sy), (sx + t, sy), 1)
-        if _kind(m.char_at(tx, ty + 1)) in ("grass", "grass2", "tall", "flower"):
-            pygame.draw.line(surf, rim, (sx, sy + t - 1), (sx + t, sy + t - 1), 1)
-        if _kind(m.char_at(tx - 1, ty)) in ("grass", "grass2", "tall", "flower"):
-            pygame.draw.line(surf, rim, (sx, sy), (sx, sy + t), 1)
-        if _kind(m.char_at(tx + 1, ty)) in ("grass", "grass2", "tall", "flower"):
-            pygame.draw.line(surf, rim, (sx + t - 1, sy), (sx + t - 1, sy + t), 1)
+        span = _CHUNK_TILES * t
+        w, h = surf.get_size()
+        now = pygame.time.get_ticks()
+        if cam_px < 0 or cam_py < 0 or cam_px + w > self.w*t or cam_py + h > self.h*t:
+            surf.fill(C.C_VOID)
+        for top in range(max(0, cam_py // span) * _CHUNK_TILES,
+                         min(self.h, (cam_py + h - 1) // t + 1), _CHUNK_TILES):
+            y = top*t - cam_py
+            for left in range(max(0, cam_px // span) * _CHUNK_TILES,
+                              min(self.w, (cam_px + w - 1) // t + 1), _CHUNK_TILES):
+                x = left*t - cam_px
+                layer, animated, crowns = self._terrain_chunk(left, top)
+                surf.blit(layer, (x, y))
+                for ax, ay, frames, period in animated:
+                    sx, sy = x+ax, y+ay
+                    if -t < sx < w and -t < sy < h:
+                        surf.blit(frames[(now // period) % len(frames)], (sx, sy))
+                if crowns is not None:
+                    surf.blit(crowns, (x, y))
 
 
 def get_map(map_id):

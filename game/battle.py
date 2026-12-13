@@ -15,19 +15,52 @@ Written by LJ "HawaiizFynest" Eblacas
 
 import math
 import random
+from functools import lru_cache
 import pygame
 
 from . import config as C
-from . import audio
-from .core import State, draw_text, draw_panel, draw_bar, get_font
+from . import audio, battle_backdrops
+from .battle_fx import BondAnimation, MoveAnimation
+from .core import State, draw_text, draw_panel, draw_bar, get_font, render_text
 from .ui import (draw_creature, hp_color, draw_type_badge, draw_move_card,
                  draw_xp_bar, Textbox, Menu, MenuItem, draw_trainer, NPC_PALETTES)
-from .entities import MAX_LEVEL
+from .entities import MAX_LEVEL, TEXT_SPEEDS, DEFAULT_TEXT_SPEED
 from .data import (MOVES, ITEMS, SPECIES, type_multiplier, xp_yield_for, weaknesses,
                    roll_field_find, STATUSES, WEATHER, SLEEP_MIN, SLEEP_MAX, weather_mult,
                    matchup_score)
 
 _STAT_LABEL = {"atk": "Attack", "def": "Defense", "spd": "Speed"}
+_WEATHER_TINT = {"rain": (40, 62, 112, 42), "sun": (255, 208, 120, 34),
+                 "sandstorm": (202, 172, 112, 48), "storm": (28, 34, 58, 64)}
+
+
+@lru_cache(maxsize=5)
+def _weather_overlay(color):
+    overlay = pygame.Surface((C.VIEW_W_PX, C.VIEW_H_PX), pygame.SRCALPHA)
+    overlay.fill(color)
+    return overlay
+
+
+@lru_cache(maxsize=1)
+def _sun_rays():
+    width, height = C.VIEW_W_PX, C.VIEW_H_PX
+    ray = pygame.Surface((width, height), pygame.SRCALPHA)
+    for i in range(4):
+        x = 50 + i * 95
+        pygame.draw.polygon(ray, (255, 240, 180, 16),
+                            [(x, 0), (x + 26, 0), (x - 44, height), (x - 80, height)])
+    return ray
+
+
+@lru_cache(maxsize=64)
+def _damage_number(value):
+    text = render_text(str(value), 30, (255, 236, 150), True)
+    outline = render_text(str(value), 30, (20, 12, 12), True)
+    surface = pygame.Surface((text.get_width()+4, text.get_height()+4), pygame.SRCALPHA)
+    for offset in ((0, 2), (4, 2), (2, 0), (2, 4)):
+        surface.blit(outline, offset)
+    surface.blit(text, (2, 2))
+    return surface
 
 
 class BattleState(State):
@@ -37,7 +70,7 @@ class BattleState(State):
     def __init__(self, app, enemy_team, kind="wild", opponent_name=None,
                  can_catch=None, can_run=None, reward=0,
                  on_win=None, on_lose=None, intro_lines=None, trainer=None,
-                 weather=None, active_on_field=1):
+                 weather=None, active_on_field=1, biome="route", player_on_field=1):
         super().__init__(app)
         self.party = app.save.party
         self.inventory = app.save.inventory
@@ -63,12 +96,26 @@ class BattleState(State):
         self.on_win = on_win
         self.on_lose = on_lose
         self.weather = weather if weather in WEATHER else None
+        self.biome = biome
+        self._bg = battle_backdrops.backdrop(biome)
 
         idx = self.party.first_healthy_index()
         self.active_index = idx if idx is not None else 0
         self.active = self.party.members[self.active_index]
         self.active.reset_battle()
         self.participants = {self.active_index}
+        self.field_size = max(1, min(2, player_on_field, len(self.party.members)))
+        self.player_field = [self.active_index]
+        if self.field_size == 2:
+            partners = [i for i, member in enumerate(self.party.members)
+                        if i != self.active_index and not member.fainted]
+            if partners:
+                self.player_field.append(partners[0])
+                self.party.members[partners[0]].reset_battle()
+                self.participants.add(partners[0])
+        self._commands = []
+        self._swap_slot = None
+        self._reported_faints = set()
 
         self.run_attempts = 0
         self.outcome = None          # None | win | lose | caught | ran
@@ -100,15 +147,24 @@ class BattleState(State):
         self._xp_id = id(self.active)
         # per-foe animation state, keyed by id(foe): disp/show HP + flash/lunge
         self._fx = {}
-        for foe in self.enemies:
+        self._pending_sendouts = set()
+        for foe in self.enemies + self._field_players():
             self._init_fx(foe)
         self.shake = 0.0
         self.flash_p = 0.0
         self.lunge_p = 0.0
         self.dmg_pops = []
+        self._move_fx = None
+        self._move_impact = ()
+        self._spread_fx = ()
+        self._bond_fx = None
+        self._victory_t = None
         self._scene = pygame.Surface((C.VIEW_W_PX, C.VIEW_H_PX))
+        self._shake_buffer = None
+        self._screen_flash = None
 
         # trainer battle sprite: shown during the intro, then sends out its Aether
+        self.trainer_role = trainer
         self.trainer_pal = NPC_PALETTES.get(trainer) if (trainer and kind == "trainer") else None
         self.reveal = 0.0 if self.trainer_pal is not None else 1.0
         self._revealing = False
@@ -163,6 +219,23 @@ class BattleState(State):
     def _living_enemies(self):
         return [f for f in self.enemies if not f.fainted]
 
+    def _field_players(self):
+        return [self.party.members[i] for i in self.player_field]
+
+    def _living_players(self):
+        return [aether for aether in self._field_players() if not aether.fainted]
+
+    def _bench_indices(self):
+        return [i for i, aether in enumerate(self.party.members)
+                if i not in self.player_field and not aether.fainted]
+
+    def _select_actor(self, index):
+        if index != self.active_index:
+            self.active_index = index
+            self.active = self.party.members[index]
+            self._id_p = id(self.active)
+            self.disp_p = self.show_p = float(self.active.hp)
+
     # ----- enter -----
     def enter(self):
         pass
@@ -175,7 +248,8 @@ class BattleState(State):
 
     def _present_front(self):
         text, cb = self.msg_queue[0]
-        self.msgbox = Textbox(text)
+        speed = TEXT_SPEEDS[getattr(self.app.save, "text_speed", DEFAULT_TEXT_SPEED)]
+        self.msgbox = Textbox(text, speed=speed)
         if cb:
             cb()
 
@@ -187,6 +261,10 @@ class BattleState(State):
             self._enter_after()
 
     def _advance_message(self):
+        self._apply_move_impact()
+        self._move_fx = None
+        self._spread_fx = ()
+        self._bond_fx = None
         if self.msg_queue:
             self.msg_queue.pop(0)
         if self.msg_queue:
@@ -215,7 +293,8 @@ class BattleState(State):
     # =====================================================================
     # Combat logic (pure-ish; appends to msg_queue, mutates state)
     # =====================================================================
-    def _calc_damage(self, user, target, mv):
+    def _base_damage(self, user, target, mv):
+        """Estimate damage before random spread and critical hits."""
         level = user.level
         if mv.get("cat") == "spec":
             atk = user.battle_stat_as("spatk", "atk")
@@ -231,11 +310,15 @@ class BattleState(State):
         # burn saps the strength of physical attacks
         burn = STATUSES["burn"]["phys_cut"] if (
             user.status == "burn" and mv.get("cat") != "spec") else 1.0
-        crit_chance = 1 / 16 + min(0.10, user.battle_stat("agi") / 900.0)
+        return base * stab * eff * wx * burn, eff
+
+    def _calc_damage(self, user, target, mv):
+        damage, eff = self._base_damage(user, target, mv)
+        crit_chance = 1 / 16 + min(0.10, user.battle_stat("agi") / 900.0) + user.held_bonus("crit")
         crit = random.random() < crit_chance
         critm = 1.5 if crit else 1.0
         rnd = random.uniform(0.85, 1.0)
-        dmg = int(base * stab * eff * wx * burn * critm * rnd)
+        dmg = int(damage * critm * rnd)
         return max(1, dmg), eff, crit
 
     def _stage(self, who, stat, delta, up):
@@ -259,6 +342,9 @@ class BattleState(State):
             else:
                 self.msg(f"It had no effect on {tgt.name}.")
             return
+        if tgt.held_bonus("ward") == status_id:
+            self.msg(f"{ITEMS[tgt.held_item]['name']} protected {tgt.name}!")
+            return
         tgt.status = status_id
         if STATUSES[status_id]["sleep"]:
             tgt.status_turns = random.randint(SLEEP_MIN, SLEEP_MAX)
@@ -272,7 +358,8 @@ class BattleState(State):
         elif where == "ally":
             # routed to the party member the player picked (active or benched);
             # falls back to the user if no ally was chosen (e.g. enemy use)
-            tgt = self._ally_target if self._ally_target is not None else user
+            tgt = (self._ally_target if user in self._field_players() and self._ally_target is not None
+                   else user)
         else:
             tgt = target
         if kind == "heal":
@@ -280,7 +367,8 @@ class BattleState(State):
                 self.msg(f"It had no effect on {tgt.name}.")
                 return
             healed = tgt.heal_hp(int(tgt.max_hp * eff["pct"]))
-            self.msg(f"{tgt.name} recovered {healed} HP!")
+            self.msg(f"{tgt.name} recovered {healed} HP!",
+                     on_show=lambda: self._show_heal(tgt, healed))
         elif kind == "heal_mp":
             amt = eff.get("value")
             if amt is None:
@@ -335,20 +423,40 @@ class BattleState(State):
             return
         mv = MOVES[move_id]
         user.mp = max(0, user.mp - mv["mp"])
-        tside = "enemy" if side == "player" else "player"
+        line = f"{user.name} used {mv['name']}!"
+        if mv.get("target") == "all_foes":
+            targets = self._living_enemies() if side == "player" else self._living_players()
+            impacts = []
+            results = []
+            for foe in targets:
+                if random.random() > mv["acc"] / 100.0:
+                    impacts.append((foe, None))
+                    results.append(f"{foe.name} dodged the attack!")
+                    continue
+                dmg, eff, crit = self._calc_damage(user, foe, mv)
+                foe.take_damage(dmg)
+                impacts.append((foe, foe.hp))
+                if crit:
+                    results.append(f"A critical hit on {foe.name}!")
+                if eff > 1:
+                    results.append(f"Super effective against {foe.name}!")
+                elif eff < 1:
+                    results.append(f"Not very effective against {foe.name}...")
+            if impacts:
+                self.msg(line, on_show=lambda: self._play_spread(user, mv, side, impacts))
+            for result in results:
+                self.msg(result)
+            return
         if random.random() > mv["acc"] / 100.0:
-            self.msg(f"{user.name} used {mv['name']}!")
+            self.msg(line, on_show=lambda: self._play_move(user, target, mv, side, hit=False))
             self.msg(f"{user.name}'s attack missed!")
             return
         if mv["power"] and mv["power"] > 0:
             dmg, eff, crit = self._calc_damage(user, target, mv)
             target.take_damage(dmg)
-            audio.sfx("hit")
-            # the hit (bar drain + shake + number) lands as this line appears.
-            # carry the foe identity so the FX hits the right target/striker.
-            foe = target if tside == "enemy" else user
-            self.msg(f"{user.name} used {mv['name']}!",
-                     on_show=lambda s=tside, f=foe: self._reveal(s, f))
+            hp_after = target.hp
+            self.msg(line, on_show=lambda: self._play_move(user, target, mv, side,
+                                                            hp_after=hp_after))
             if crit:
                 self.msg("A critical hit!")
             if eff > 1.0:
@@ -356,7 +464,11 @@ class BattleState(State):
             elif 0 < eff < 1.0:
                 self.msg("It's not very effective...")
         else:
-            self.msg(f"{user.name} used {mv['name']}!")
+            where = (mv.get("effect") or {}).get("target")
+            receiver = target if where == "enemy" else user
+            if where == "ally" and side == "player" and self._ally_target in self._field_players():
+                receiver = self._ally_target
+            self.msg(line, on_show=lambda: self._play_move(user, receiver, mv, side))
         if mv.get("effect"):
             self._apply_effect(user, target, mv["effect"])
 
@@ -364,20 +476,40 @@ class BattleState(State):
         affordable = [m for m in enemy.moves if MOVES[m]["mp"] <= enemy.mp]
         if not affordable:
             return "strike"
-        best, best_score = "strike", -1.0
-        for m in affordable:
-            mv = MOVES[m]
-            if mv["power"] and mv["power"] > 0:
-                eff = type_multiplier(mv["type"], target.type)
-                score = mv["power"] * eff
-                if mv["type"] is not None and mv["type"] == enemy.type:
-                    score *= 1.5
-            else:
-                score = 22.0
-            score *= random.uniform(0.85, 1.15)
-            if score > best_score:
-                best, best_score = m, score
-        return best
+        scored = [(self._enemy_move_score(enemy, target, MOVES[mid]), mid) for mid in affordable]
+        score, best = max(scored, key=lambda entry: entry[0])
+        return best if score >= 0 else "strike"
+
+    def _enemy_move_score(self, enemy, target, move):
+        effect = move.get("effect") or {}
+        kind = effect.get("kind")
+        if move["power"]:
+            damage, _ = self._base_damage(enemy, target, move)
+            utility = min(damage, target.hp)
+            if damage * 0.85 >= target.hp:
+                utility += max(10, target.max_hp * 0.5)
+            if (kind == "status" and target.status is None
+                    and target.held_bonus("ward") != effect["status"]):
+                utility += 6 * effect.get("chance", 1.0)
+        elif kind == "heal" and enemy.hp <= enemy.max_hp / 2:
+            utility = min(enemy.max_hp - enemy.hp, enemy.max_hp * effect["pct"])
+        elif kind == "heal_mp" and enemy.mp <= enemy.max_mp / 3:
+            utility = (enemy.max_mp - enemy.mp) * 0.9
+        elif kind == "cure" and enemy.status:
+            utility = 20
+        elif (kind in ("status", "poison") and target.status is None
+              and target.held_bonus("ward") != effect.get("status", "poison")):
+            utility = 16 * effect.get("chance", 1.0)
+        elif kind == "buff" and enemy.stages[effect["stat"]] < 6:
+            utility = 10
+        elif kind == "debuff" and target.stages[effect["stat"]] > -6:
+            utility = 10
+        elif kind == "weather" and (weather_mult(effect["weather"], enemy.type)
+                                    > weather_mult(self.weather, enemy.type)):
+            utility = 12
+        else:
+            return -1
+        return utility * move["acc"] / 100 - move["mp"] * 0.15
 
     def _active_out_of_mp(self):
         """True when the active creature has MP-costing moves but can no longer
@@ -393,10 +525,7 @@ class BattleState(State):
 
     def _has_swap_option(self):
         """A healthy benched creature the player could switch to."""
-        for i, a in enumerate(self.party.members):
-            if i != self.active_index and not a.fainted:
-                return True
-        return False
+        return bool(self._bench_indices())
 
     def _fight_exchange(self, player_move, target=None):
         # obedience: a creature far above your trainer rank may not listen
@@ -437,13 +566,31 @@ class BattleState(State):
                 en_move = self._enemy_choose_move(who_obj, self.active)
                 self._use_move(who_obj, self.active, en_move, "enemy")
 
+    def _enemy_action(self, foe):
+        living = self._living_players()
+        if len(living) == 1:
+            target = living[0]
+            self._use_move(foe, target, self._enemy_choose_move(foe, target), "enemy")
+        elif living:
+            moves = [mid for mid in foe.moves if MOVES[mid]["mp"] <= foe.mp]
+            options = []
+            for mid in dict.fromkeys([*moves, "strike"]):
+                move = MOVES[mid]
+                for target in living:
+                    if move.get("target") == "all_foes":
+                        score = sum(self._enemy_move_score(foe, other, move) for other in living)
+                    else:
+                        score = self._enemy_move_score(foe, target, move)
+                    options.append((score, -target.hp, mid, target))
+            _, _, best, target = max(options, key=lambda option: option[:2])
+            self._use_move(foe, target, best, "enemy")
+
     def _enemy_turn_only(self):
         """Every living foe acts once (used after run-fail, item use, swap)."""
         for foe in self._living_enemies():
-            if self.outcome or self.active.fainted:
+            if self.outcome or not self._living_players():
                 return
-            en_move = self._enemy_choose_move(foe, self.active)
-            self._use_move(foe, self.active, en_move, "enemy")
+            self._enemy_action(foe)
 
     def _try_run(self):
         self.run_attempts += 1
@@ -463,7 +610,7 @@ class BattleState(State):
         hp_term = (3 * e.max_hp - 2 * e.hp) / (3 * e.max_hp)
         luck = getattr(self.app.save, "luck", 0)
         lm = 1.0 + 0.03 * luck          # lucky bonders land cards more often
-        score = min(1.0, (rate / 255.0) * hp_term * cm * sm * lm)
+        score = min(1.0, (rate / 255.0) * hp_term * cm * sm * lm * self.active.held_bonus("bond", 1.0))
         shakes = 0
         for _ in range(4):
             if random.random() < score ** 0.25:
@@ -488,8 +635,7 @@ class BattleState(State):
                 self.msg(f"{a.name} gained {amount} EXP.")
             for ev in events:
                 if ev[0] == "level":
-                    self.msg(f"{a.name} grew to Lv {ev[1]}!")
-                    audio.sfx("levelup")
+                    self.msg(f"{a.name} grew to Lv {ev[1]}!", on_show=lambda: audio.sfx("levelup"))
                 elif ev[0] == "move":
                     self.msg(f"{a.name} learned {ev[1]}!")
                 elif ev[0] == "learn":
@@ -497,6 +643,7 @@ class BattleState(State):
                     self.msg(f"{a.name} wants to learn {MOVES[ev[1]]['name']}!")
                     self._pending_learns.append((a, ev[1]))
                 elif ev[0] == "evolve":
+                    self.app.save.dex_bond(a.species_id)
                     self.msg(f"{ev[1]} evolved into {ev[2]}!")
         # point the animated EXP bar at the active creature's new fraction; the
         # tween in _animate handles the fill (and roll-over on any level-up)
@@ -513,7 +660,9 @@ class BattleState(State):
     def _quest_bond(self, foe):
         """Surface any quest progress from bonding this Aether, as battle msgs."""
         from . import quests
-        for line in quests.notify(self.app.save, "bond", species=foe.species_id):
+        save = self.app.save
+        save.set_flag("bonded_wild_aether")
+        for line in quests.notify(save, "bond", species=foe.species_id):
             self.msg(line)
 
     # ----- turn entry points (called by menus / tests) -----
@@ -522,6 +671,9 @@ class BattleState(State):
             target = self.enemies[target_index]
         else:
             target = self.enemy        # primary target (aimed-at / first living)
+        if self.field_size > 1:
+            self._queue_double_move(move_id, target, ally_index)
+            return
         # an ally-target support move heals/cleanses the picked party member
         if ally_index is not None and 0 <= ally_index < len(self.party.members):
             self._ally_target = self.party.members[ally_index]
@@ -529,6 +681,40 @@ class BattleState(State):
             self._ally_target = None
         self._fight_exchange(move_id, target=target)
         self._ally_target = None
+        self._post_round()
+
+    def _queue_double_move(self, move_id, target, ally_index):
+        if self.active.fainted or move_id not in MOVES or MOVES[move_id]["mp"] > self.active.mp:
+            return
+        ally = (self.party.members[ally_index]
+                if ally_index is not None and 0 <= ally_index < len(self.party.members) else None)
+        self._commands.append((self.active, move_id, target, ally))
+        if len(self._commands) < len(self._living_players()):
+            next_index = next(i for i in self.player_field
+                              if self.party.members[i] is not self.active
+                              and not self.party.members[i].fainted)
+            self._select_actor(next_index)
+            self._open_move_menu()
+            return
+        turns = self._commands + [(foe, None, None, None) for foe in self._living_enemies()]
+        self._commands.clear()
+        turns.sort(key=lambda turn: turn[0].battle_stat("spd") + random.uniform(0, 0.5), reverse=True)
+        for actor, move, aimed, ally in turns:
+            living_foes = self._living_enemies()
+            if not living_foes or not self._living_players():
+                break
+            if actor.fainted:
+                continue
+            if move is None:
+                self._enemy_action(actor)
+                continue
+            over = actor.level - (self.app.save.char_level + 5)
+            if over > 0 and random.random() < min(0.25, 0.05 * over):
+                self.msg(f"{actor.name} won't listen - it outranks your bond!")
+                continue
+            self._ally_target = ally
+            self._use_move(actor, aimed if aimed in living_foes else living_foes[0], move, "player")
+            self._ally_target = None
         self._post_round()
 
     def take_run(self):
@@ -553,7 +739,13 @@ class BattleState(State):
                 self.msg("The card fizzles - it won't bond this foe!")
                 self._start_drain()
                 return False
-            foe = self.enemy        # bond the aimed-at (primary) foe
+            if target_index is not None:
+                if not 0 <= target_index < len(self.enemies) or self.enemies[target_index].fainted:
+                    return False
+                self.target_index = target_index
+            foe = self.enemy
+            if foe is None or foe.fainted or not self.inventory.has(item_id):
+                return False
             rank = getattr(self.app.save, "char_level", 1)
             if foe.level > rank + 5:
                 self.msg(f"{foe.name} is too strong for your bond rank!")
@@ -561,13 +753,14 @@ class BattleState(State):
                 self._start_drain()
                 return False
             self.inventory.remove(item_id)
-            self.msg(f"You played the {it['name']}!")
             ok, shakes = self._attempt_catch(item_id)
-            for _ in range(min(shakes, 3)):
-                self.msg("...")
+            animation = BondAnimation(item_id, foe, self.enemies.index(foe),
+                                      self._player_anchor(), self._anchor_for_foe(foe),
+                                      ok, min(shakes, 3))
+            self.msg(f"You played the {it['name']}!",
+                     on_show=lambda: self._start_bond_animation(animation))
             if ok:
-                self.msg(f"Gotcha! {foe.name} was bonded!")
-                audio.sfx("catch")
+                self.msg(f"Gotcha! {foe.name} was bonded!", on_show=lambda: audio.sfx("catch"))
                 dest = self.party.add(foe)
                 if dest == "reserve":
                     self.msg(f"Your team is full - {foe.name} waits in reserve.")
@@ -587,6 +780,8 @@ class BattleState(State):
             return True
 
         # targeted items
+        if not self.inventory.has(item_id):
+            return False
         tgt = self.party.members[target_index] if target_index is not None else self.active
         if kind == "heal_hp":
             if tgt.fainted or tgt.hp >= tgt.max_hp:
@@ -595,7 +790,8 @@ class BattleState(State):
                 return False
             healed = tgt.heal_hp(it["value"])
             self.inventory.remove(item_id)
-            self.msg(f"{tgt.name} recovered {healed} HP.")
+            self.msg(f"{tgt.name} recovered {healed} HP.",
+                     on_show=lambda: self._show_heal(tgt, healed))
         elif kind == "heal_mp":
             if tgt.fainted or tgt.mp >= tgt.max_mp:
                 self.msg("It won't have any effect right now.")
@@ -611,7 +807,8 @@ class BattleState(State):
                 return False
             tgt.hp = max(1, tgt.max_hp // 2)
             self.inventory.remove(item_id)
-            self.msg(f"{tgt.name} was revived!")
+            self.msg(f"{tgt.name} was revived!",
+                     on_show=lambda: self._show_heal(tgt, tgt.hp))
         elif kind == "cure":
             if tgt.status != "poison":
                 self.msg("It won't have any effect right now.")
@@ -626,11 +823,12 @@ class BattleState(State):
                 self.msg("It won't have any effect right now.")
                 self._start_drain()
                 return False
-            tgt.heal_hp(tgt.max_hp)
+            healed = tgt.heal_hp(tgt.max_hp)
             tgt.restore_mp(tgt.max_mp)
             tgt.status = None
             self.inventory.remove(item_id)
-            self.msg(f"{tgt.name} was fully restored!")
+            self.msg(f"{tgt.name} was fully restored!",
+                     on_show=lambda: self._show_heal(tgt, healed))
         elif kind == "max_revive":
             if not tgt.fainted:
                 self.msg("It won't have any effect right now.")
@@ -638,7 +836,8 @@ class BattleState(State):
                 return False
             tgt.hp = tgt.max_hp
             self.inventory.remove(item_id)
-            self.msg(f"{tgt.name} was revived to full health!")
+            self.msg(f"{tgt.name} was revived to full health!",
+                     on_show=lambda: self._show_heal(tgt, tgt.hp))
         else:
             self.msg("Nothing happened.")
             self._start_drain()
@@ -648,26 +847,37 @@ class BattleState(State):
         return True
 
     def take_swap(self, index, forced=False):
-        if index == self.active_index and not self.party.members[index].fainted:
-            self.msg(f"{self.active.name} is already in battle!")
-            self._start_drain()
+        if index not in self._bench_indices():
             return False
-        self.active_index = index
-        self.active = self.party.members[index]
+        old_index = self._swap_slot if forced and self.field_size > 1 else self.active_index
+        if old_index in self.player_field:
+            self.player_field[self.player_field.index(old_index)] = index
+        elif len(self.player_field) < self.field_size:
+            self.player_field.append(index)
+        self._select_actor(index)
+        self._init_fx(self.active)
+        self._swap_slot = None
         self.active.reset_battle()
         self.participants.add(index)
+        self._id_p = id(self.active)
+        self.disp_p = self.show_p = float(self.active.hp)
         self.need_swap = False
         self.msg(f"Go, {self.active.name}!")
-        if not forced:
-            self._enemy_turn_only()
-        self._post_round()
+        if forced and self.field_size > 1:
+            self._resolve_player_field()
+            self.after_phase = "force_swap" if self.need_swap else "menu"
+            self._start_drain()
+        else:
+            if not forced:
+                self._enemy_turn_only()
+            self._post_round()
         return True
 
     # ----- end-of-round resolution -----
     def _post_round(self):
         # end-of-turn status ticks (poison/burn) then weather chip, for the
         # player's active and every living foe
-        combatants = [(self.active, "player", None)]
+        combatants = [(aether, "player", aether) for aether in self._field_players()]
         for foe in self._living_enemies():
             combatants.append((foe, "enemy", foe))
         for who, side, foe in combatants:
@@ -679,7 +889,7 @@ class BattleState(State):
                 who.take_damage(dmg)
                 verb = "hurt by poison" if who.status == "poison" else "seared by its burn"
                 self.msg(f"{who.name} is {verb}! (-{dmg})",
-                         on_show=lambda s=side, f=foe: self._reveal(s, f))
+                         on_show=lambda s=side, f=foe, hp=who.hp: self._reveal(s, f, hp))
             if who.fainted:
                 continue
             self._weather_chip(who, side, foe)
@@ -714,7 +924,7 @@ class BattleState(State):
         dmg = max(1, int(who.max_hp * w["chip"]))
         who.take_damage(dmg)
         self.msg(f"{who.name} is buffeted by the {w['name'].lower()}! (-{dmg})",
-                 on_show=lambda s=side, f=foe: self._reveal(s, f))
+                 on_show=lambda s=side, f=foe, hp=who.hp: self._reveal(s, f, hp))
 
     def _remove_foe(self, foe):
         """Take a foe off the field (fainted or bonded) and drop its FX state."""
@@ -744,9 +954,12 @@ class BattleState(State):
                     nxt.reset_battle()
                     self.enemies.append(nxt)
                     self._init_fx(nxt)
-                    self.msg(f"{self.opponent_name} sent out {nxt.name}!")
+                    self._pending_sendouts.add(id(nxt))
+                    self.msg(f"{self.opponent_name} sent out {nxt.name}!",
+                             on_show=lambda f=nxt: self._pending_sendouts.discard(id(f)))
             if not self._living_enemies() and not self.enemy_reserve:
                 self.outcome = "win"
+                self.msg("Victory!", on_show=self._show_victory)
                 if self.reward:
                     self.app.save.money += self.reward
                     self.msg(f"You earned {self.reward} coin!")
@@ -757,25 +970,54 @@ class BattleState(State):
                     if found:
                         self.app.save.inventory.add(found, 1)
                         self.msg(f"You found a {ITEMS[found]['name']} in the grass!")
-        if self.active.fainted and self.outcome is None:
-            self.msg(f"{self.active.name} fainted!")
-            audio.sfx("faint")
-            if self.party.all_fainted():
-                self.outcome = "lose"
-            else:
-                self.need_swap = True
+        if self.outcome is None:
+            self._resolve_player_field()
+
+    def _resolve_player_field(self):
+        self.need_swap = False
+        if self.field_size == 1:
+            if self.active.fainted:
+                self.msg(f"{self.active.name} fainted!", on_show=lambda: audio.sfx("faint"))
+                if self.party.all_fainted():
+                    self.outcome = "lose"
+                else:
+                    self.need_swap = True
+            return
+        fainted = [i for i in self.player_field if self.party.members[i].fainted]
+        self._reported_faints.intersection_update(fainted)
+        for i in fainted:
+            if i not in self._reported_faints:
+                self.msg(f"{self.party.members[i].name} fainted!", on_show=lambda: audio.sfx("faint"))
+                self._reported_faints.add(i)
+        if self.party.all_fainted():
+            self.outcome = "lose"
+            return
+        if self._bench_indices() and (fainted or len(self.player_field) < self.field_size):
+            self._swap_slot = fainted[0] if fainted else None
+            self.need_swap = True
 
     def _vitality_recover(self):
         vit = getattr(self.app.save, "vitality", 0)
         if vit <= 0:
             return
         healed = False
+        active_gain = 0
         for a in self.party.members:
             if not a.fainted and a.hp < a.max_hp:
-                if a.heal_hp(max(1, int(a.max_hp * 0.015 * vit))) > 0:
-                    healed = True
+                gain = a.heal_hp(max(1, int(a.max_hp * 0.015 * vit)))
+                healed |= gain > 0
+                if a is self.active:
+                    active_gain = gain
         if healed:
-            self.msg("Your team catches its breath and recovers a little.")
+            self.msg("Your team catches its breath and recovers a little.",
+                     on_show=lambda: self._show_recovery(active_gain))
+
+    def _show_recovery(self, active_gain):
+        if self.field_size == 1:
+            self._show_heal(self.active, active_gain)
+        else:
+            for member in self._field_players():
+                self._fx[id(member)]["show"] = member.hp
 
     def _finish(self):
         self._done = True
@@ -794,12 +1036,14 @@ class BattleState(State):
     # Menus
     # =====================================================================
     def _open_action_menu(self):
+        if self.field_size > 1 and self._living_players():
+            self._select_actor(self.party.members.index(self._living_players()[0]))
         self.phase = "menu"
         items = [
             MenuItem("Fight", "fight"),
             MenuItem("Bond", "bond", enabled=self.can_catch),
             MenuItem("Item", "item"),
-            MenuItem("Swap", "swap"),
+            MenuItem("Swap", "swap", enabled=self.field_size == 1 or self._has_swap_option()),
             MenuItem("Run", "run", enabled=self.can_run),
         ]
         self.menu = Menu(items, C.SCREEN_W - 250, C.SCREEN_H - 132,
@@ -808,7 +1052,10 @@ class BattleState(State):
     def _open_move_menu(self):
         self.phase = "fight"
         items = []
-        for m in self.active.moves:
+        moves = self.active.moves
+        if not any(MOVES[mid]["mp"] <= self.active.mp for mid in moves):
+            moves = [*moves, "strike"]
+        for m in moves:
             mv = MOVES[m]
             mp = mv["mp"]
             right = f"{mp} MP" if mp > 0 else "--"
@@ -816,17 +1063,17 @@ class BattleState(State):
             items.append(MenuItem(mv["name"], m, right=right,
                                   color=col, enabled=self.active.mp >= mp))
         self.menu = Menu(items, 24, C.SCREEN_H - 150, width=360,
-                         visible=4, size=22, title="Choose a move  (X: back)")
+                         visible=4, size=22, title=f"{self.active.name} · Choose a move  (X: back)")
 
     def _battle_items(self):
         # consumables only - bond cards live under the Bond action
-        return [iid for iid in ITEMS
+        return [iid for iid in self.inventory.ordered_ids()
                 if ITEMS[iid].get("battle") and ITEMS[iid]["kind"] != "catch"
                 and self.inventory.has(iid)]
 
     def _open_bond_menu(self):
         self.phase = "bond"
-        ids = [iid for iid in ITEMS if ITEMS[iid]["kind"] == "catch" and self.inventory.has(iid)]
+        ids = [iid for iid in self.inventory.ordered_ids() if ITEMS[iid]["kind"] == "catch"]
         if not ids:
             self.msg("You have no bond cards!")
             self.after_phase = "menu"
@@ -871,7 +1118,7 @@ class BattleState(State):
         Returns None when there's nothing to judge (the active creature, the
         fainted, or no living foe).
         """
-        if index == self.active_index:
+        if index in self.player_field:
             return None
         a = self.party.members[index]
         if a.fainted:
@@ -905,12 +1152,19 @@ class BattleState(State):
             return "-"
         return ""
 
+    def _open_swap_slot(self):
+        self.phase = "swap_slot"
+        self.menu = Menu([MenuItem(member.name, index) for index, member in
+                          ((i, self.party.members[i]) for i in self.player_field)
+                          if not member.fainted], 24, C.SCREEN_H - 165,
+                         width=360, visible=2, size=22, title="Swap out which Aether?")
+
     def _open_swap(self, forced=False):
         self.phase = "force_swap" if forced else "swap"
         self._swap_forced = forced
         items = []
         for i, a in enumerate(self.party.members):
-            enabled = (not a.fainted) and i != self.active_index
+            enabled = (not a.fainted) and i not in self.player_field
             tag = "FNT" if a.fainted else f"Lv{a.level}  {a.hp}/{a.max_hp}"
             # matchup hint vs. the current foe(s): green GOOD / red POOR badge (#24)
             v = self._swap_verdict(i)
@@ -977,23 +1231,33 @@ class BattleState(State):
             elif choice == "item":
                 self._open_item_menu()
             elif choice == "swap":
-                self._open_swap(forced=False)
+                if len(self._living_players()) > 1:
+                    self._open_swap_slot()
+                else:
+                    self._open_swap(forced=False)
             elif choice == "run":
                 self.take_run()
 
     def _move_input(self, inp):
         self._menu_nav(inp)
         if inp.pressed("cancel"):
-            self._open_action_menu()
+            if self._commands:
+                actor, _, _, _ = self._commands.pop()
+                self._select_actor(self.party.members.index(actor))
+                self._open_move_menu()
+            else:
+                self._open_action_menu()
         elif inp.pressed("confirm"):
             m = self.menu.selected()
-            if MOVES[m]["mp"] > self.active.mp:
+            if m is None or MOVES[m]["mp"] > self.active.mp:
                 return
             if self._move_targets_ally(m):
                 self._open_ally_target_menu(m)  # pick which party member to aid
                 return
             live = self._living_enemies()
-            if len(live) > 1:
+            effect = MOVES[m].get("effect") or {}
+            if (len(live) > 1 and MOVES[m].get("target") != "all_foes"
+                    and effect.get("target") != "self"):
                 self._open_foe_target_menu(m)   # pick which foe to hit
             else:
                 self.take_fight(m)
@@ -1022,7 +1286,7 @@ class BattleState(State):
                 enabled = not a.fainted
             else:
                 tag, enabled = f"{a.hp}/{a.max_hp}", not a.fainted
-            note = "  (in battle)" if i == self.active_index else ""
+            note = "  (in battle)" if i in self.player_field else ""
             items.append(MenuItem(f"{a.name}{note}", i, right=tag, enabled=enabled))
         self.menu = Menu(items, 24, C.SCREEN_H - 200, width=380,
                          visible=6, size=22, title="Aid which Aether?  (X: back)")
@@ -1037,17 +1301,18 @@ class BattleState(State):
                 return
             self.take_fight(self._pending_move, ally_index=idx)
 
-    def _open_foe_target_menu(self, move_id):
-        self.phase = "fight_target"
-        self._pending_move = move_id
+    def _open_foe_target_menu(self, selection, bond=False):
+        self.phase = "bond_target" if bond else "fight_target"
+        self._foe_action = selection
         items = []
         for i, foe in enumerate(self.enemies):
             if foe.fainted:
                 continue
             tag = f"Lv{foe.level}  {foe.hp}/{foe.max_hp}"
             items.append(MenuItem(foe.name, i, right=tag))
+        title = "Bond which Aether?" if bond else "Attack which foe?"
         self.menu = Menu(items, 24, C.SCREEN_H - 200, width=360,
-                         visible=6, size=22, title="Attack which foe?  (X: back)")
+                         visible=6, size=22, title=f"{title}  (X: back)")
         # sync the on-field cursor to the menu's first choice
         first = self.menu.selected()
         if first is not None:
@@ -1059,13 +1324,18 @@ class BattleState(State):
         sel = self.menu.selected()
         if sel is not None:
             self.target_index = sel
+        bond = self.phase == "bond_target"
         if inp.pressed("cancel"):
-            self._open_move_menu()
-        elif inp.pressed("confirm"):
-            idx = self.menu.selected()
-            if idx is None:
-                return
-            self.take_fight(self._pending_move, target_index=idx)
+            if bond:
+                self._open_bond_menu()
+            else:
+                self._open_move_menu()
+        elif inp.pressed("confirm") and sel is not None:
+            if bond:
+                if not self.take_item(self._foe_action, target_index=sel) and self.phase != "msg":
+                    self._open_bond_menu()
+            else:
+                self.take_fight(self._foe_action, target_index=sel)
 
     def _item_input(self, inp):
         self._menu_nav(inp)
@@ -1084,7 +1354,10 @@ class BattleState(State):
         elif inp.pressed("confirm"):
             iid = self.menu.selected()
             if iid is not None:
-                self.take_item(iid)
+                if len(self._living_enemies()) > 1:
+                    self._open_foe_target_menu(iid, bond=True)
+                else:
+                    self.take_item(iid)
 
     def _target_input(self, inp):
         self._menu_nav(inp)
@@ -1093,6 +1366,16 @@ class BattleState(State):
         elif inp.pressed("confirm"):
             idx = self.menu.selected()
             self.take_item(self._pending_item, target_index=idx)
+
+    def _swap_slot_input(self, inp):
+        self._menu_nav(inp)
+        if inp.pressed("cancel"):
+            self._open_action_menu()
+        elif inp.pressed("confirm"):
+            index = self.menu.selected()
+            if index is not None:
+                self._select_actor(index)
+                self._open_swap(forced=False)
 
     def _swap_input(self, inp):
         self._menu_nav(inp)
@@ -1103,7 +1386,7 @@ class BattleState(State):
             idx = self.menu.selected()
             if idx is None:
                 return
-            if self.party.members[idx].fainted or idx == self.active_index:
+            if self.party.members[idx].fainted or idx in self.player_field:
                 return
             self.take_swap(idx, forced=forced)
 
@@ -1120,7 +1403,13 @@ class BattleState(State):
         if self.phase == "msg":
             if self.msgbox:
                 self.msgbox.update(dt)
+                if self._bond_fx:
+                    if self._bond_fx.elapsed >= self._bond_fx.duration:
+                        self._advance_message()
+                    return
                 if inp.pressed("confirm") or inp.pressed("cancel"):
+                    if self._move_fx and self.msgbox.revealed():
+                        return
                     r = self.msgbox.confirm()
                     if r == "done":
                         self._advance_message()
@@ -1130,7 +1419,7 @@ class BattleState(State):
             self._menu_input(inp)
         elif self.phase == "fight":
             self._move_input(inp)
-        elif self.phase == "fight_target":
+        elif self.phase in ("fight_target", "bond_target"):
             self._foe_target_input(inp)
         elif self.phase == "ally_target":
             self._ally_target_input(inp)
@@ -1140,6 +1429,8 @@ class BattleState(State):
             self._item_input(inp)
         elif self.phase == "item_target":
             self._target_input(inp)
+        elif self.phase == "swap_slot":
+            self._swap_slot_input(inp)
         elif self.phase in ("swap", "force_swap"):
             self._swap_input(inp)
         elif self.phase == "learn":
@@ -1151,6 +1442,9 @@ class BattleState(State):
         classic spot; multiples spread across the upper-right band."""
         if n <= 1:
             return C.VIEW_W_PX - 100, 86
+        if n == 2 and self.field_size > 1:
+            # Leave space between the rear ally and the nearer foe in doubles.
+            return (C.VIEW_W_PX - 70, 70) if slot == 0 else (C.VIEW_W_PX - 174, 94)
         # spread n foes from right toward center, slightly staggered in depth
         span = 150
         right = C.VIEW_W_PX - 70
@@ -1158,74 +1452,124 @@ class BattleState(State):
         y = 70 + (slot % 2) * 30
         return int(x), int(y)
 
-    def _player_anchor(self):
-        return 100, C.VIEW_H_PX - 92
+    def _player_anchor(self, member=None):
+        field = self._field_players()
+        if self.field_size > 1 and len(field) == 2:
+            index = field.index(member if member in field else self.active)
+            if index == 1:
+                return 165, C.VIEW_H_PX - 150
+            return 82, C.VIEW_H_PX - 118
+        return 100, C.VIEW_H_PX - 125
 
     def _pop(self, dmg, side, foe=None):
         if side == "enemy":
             x, y = self._anchor_for_foe(foe if foe is not None else self.enemy)
         else:
-            x, y = self._player_anchor()
+            x, y = self._player_anchor(foe)
         self.dmg_pops.append({"x": x, "y": y - 18, "val": int(dmg), "t": 0.0})
 
-    def _anchor_for_foe(self, foe):
-        if foe in self.enemies:
-            slot = self.enemies.index(foe)
-        else:
-            slot = 0
-        return self._enemy_anchor(slot, len(self.enemies))
+    def _visible_foes(self):
+        field = self.enemies
+        if self._pending_sendouts:
+            field = [foe for foe in field if id(foe) not in self._pending_sendouts]
+        bond = self._bond_fx
+        if bond and bond.success:
+            field = field[:bond.slot] + [bond.foe] + field[bond.slot:]
+        return field
 
-    def _reveal(self, side, foe=None):
-        """Called as a hit's message appears: drain that bar and fire the
-        impact FX (shake / flash / damage number) in sync with the text."""
-        if side == "enemy":
-            foe = foe if foe is not None else self.enemy
+    def _anchor_for_foe(self, foe):
+        field = self._visible_foes()
+        slot = field.index(foe) if foe in field else 0
+        return self._enemy_anchor(slot, len(field))
+
+    def _play_move(self, user, target, move, side, hit=True, hp_after=None):
+        players = self._field_players()
+        start = self._player_anchor(user) if side == "player" else self._anchor_for_foe(user)
+        end = self._player_anchor(target) if target in players else self._anchor_for_foe(target)
+        self._move_fx = MoveAnimation(start, end, move["type"], move["cat"], hit)
+        if move["cat"] == "phys":
+            if side == "player" and self.field_size == 1:
+                self.lunge_p = 0.32
+            elif id(user) in self._fx:
+                self._fx[id(user)]["lunge"] = 0.32
+        if hp_after is not None:
+            self._move_impact = (("enemy" if side == "player" else "player", target, hp_after),)
+
+    def _play_spread(self, user, move, side, impacts):
+        target, hp = impacts[0]
+        self._play_move(user, target, move, side, hit=hp is not None)
+        start = self._player_anchor(user) if side == "player" else self._anchor_for_foe(user)
+        anchor = self._anchor_for_foe if side == "player" else self._player_anchor
+        self._spread_fx = tuple(MoveAnimation(start, anchor(foe),
+                                              move["type"], move["cat"], value is not None)
+                                for foe, value in impacts[1:])
+        receiver = "enemy" if side == "player" else "player"
+        self._move_impact = tuple((receiver, foe, value) for foe, value in impacts if value is not None)
+
+    def _apply_move_impact(self):
+        if self._move_impact:
+            audio.sfx("hit")
+            for impact in self._move_impact:
+                self._reveal(*impact)
+            self._move_impact = ()
+
+    def _start_bond_animation(self, animation):
+        self._bond_fx = animation
+
+    def _show_heal(self, who, amount):
+        if who is self.active and self.field_size == 1:
+            self.show_p = min(who.max_hp, self.show_p + amount)
+        elif id(who) in self._fx:
+            fx = self._fx[id(who)]
+            fx["show"] = min(who.max_hp, fx["show"] + amount)
+
+    def _reveal(self, side, foe=None, hp_after=None):
+        """Drain the bar to the HP recorded for this hit and show impact FX."""
+        if side == "enemy" or self.field_size > 1:
+            foe = foe if foe is not None else (self.enemy if side == "enemy" else self.active)
             fx = self._fx.get(id(foe))
             if fx is None:
                 return
-            old, fx["show"] = fx["show"], foe.hp
+            old, fx["show"] = fx["show"], foe.hp if hp_after is None else hp_after
             if fx["show"] < old:
                 fx["flash"] = 0.22
-                self.lunge_p = 0.2
-                self.shake = max(self.shake, 6.0)
-                self._pop(old - fx["show"], "enemy", foe)
+                self.shake = max(self.shake, 0.24)
+                self._pop(old - fx["show"], side, foe)
         else:
-            old, self.show_p = self.show_p, self.active.hp
+            old, self.show_p = self.show_p, self.active.hp if hp_after is None else hp_after
             if self.show_p < old:
                 self.flash_p = 0.22
-                # the foe that struck recoils; default to the primary target
-                strike_foe = foe if foe is not None else self.enemy
-                sfx = self._fx.get(id(strike_foe))
-                if sfx is not None:
-                    sfx["lunge"] = 0.2
-                self.shake = max(self.shake, 6.0)
+                self.shake = max(self.shake, 0.24)
                 self._pop(old - self.show_p, "player")
 
     def _send_out(self):
         """Begin sliding the trainer off and their first Aether in."""
         self._revealing = True
 
+    def _show_victory(self):
+        self._victory_t = 0.0
+
     def _animate(self, dt):
+        if self._victory_t is not None:
+            self._victory_t += dt
+        if self._bond_fx:
+            self._bond_fx.elapsed += dt
         if self._revealing and self.reveal < 1.0:
             self.reveal = min(1.0, self.reveal + dt / 0.35)
         if id(self.active) != self._id_p:
             self._id_p = id(self.active)
             self.disp_p = self.show_p = float(self.active.hp)
         # per-foe HP bar animation
-        for foe in self.enemies:
+        for foe in self.enemies + self._field_players():
             fx = self._fx.get(id(foe))
             if fx is None:
                 self._init_fx(foe)
                 fx = self._fx[id(foe)]
-            if foe.hp > fx["show"]:        # heals reveal at once
-                fx["show"] = foe.hp
             fx["disp"] += (fx["show"] - fx["disp"]) * min(1, dt * 7)
             if abs(fx["disp"] - fx["show"]) < 0.6:
                 fx["disp"] = float(fx["show"])
             fx["flash"] = max(0.0, fx["flash"] - dt)
             fx["lunge"] = max(0.0, fx["lunge"] - dt)
-        if self.active.hp > self.show_p:
-            self.show_p = self.active.hp
         self.disp_p += (self.show_p - self.disp_p) * min(1, dt * 7)
         if abs(self.disp_p - self.show_p) < 0.6:
             self.disp_p = float(self.show_p)
@@ -1249,6 +1593,15 @@ class BattleState(State):
         for p in self.dmg_pops:
             p["t"] += dt
         self.dmg_pops = [p for p in self.dmg_pops if p["t"] < 0.9]
+        if self._move_fx:
+            self._move_fx.elapsed += dt
+            for effect in self._spread_fx:
+                effect.elapsed += dt
+            if self._move_fx.elapsed >= self._move_fx.impact:
+                self._apply_move_impact()
+            if self._move_fx.elapsed >= self._move_fx.duration:
+                self._move_fx = None
+                self._spread_fx = ()
 
     @staticmethod
     def _lunge(t, dur, dx, dy):
@@ -1257,71 +1610,71 @@ class BattleState(State):
         s = math.sin((1 - t / dur) * math.pi)
         return dx * s, dy * s
 
-    def _build_bg(self):
-        if getattr(self, "_bg", None) is not None:
-            return
-        W, H = C.VIEW_W_PX, C.VIEW_H_PX
-        bg = pygame.Surface((W, H))
-        horizon = int(H * 0.56)
-        top = (44, 52, 88)        # sky top
-        mid = (84, 98, 122)       # shared horizon haze: sky-bottom == ground-top
-        low = (30, 44, 38)        # ground bottom
-        for y in range(H):
-            if y < horizon:
-                f, a, b = y / horizon, top, mid
-            else:
-                f, a, b = (y - horizon) / (H - horizon), mid, low
-            bg.fill((int(a[0] + (b[0] - a[0]) * f),
-                     int(a[1] + (b[1] - a[1]) * f),
-                     int(a[2] + (b[2] - a[2]) * f)), (0, y, W, 1))
-        # distant hills resting on the horizon (no seam line)
-        for hx, hw, hh, col in ((70, 150, 40, (70, 84, 118)), (240, 180, 52, (60, 74, 108)),
-                                (380, 140, 36, (74, 88, 122))):
-            pygame.draw.ellipse(bg, col, (hx - hw // 2, horizon - hh, hw, hh * 2))
-        self._bg = bg
-
     def _platform(self, surf, cx, cy, w, h):
-        pygame.draw.ellipse(surf, (24, 30, 28), (int(cx - w / 2), int(cy - h / 2), int(w), int(h)))
-        pygame.draw.ellipse(surf, (46, 58, 50),
-                            (int(cx - w / 2), int(cy - h / 2), int(w), int(h * 0.55)))
-
-    def _flash_overlay(self, surf, cx, cy, S, amt):
-        if amt <= 0:
-            return
-        ov = pygame.Surface((int(S * 2.4), int(S * 2.4)), pygame.SRCALPHA)
-        a = int(150 * min(1.0, amt / 0.22))
-        pygame.draw.ellipse(ov, (255, 255, 255, a), (0, 0, int(S * 2.4), int(S * 2.4)))
-        surf.blit(ov, (int(cx - S * 1.2), int(cy - S * 1.2)))
+        platform = battle_backdrops.platform(self.biome, w, h)
+        surf.blit(platform, (cx - w // 2, cy - h // 2))
 
     # ----- scene (drawn at internal resolution, then upscaled) -----
     def _draw_scene(self, surf):
         bob = math.sin(self.bob_t * 2.0) * 2.5
-        n = len(self.enemies)
-        for slot, foe in enumerate(self.enemies):
+        bond = self._bond_fx
+        field = self._visible_foes()
+        aimed = self.enemy
+        n = len(field)
+        for slot, foe in enumerate(field):
             ex, ey = self._enemy_anchor(slot, n)
             self._platform(surf, ex, ey + 26, 86, 20)
             # trainer battle: trainer stands in until they "send out" the first Aether
             if self.trainer_pal is not None and self.reveal < 1.0 and slot == 0:
-                draw_trainer(surf, self.trainer_pal, ex + self.reveal * 150, ey + 18, 52, face=-1)
+                draw_trainer(surf, self.trainer_pal, ex + self.reveal * 150, ey + 18, 52,
+                             key=self.opponent_name, role=self.trainer_role)
             if self.reveal <= 0.0:
                 continue
             fx = self._fx.get(id(foe), {"flash": 0.0, "lunge": 0.0})
             coff = (1.0 - self.reveal) * 150 if slot == 0 else 0
-            ldx, ldy = self._lunge(fx["lunge"], 0.2, -14, 9)
-            draw_creature(surf, foe.species_id, ex + ldx + coff, ey + ldy, 40, face=-1, bob=bob)
-            self._flash_overlay(surf, ex + ldx + coff, ey + ldy, 40, fx["flash"])
+            if bond and foe is bond.foe:
+                scale, offset = bond.pose()
+                if scale > 0:
+                    draw_creature(surf, foe.species_id, ex, ey + offset, 40, face=-1,
+                                  bob=bob * scale, scale=scale)
+                continue
+            ldx, ldy = self._lunge(fx["lunge"], 0.32, -21, 12)
+            draw_creature(surf, foe.species_id, ex + ldx + coff, ey + ldy, 40,
+                          face=-1, bob=bob, flash=fx["flash"])
             self._status_fx(surf, ex + ldx + coff, ey + ldy, 40, foe.status)
             # target cursor over the aimed-at foe (only when more than one)
-            if n > 1 and slot == self.target_index and not foe.fainted:
+            if self.phase in ("fight_target", "bond_target") and n > 1 and foe is aimed and not foe.fainted:
                 self._draw_target_cursor(surf, ex, ey - 34)
 
         px, py = self._player_anchor()
-        self._platform(surf, px, py + 30, 96, 22)
-        pdx, pdy = self._lunge(self.lunge_p, 0.2, 14, -9)
-        draw_creature(surf, self.active.species_id, px + pdx, py + pdy, 47, face=1, bob=-bob)
-        self._flash_overlay(surf, px + pdx, py + pdy, 47, self.flash_p)
-        self._status_fx(surf, px + pdx, py + pdy, 47, self.active.status)
+        for member in reversed(self._field_players()):
+            x, y = self._player_anchor(member)
+            fx = self._fx[id(member)]
+            if self.field_size > 1 and member.fainted and fx["disp"] < 0.6:
+                continue
+            size = 40 if self.field_size > 1 else 47
+            self._platform(surf, x, y + 26, 86 if self.field_size > 1 else 96, 22)
+            lunge = fx["lunge"] if self.field_size > 1 else self.lunge_p
+            flash = fx["flash"] if self.field_size > 1 else self.flash_p
+            pdx, pdy = self._lunge(lunge, 0.32, 21, -12)
+            draw_creature(surf, member.species_id, x + pdx, y + pdy, size,
+                          face=1, bob=-bob, flash=flash)
+            self._status_fx(surf, x + pdx, y + pdy, size, member.status)
         self._draw_weather(surf)
+        if self._victory_t is not None and self._victory_t < 0.8:
+            progress = self._victory_t / 0.8
+            for i, (xoff, yoff) in enumerate(((-30, -27), (22, -35), (37, -15), (-12, -42))):
+                radius = max(1, round((1 - progress) * (3 + i % 2)))
+                x = round(px + xoff * (0.65 + 0.35 * progress))
+                y = round(py + yoff - progress * 12)
+                pygame.draw.line(surf, C.GOLD, (x - radius, y), (x + radius, y))
+                pygame.draw.line(surf, C.GOLD, (x, y - radius), (x, y + radius))
+        if self._move_fx:
+            self._move_fx.draw(surf)
+            for effect in self._spread_fx:
+                effect.draw(surf)
+        if bond:
+            bond.draw(surf)
 
     def _draw_target_cursor(self, surf, cx, cy):
         t = (pygame.time.get_ticks() // 200) % 2
@@ -1390,22 +1743,15 @@ class BattleState(State):
             return
         W, H, t, wid = C.VIEW_W_PX, C.VIEW_H_PX, self.bob_t, self.weather
 
+        surf.blit(_weather_overlay(_WEATHER_TINT[wid]), (0, 0))
         if wid == "rain":
-            tint = pygame.Surface((W, H), pygame.SRCALPHA); tint.fill((40, 62, 112, 42))
-            surf.blit(tint, (0, 0))
+            dx, dy = int(t * 240), int(t * 640)
             for i in range(70):
-                x = (i * 37 - int(t * 240)) % (W + 30)
-                y = (i * 47 + int(t * 640)) % (H + 30)
+                x = (i * 37 - dx) % (W + 30)
+                y = (i * 47 + dy) % (H + 30)
                 pygame.draw.line(surf, (182, 206, 240), (x, y), (x - 4, y + 11), 1)
         elif wid == "sun":
-            warm = pygame.Surface((W, H), pygame.SRCALPHA); warm.fill((255, 208, 120, 34))
-            surf.blit(warm, (0, 0))
-            ray = pygame.Surface((W, H), pygame.SRCALPHA)
-            for i in range(4):
-                x0 = 50 + i * 95
-                pygame.draw.polygon(ray, (255, 240, 180, 16),
-                                    [(x0, 0), (x0 + 26, 0), (x0 - 44, H), (x0 - 80, H)])
-            surf.blit(ray, (0, 0))
+            surf.blit(_sun_rays(), (0, 0))
             for i in range(5):
                 ph = (t * 0.8 + i * 0.4) % 1.0
                 if ph < 0.5:
@@ -1414,35 +1760,32 @@ class BattleState(State):
                     if a > 0:
                         self._spark_twinkle(surf, sx, sy, a)
         elif wid == "sandstorm":
-            tan = pygame.Surface((W, H), pygame.SRCALPHA); tan.fill((202, 172, 112, 48))
-            surf.blit(tan, (0, 0))
+            dx, dy = int(t * 520), int(t * 40)
             for i in range(85):
-                x = (i * 29 - int(t * 520)) % (W + 40) - 20
-                y = (i * 61 + int(t * 40)) % H
+                x = (i * 29 - dx) % (W + 40) - 20
+                y = (i * 61 + dy) % H
                 pygame.draw.line(surf, (216, 196, 152), (x, y), (x + 11, y + 1), 1)
         elif wid == "storm":
-            dark = pygame.Surface((W, H), pygame.SRCALPHA); dark.fill((28, 34, 58, 64))
-            surf.blit(dark, (0, 0))
             for i in range(5):
                 x = (i * 100 - int(t * 380)) % (W + 120) - 60
                 pygame.draw.arc(surf, (198, 210, 236), (x, 36 + i * 44, 72, 30), 0.3, 2.7, 1)
+            dx, dy = int(t * 880), int(t * 320)
             for i in range(28):
-                x = (i * 53 - int(t * 880)) % (W + 30)
-                y = (i * 71 + int(t * 320)) % (H + 20)
+                x = (i * 53 - dx) % (W + 30)
+                y = (i * 71 + dy) % (H + 20)
                 pygame.draw.line(surf, (200, 215, 240), (x, y), (x - 8, y + 5), 1)
             if math.sin(t * 1.3 + 1.0) > 0.95:
-                fl = pygame.Surface((W, H), pygame.SRCALPHA); fl.fill((228, 234, 255, 66))
-                surf.blit(fl, (0, 0))
+                surf.blit(_weather_overlay((228, 234, 255, 66)), (0, 0))
 
         # weather name chip (on top of the ambience)
         name = WEATHER[wid]["name"]
-        f = get_font(16, bold=True)
-        tw = f.size(name)[0]
+        label = render_text(name, 16, C.ACCENT, True)
+        tw = label.get_width()
         bx = (W - tw - 20) // 2
         chip = pygame.Rect(bx, 6, tw + 20, 22)
         pygame.draw.rect(surf, (16, 20, 32), chip, border_radius=6)
         pygame.draw.rect(surf, C.ACCENT, chip, width=1, border_radius=6)
-        surf.blit(f.render(name, True, C.ACCENT), (bx + 10, 8))
+        surf.blit(label, (bx + 10, 8))
 
     def _spark_twinkle(self, surf, x, y, a):
         col = (255, 248, 210, a)
@@ -1452,24 +1795,21 @@ class BattleState(State):
         surf.blit(g, (int(x - 4), int(y - 4)))
 
     def _draw_pop(self, surf, x, y, val, alpha):
-        f = get_font(30, bold=True)
-        for ox, oy, col in ((-2, 0, (20, 12, 12)), (2, 0, (20, 12, 12)),
-                            (0, -2, (20, 12, 12)), (0, 2, (20, 12, 12)), (0, 0, (255, 236, 150))):
-            s = f.render(str(val), True, col)
-            s.set_alpha(int(alpha * 255))
-            surf.blit(s, (int(x - s.get_width() / 2 + ox), int(y + oy)))
+        image = _damage_number(val)
+        image.set_alpha(int(alpha * 255))
+        surf.blit(image, (int(x - image.get_width() / 2), int(y - 2)))
 
     def _draw_enemy_panels(self, surf):
         """One full panel for a lone foe; compact stacked panels for several."""
-        live_or_all = self.enemies
+        live_or_all = self._visible_foes()
         if len(live_or_all) <= 1:
             if live_or_all:
                 self._draw_enemy_panel(surf, 24, 24, live_or_all[0], compact=False)
             return
         y = 18
-        for i, foe in enumerate(live_or_all):
-            self._draw_enemy_panel(surf, 24, y, foe, compact=True,
-                                   targeted=(i == self.target_index))
+        aimed = self._bond_fx.foe if self._bond_fx else self.enemy
+        for foe in live_or_all:
+            self._draw_enemy_panel(surf, 24, y, foe, compact=True, targeted=foe is aimed)
             y += 52
 
     def _draw_enemy_panel(self, surf, x, y, foe, compact=False, targeted=False):
@@ -1509,6 +1849,30 @@ class BattleState(State):
                 draw_text(surf, el, cx, y + 76, 16, C.ELEMENT_COLORS.get(el, C.GREY))
                 cx += get_font(16).size(el)[0] + 10
 
+    def _draw_double_panels(self, surf):
+        x = C.SCREEN_W - 267
+        selected = self.menu.selected() if self.phase == "swap_slot" else None
+        for i, member in enumerate(self._field_players()):
+            y = C.SCREEN_H - 310 + i * 58
+            current = (self.player_field[i] == selected or
+                       (member is self.active and self.phase in
+                        ("menu", "fight", "fight_target", "ally_target", "swap")))
+            draw_panel(surf, (x, y, 250, 54), fill=C.NEAR_BLACK,
+                       border=C.ACCENT if current else C.BORDER, radius=7)
+            fx = self._fx[id(member)]
+            hp = fx["disp"] / member.max_hp
+            mp = member.mp / member.max_mp
+            draw_text(surf, member.name, x + 10, y + 6, 18, C.WHITE)
+            draw_text(surf, "FNT" if hp <= 0 else f"Lv{member.level}", x + 238, y + 7, 15, C.GREY, right=True)
+            status = STATUSES.get(member.status)
+            if status:
+                draw_text(surf, status["abbr"], x + 171, y + 8, 13, status["color"])
+            draw_bar(surf, x + 10, y + 27, 150, 8, hp, hp_color(hp))
+            draw_bar(surf, x + 10, y + 37, 150, 5, mp, C.BLUE)
+            draw_xp_bar(surf, x + 10, y + 45, 150, member.xp_into_level(),
+                        h=4, max_level=member.level >= MAX_LEVEL)
+            draw_text(surf, f"{round(fx['disp'])} HP / {member.mp} MP", x + 238, y + 32, 13, C.GREY, right=True)
+
     def _draw_player_panel(self, surf, x, y):
         rect = pygame.Rect(x, y, 300, 96)
         draw_panel(surf, rect, fill=C.NEAR_BLACK, border=C.ACCENT, width=2, radius=10)
@@ -1521,7 +1885,7 @@ class BattleState(State):
         hp = self.disp_p / max(1, a.max_hp)
         draw_text(surf, "HP", x + 14, y + 40, 18, C.GREY)
         draw_bar(surf, x + 44, y + 42, 200, 12, hp, hp_color(a.hp / max(1, a.max_hp)))
-        draw_text(surf, f"{a.hp}/{a.max_hp}", x + 286, y + 38, 18, C.WHITE, right=True)
+        draw_text(surf, f"{round(self.disp_p)}/{a.max_hp}", x + 286, y + 38, 18, C.WHITE, right=True)
         mp = a.mp / max(1, a.max_mp)
         draw_text(surf, "MP", x + 14, y + 64, 18, C.GREY)
         draw_bar(surf, x + 44, y + 66, 200, 10, mp, C.BLUE)
@@ -1534,19 +1898,22 @@ class BattleState(State):
                   x + 286, y + 81, 14, C.DIM, right=True)
 
     def draw(self, screen):
-        self._build_bg()
         self._scene.blit(self._bg, (0, 0))
         self._draw_scene(self._scene)
         # upscale the chunky scene (with a brief shake), then crisp UI on top
         ox = oy = 0
         if self.shake > 0:
-            ox = random.uniform(-self.shake, self.shake)
-            oy = random.uniform(-self.shake, self.shake)
-        screen.fill(C.BLACK)
-        pygame.transform.scale(self._scene, (C.SCREEN_W, C.SCREEN_H), screen)
+            strength = min(6.0, self.shake * 25)
+            ox = int(math.sin(self.bob_t * 117) * strength)
+            oy = int(math.cos(self.bob_t * 143) * strength * 0.5)
         if ox or oy:
-            scaled = pygame.transform.scale(self._scene, (C.SCREEN_W, C.SCREEN_H))
-            screen.blit(scaled, (int(ox), int(oy)))
+            if self._shake_buffer is None:
+                self._shake_buffer = pygame.Surface(screen.get_size(), 0, self._scene)
+            pygame.transform.scale(self._scene, self._shake_buffer.get_size(), self._shake_buffer)
+            screen.fill(C.BLACK)
+            screen.blit(self._shake_buffer, (ox, oy))
+        else:
+            pygame.transform.scale(self._scene, (C.SCREEN_W, C.SCREEN_H), screen)
 
         # damage numbers (full-res, positioned from internal anchors)
         for p in self.dmg_pops:
@@ -1556,11 +1923,19 @@ class BattleState(State):
 
         if self.reveal > 0.5:
             self._draw_enemy_panels(screen)
+        if self._victory_t is not None:
+            y = 32 + round(16 * min(1, self._victory_t / 0.22))
+            draw_panel(screen, (C.SCREEN_W // 2 - 80, y, 160, 40),
+                       fill=C.NEAR_BLACK, border=C.GOLD, width=2, radius=8)
+            draw_text(screen, "Victory", C.SCREEN_W // 2, y + 20, 26, C.GOLD, center=True, bold=True)
         if self.phase != "learn":
-            self._draw_player_panel(screen, C.SCREEN_W - 312, C.SCREEN_H - 280)
+            if self.field_size > 1:
+                self._draw_double_panels(screen)
+            else:
+                self._draw_player_panel(screen, C.SCREEN_W - 312, C.SCREEN_H - 280)
 
         if self.phase == "msg" and self.msgbox:
-            self.msgbox.draw(screen)
+            self.msgbox.draw(screen, show_prompt=self._bond_fx is None and self._move_fx is None)
         elif self.menu is not None:
             if self.phase == "menu":
                 # match the strip to the action menu's actual (clamped) rect so
@@ -1569,8 +1944,9 @@ class BattleState(State):
                 strip = pygame.Rect(16, my, C.SCREEN_W - 290, mh)
                 draw_panel(screen, strip, fill=C.NEAR_BLACK, border=C.BORDER, width=2, radius=10)
                 block_top = strip.y + (mh - 48) // 2
-                draw_text(screen, f"What will {self.active.name} do?",
-                          strip.x + 18, block_top, 22, C.WHITE)
+                prompt = ("Choose actions for your team." if len(self._living_players()) > 1
+                          else f"What will {self.active.name} do?")
+                draw_text(screen, prompt, strip.x + 18, block_top, 22, C.WHITE)
                 draw_text(screen, "Move: D-Pad / Arrows   Confirm: A / Z   Back: B / X",
                           strip.x + 18, block_top + 32, 16, C.DIM)
             elif self.phase == "fight":
@@ -1594,6 +1970,8 @@ class BattleState(State):
                                    MOVES[aeth.moves[sel]], title="Replacing")
             self.menu.draw(screen)
         if self.flash > 0:
-            ov = pygame.Surface((C.SCREEN_W, C.SCREEN_H), pygame.SRCALPHA)
-            ov.fill((255, 255, 255, int(220 * (self.flash / 0.28))))
-            screen.blit(ov, (0, 0))
+            if self._screen_flash is None:
+                self._screen_flash = pygame.Surface((C.SCREEN_W, C.SCREEN_H))
+                self._screen_flash.fill((255, 255, 255))
+            self._screen_flash.set_alpha(int(220 * (self.flash / 0.28)))
+            screen.blit(self._screen_flash, (0, 0))

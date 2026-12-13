@@ -14,6 +14,8 @@ dist/
 
 # Local runtime data (personal, not part of the project)
 *_save.json
+*_save_[23].json
+spiritbound-save-*.tmp
 audio_status.txt
 
 # Working / handoff docs - kept local; README is the only doc published in the repo
@@ -31,6 +33,9 @@ env/
 # Test / tooling caches
 .pytest_cache/
 .mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
 # OS / editor cruft
 .DS_Store

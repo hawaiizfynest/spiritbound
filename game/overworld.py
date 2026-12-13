@@ -12,13 +12,15 @@ Written by LJ "HawaiizFynest" Eblacas
 import pygame
 
 from . import config as C
-from .core import State, draw_text, draw_panel
+from .core import State, draw_text, draw_panel, text_width
 from .ui import draw_player, draw_npc, draw_creature, NPC_PALETTES
 from .maps import get_map
 from .entities import Aether, make_starter
 from .battle import BattleState
-from .menus import DialogueState, StarterState, ShopState, GameOverState, PauseMenuState, EndingState
-from . import quests
+from .menus import (ChoiceState, DialogueState, StarterState, ShopState, CardUpgradeState,
+                    GameOverState, PauseMenuState, EndingState)
+from . import dex, quests, world_art
+from .activities import FishingState, SignalGame
 from . import audio
 
 _DIRV = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
@@ -36,7 +38,6 @@ class OverworldState(State):
         self.px = self.save.px
         self.py = self.save.py
         self.facing = self.save.facing
-        self.step = 0
         self.anim_t = 0.0
         self.turn_cd = 0.0
 
@@ -47,6 +48,7 @@ class OverworldState(State):
         self.move_dur = C.WALK_FRAMES / C.FPS
 
         self.fade = 0.0          # 0..1 black overlay for warps
+        self._fade_layer = None
         self._fade_warp = None   # pending (map,x,y,facing)
         self._hunters = {}       # id(npc) -> runtime roam/chase state
         self._build_hunters()
@@ -102,11 +104,18 @@ class OverworldState(State):
     def _blocked(self, x, y):
         if not self.map.tile_walkable(x, y):
             return True
+        puzzle = self.map.block_puzzle
+        if puzzle and ((x, y) == self._block_tile()
+                       or ((x, y) == puzzle["gate"] and not self.save.has_flag(puzzle["flag"]))):
+            return True
+        fixture = self.map.fixtures.get((x, y), {})
+        if fixture.get("block") and not (fixture.get("unlock") and self.save.has_flag(fixture["flag"])):
+            return True
         # NPCs and signs block; opened chests do not, closed chests do.
         # A hunting NPC is excluded here (its live tile is handled by
         # _hunter_at) so its vacated home tile doesn't stay phantom-blocked.
         n = self.map.npc_at(x, y)
-        if n is not None and id(n) not in self._hunters:
+        if n is not None and self._npc_visible(n) and id(n) not in self._hunters:
             return True
         if self._hunter_at(x, y) is not None:   # a roaming hunter blocks too
             return True
@@ -114,6 +123,26 @@ class OverworldState(State):
         if ch is not None and not self.save.has_flag(ch["flag"]):
             return True
         return False
+
+    def _block_tile(self):
+        puzzle = self.map.block_puzzle
+        return self.save.blocks.get(self.map.id, puzzle["start"]) if puzzle else None
+
+    def _push_block(self):
+        puzzle = self.map.block_puzzle
+        if self.save.has_flag(puzzle["flag"]):
+            return True
+        x, y = self._block_tile()
+        dx, dy = _DIRV[self.facing]
+        dest = x + dx, y + dy
+        if self._blocked(*dest) or self.map.warp_at(*dest) or dest in self.map.fixtures:
+            return True
+        self.save.blocks[self.map.id] = dest
+        if dest == puzzle["plate"]:
+            self.save.set_flag(puzzle["flag"])
+            self.app.push(DialogueState(self.app, ["The stone settles onto the plate. A passage opens.",
+                                                   *quests.notify(self.save, "flag", flag=puzzle["flag"])]))
+        return True
 
     def _begin_move(self, nx, ny, running):
         self.moving = True
@@ -128,11 +157,7 @@ class OverworldState(State):
         # warp?
         w = self.map.warp_at(self.px, self.py)
         if w is not None:
-            need = w.get("need_item")
-            if need and not self.save.inventory.has(need):
-                self.app.push(DialogueState(self.app, [w.get("locked", "It's sealed.")]))
-                return
-            self._start_warp(w["to"], w["tx"], w["ty"], w.get("face", self.facing))
+            self._use_warp(w)
             return
         # wild encounter?
         if self.map.is_tall(self.px, self.py):
@@ -141,6 +166,15 @@ class OverworldState(State):
                 if random.random() < C.ENCOUNTER_CHANCE:
                     self._start_encounter()
                     return
+
+    def _use_warp(self, warp):
+        item = warp.get("need_item")
+        flag = warp.get("need_flag")
+        if ((item and not self.save.inventory.has(item))
+                or (flag and not self.save.has_flag(flag))):
+            self.app.push(DialogueState(self.app, [warp.get("locked", "It's sealed.")]))
+            return
+        self._start_warp(warp["to"], warp["tx"], warp["ty"], warp.get("face", self.facing))
 
     def _start_warp(self, map_id, tx, ty, facing):
         self._fade_warp = (map_id, tx, ty, facing)
@@ -157,23 +191,27 @@ class OverworldState(State):
         self._build_hunters()
         self._quest_event("reach", map=map_id)
 
-    def _start_encounter(self):
+    def _start_encounter(self, table=None, intro=None):
         import random
-        roll = self.map.roll_encounter()
+        normal_walk = table is None
+        if normal_walk and self.save.night and self.map.night_encounters:
+            table = self.map.night_encounters
+        roll = self.map.roll_encounter(table)
         if roll is None:
             return
         sid, lvl = roll
         foes = [Aether(sid, lvl)]
         # some areas spring "pack" encounters: a second wild foe joins the field
         dbl = getattr(self.map, "double_chance", 0.0)
-        if dbl and len(self.save.party.members) >= 2 and random.random() < dbl:
-            roll2 = self.map.roll_encounter()
+        if normal_walk and dbl and len(self.save.party.members) >= 2 and random.random() < dbl:
+            roll2 = self.map.roll_encounter(table)
             if roll2:
                 sid2, lvl2 = roll2
                 foes.append(Aether(sid2, max(1, lvl2 - 1)))
         self.app.push(BattleState(self.app, foes, kind="wild",
-                                  weather=getattr(self.map, "weather", None),
-                                  active_on_field=len(foes),
+                                  weather=self.map.weather, biome=self.map.biome,
+                                  active_on_field=len(foes), player_on_field=min(2, len(foes)),
+                                  intro_lines=intro,
                                   on_lose=self._blackout))
 
     def _quest_event(self, event, **params):
@@ -196,16 +234,42 @@ class OverworldState(State):
             self.facing = "down"
             self.moving = False
             self._sync_save()
+            self._build_hunters()
         self.app.push(GameOverState(self.app, on_close=revive_home))
 
     # =====================================================================
     # Interaction
     # =====================================================================
-    def _interact(self):
-        fx, fy = self._front_tile()
+    def _npc_visible(self, npc):
+        return not (npc.get("boss") and not npc.get("stays")
+                    and self.save.has_flag(npc.get("defeat_flag", "")))
 
-        chest = self.map.chest_at(fx, fy)
-        if chest is not None and not self.save.has_flag(chest["flag"]):
+    def _front_interaction(self):
+        x, y = self._front_tile()
+        if (x, y) == self._block_tile():
+            return "block", None, "Push stone"
+        chest = self.map.chest_at(x, y)
+        if chest and not self.save.has_flag(chest["flag"]):
+            return "chest", chest, "Open chest"
+        hunter = self._hunter_at(x, y)
+        npc = hunter["npc"] if hunter else self.map.npc_at(x, y)
+        if npc and self._npc_visible(npc) and (hunter or id(npc) not in self._hunters):
+            return "npc", npc, npc["name"]
+        fixture = self.map.fixtures.get((x, y))
+        if fixture:
+            return "fixture", fixture, fixture["name"]
+        warp = self.map.warp_at(x, y)
+        if warp and self.map.char_at(x, y) in ("d", "e"):
+            return "door", warp, "Enter" if self.map.char_at(x, y) == "d" else "Leave"
+        return None
+
+    def _interact(self):
+        target = self._front_interaction()
+        if target is None:
+            return False
+        kind, obj, label = target
+        if kind == "chest":
+            chest = obj
             from .data import ITEMS
             self.save.inventory.add(chest["item"], chest["qty"])
             self.save.set_flag(chest["flag"])
@@ -213,20 +277,74 @@ class OverworldState(State):
             qty = chest["qty"]
             extra = f" x{qty}" if qty > 1 else ""
             item_id = chest["item"]
+            lines = [f"You found {name}{extra}!"]
+            if item_id == "sigil_shard":
+                lines.append(ITEMS[item_id]["desc"])
             self.app.push(DialogueState(
-                self.app, [f"You found {name}{extra}!"],
-                on_done=lambda iid=item_id: self._quest_event("collect", item=iid)))
+                self.app, lines, on_done=lambda iid=item_id: self._quest_event("collect", item=iid)))
             return True
 
-        sign = self.map.sign_at(fx, fy)
-        if sign is not None:
-            self.app.push(DialogueState(self.app, sign["lines"]))
+        if kind == "npc":
+            if obj.get("sign"):
+                self.app.push(DialogueState(self.app, obj["lines"], speaker=label))
+                return True
+            return self._talk(obj)
+        if kind == "door":
+            self._use_warp(obj)
             return True
+        if kind == "block":
+            return self._push_block()
+        return self._use_fixture(obj)
 
-        npc = self.map.npc_at(fx, fy)
-        if npc is not None:
+    def _use_fixture(self, fixture):
+        if "talk_to" in fixture:
+            npc = next(n for n in self.map.npcs if n["name"] == fixture["talk_to"])
             return self._talk(npc)
-        return False
+        flag = fixture.get("flag")
+        lit = fixture.get("lit_flag") or flag
+        need_flag = fixture.get("need_flag")
+        need_quest = fixture.get("need_quest")
+        lines = fixture.get("lines", [])
+        if lit and self.save.has_flag(lit):
+            lines = fixture.get("after", [f"The {fixture['name']} is already lit."])
+        elif ((need_flag and not self.save.has_flag(need_flag))
+              or (need_quest and quests.status(self.save, need_quest) == quests.NOT_STARTED)):
+            self.app.push(DialogueState(self.app, lines, speaker=fixture["name"]))
+            return True
+        elif fixture.get("encounters"):
+            if self.save.party.first_healthy_index() is None:
+                lines = ["Bring a rested Aether before you cast a line."]
+            else:
+                self.app.push(FishingState(self.app, lambda: self._start_encounter(
+                    fixture["encounters"], ["The line pulls taut. A wild Aether bites!"])))
+                return True
+        elif fixture.get("signal_game"):
+            self.app.push(SignalGame(self.app))
+            return True
+        elif fixture.get("reset_block"):
+            if not self.save.has_flag(self.map.block_puzzle["flag"]):
+                self.save.blocks.pop(self.map.id, None)
+        elif fixture.get("find"):
+            if self.save.luck < fixture.get("min_luck", 0):
+                lines = ["Something glints beneath the surface. Look again with higher Luck."]
+            else:
+                self.save.inventory.add(fixture["find"])
+                self.save.set_flag(flag)
+                lines = [fixture["success"], *quests.notify(self.save, "collect", item=fixture["find"]),
+                         *quests.notify(self.save, "flag", flag=flag)]
+        elif flag:
+            key = fixture.get("unlock")
+            if not key or self.save.inventory.has(key):
+                if key:
+                    self.save.inventory.remove(key)
+                self.save.set_flag(flag)
+                lines = [fixture["success"], *quests.notify(self.save, "flag", flag=flag)]
+        elif fixture.get("heal"):
+            self.save.party.heal_all()
+            if fixture.get("rest_at"):
+                self.save.world_clock = 145.0 if fixture["rest_at"] == "night" else 0.0
+        self.app.push(DialogueState(self.app, lines, speaker=fixture["name"]))
+        return True
 
     def _react_lines(self, npc):
         """If the NPC has stat-gated reactions and the player meets one, return its
@@ -260,6 +378,8 @@ class OverworldState(State):
         """Start any quests this NPC offers; returns queued quest-start lines."""
         msgs = []
         for qid in npc.get("offers", []):
+            if not all(quests.is_done(self.save, req) for req in quests.QUESTS[qid].get("requires", ())):
+                continue
             started = quests.start(self.save, qid)
             if started:
                 msgs += started
@@ -272,6 +392,9 @@ class OverworldState(State):
         # trainer / boss battle not yet won
         if npc.get("battle") and not save.has_flag(npc.get("defeat_flag", "")):
             def start_battle():
+                if save.party.first_healthy_index() is None:
+                    self.app.push(DialogueState(self.app, ["Bring a rested Aether before you accept a challenge."], speaker=name))
+                    return
                 team = [Aether(sid, lv) for sid, lv in npc["battle"]]
                 kind = "boss" if npc.get("boss") else "trainer"
                 robber_id = npc.get("robber")   # set => this trainer robs on a win
@@ -288,8 +411,7 @@ class OverworldState(State):
                     lines += quests.notify(save, "defeat", flag=npc["defeat_flag"])
                     lines += quests.notify(save, "talk", who=name)
                     lines += self._offer_quests(npc)
-                    # beating the boss rolls the credits / chosen ending
-                    after = self._show_ending if npc.get("boss") else None
+                    after = self._show_ending if npc.get("credits") else None
                     if lines:
                         self.app.push(DialogueState(self.app, lines, speaker=name,
                                                     on_done=after))
@@ -304,11 +426,24 @@ class OverworldState(State):
                 self.app.push(BattleState(
                     self.app, team, kind=kind, opponent_name=name,
                     reward=npc.get("reward", 0), trainer=npc.get("pal"),
-                    weather=getattr(self.map, "weather", None),
+                    weather=self.map.weather, biome=self.map.biome,
                     active_on_field=npc.get("active", 1),
+                    player_on_field=npc.get("player_active", min(2, npc.get("active", 1))),
                     on_win=on_win, on_lose=on_lose))
             pre = self._react_lines(npc) or npc["lines"]
-            self.app.push(DialogueState(self.app, pre, speaker=name, on_done=start_battle))
+            def after_challenge():
+                parley = npc.get("parley")
+                if parley and save.charisma >= parley["min"] and not save.has_stash(npc.get("robber")):
+                    def settle():
+                        save.set_flag(npc["defeat_flag"])
+                        save.set_flag("bandit_spared")
+                        save.kindness += 2
+                        self.app.push(DialogueState(self.app, parley["lines"], speaker=name))
+                    self.app.push(ChoiceState(self.app, "How will you answer?", [
+                        ("Ask the bandit to stand down", settle), ("Accept the challenge", start_battle)]))
+                else:
+                    start_battle()
+            self.app.push(DialogueState(self.app, pre, speaker=name, on_done=after_challenge))
             return True
 
         # mentor: hand out a starter the first time
@@ -321,7 +456,9 @@ class OverworldState(State):
         # shopkeeper
         if npc.get("shop"):
             def open_shop():
-                self.app.push(ShopState(self.app))
+                stock = npc["shop"]
+                self.app.push(ShopState(self.app, title=self.map.name,
+                                        stock=None if stock is True else stock))
             greet = self._react_lines(npc) or npc["lines"]
             self.app.push(DialogueState(self.app, greet, speaker=name, on_done=open_shop))
             return True
@@ -332,7 +469,7 @@ class OverworldState(State):
             lines = list(npc["win_lines"])
         if npc.get("script") == "starter" and save.started:
             save.party.heal_all()
-            lines = ["Your Aethers look rested and ready."] + list(npc.get("win_lines", npc["lines"]))
+            lines = list(npc.get("win_lines", npc["lines"]))
         elif npc.get("heal"):
             save.party.heal_all()
         # stat-driven reactions (townsfolk only; defeated trainers keep their win lines)
@@ -340,10 +477,33 @@ class OverworldState(State):
             reacted = self._react_lines(npc)
             if reacted is not None:
                 lines = reacted
+        story = npc.get("story")
+        if story and save.has_flag(story["need_flag"]):
+            qid = story["offer"]
+            if quests.is_done(save, qid):
+                lines = story["done"]
+            else:
+                obj = quests.current_objective(save, qid)
+                if obj and obj.get("who") == name:
+                    lines = list(story["report"])
+                elif obj and obj.get("kind") == "defeat":
+                    lines = ["All three lanterns are lit. The Tidevault entrance is at the north end of the landing."]
+                else:
+                    lines = list(story["active"])
+                lines += quests.start(save, qid) or []
+        if name == "Scholar Aldo" and dex.is_complete(save):
+            save.set_flag("catalog_complete")
+            lines += quests.notify(save, "flag", flag="catalog_complete")
+        if npc.get("heal") and save.started and not save.has_flag("first_clinic_visit"):
+            save.set_flag("first_clinic_visit")
+            save.kindness += 1
+        if npc.get("parley") and save.has_flag("bandit_spared"):
+            lines = ["I’m keeping to my side of our bargain. The route stays open."]
         # quest givers + talk objectives
         lines += self._offer_quests(npc)
         lines += quests.notify(save, "talk", who=name)
-        self.app.push(DialogueState(self.app, lines, speaker=name))
+        after = (lambda: self.app.push(CardUpgradeState(self.app))) if npc.get("card_upgrade") else None
+        self.app.push(DialogueState(self.app, lines, speaker=name, on_done=after))
         return True
 
     def _grant_starter(self, npc):
@@ -359,7 +519,8 @@ class OverworldState(State):
             sp = SPECIES[species_id]["name"]
             lines = [
                 f"A fine choice - {sp} already trusts you.",
-                "Take these Bond Crystals. Weaken a wild Aether, then throw one to bond it.",
+                "Take these Bond Cards. You can throw one at any HP, but a weakened Aether bonds more easily.",
+                "If you find a Sigil Shard, bring it and a Bond Card back to me. I'll refine it into a Prime Card.",
                 "The Spring lies north, past Whisper Route and the Hollow Grove. Go carefully.",
             ]
             # begin the main quest (its first objective, got-starter, is already
@@ -385,7 +546,7 @@ class OverworldState(State):
         hunters, closed chests, and the player's own tile all block."""
         if not self.map.tile_walkable(x, y):
             return True
-        if self.map.npc_at(x, y) is not None:
+        if self.map.npc_at(x, y) is not None or self.map.fixtures.get((x, y), {}).get("block"):
             return True
         ch = self.map.chest_at(x, y)
         if ch is not None and not self.save.has_flag(ch["flag"]):
@@ -448,6 +609,7 @@ class OverworldState(State):
 
     def update(self, inp, dt):
         self.anim_t += dt
+        self.save.world_clock = (self.save.world_clock + dt) % 240
         if self.turn_cd > 0:
             self.turn_cd = max(0.0, self.turn_cd - dt)
 
@@ -468,12 +630,11 @@ class OverworldState(State):
 
         if self.moving:
             self.move_t += dt
-            self.step += 1
             if self.move_t >= self.move_dur:
                 self.moving = False
                 self._on_arrive(inp)
                 # chain into next step if still holding a direction
-                if not self.moving and self._fade_warp is None:
+                if not self.moving and self._fade_warp is None and self.app.stack[-1] is self:
                     d = self._held_dir(inp)
                     if d and self.facing == d:
                         nx, ny = self.px + _DIRV[d][0], self.py + _DIRV[d][1]
@@ -497,9 +658,7 @@ class OverworldState(State):
                 self.turn_cd = 0.09
             elif self.turn_cd <= 0:
                 nx, ny = self.px + _DIRV[d][0], self.py + _DIRV[d][1]
-                if self._blocked(nx, ny):
-                    self.step += 1
-                else:
+                if not self._blocked(nx, ny):
                     self._begin_move(nx, ny, inp.down("run"))
 
     # =====================================================================
@@ -538,21 +697,6 @@ class OverworldState(State):
         pygame.draw.rect(surf, C.RED, (cx - 1, y + 3, 2, 6))     # the stroke
         pygame.draw.rect(surf, C.RED, (cx - 1, y + 10, 2, 2))    # the dot
 
-    def _draw_chest(self, screen, cx, cy):
-        t = C.TILE
-        pygame.draw.ellipse(screen, (20, 24, 36), (cx - 11, cy + 8, 22, 8))
-        pygame.draw.rect(screen, (150, 110, 60), (cx - 10, cy - 6, 20, 14), border_radius=3)
-        pygame.draw.rect(screen, (110, 78, 40), (cx - 10, cy - 11, 20, 7), border_radius=3)
-        pygame.draw.rect(screen, C.GOLD, (cx - 2, cy - 8, 4, 9), border_radius=1)
-        pygame.draw.circle(screen, C.GOLD, (cx, cy - 1), 2)
-
-    def _draw_sign(self, screen, cx, cy):
-        pygame.draw.rect(screen, (96, 70, 44), (cx - 2, cy - 2, 4, 16))
-        pygame.draw.rect(screen, (150, 116, 72), (cx - 11, cy - 12, 22, 14), border_radius=3)
-        pygame.draw.rect(screen, (110, 82, 50), (cx - 11, cy - 12, 22, 14), width=2, border_radius=3)
-        for i in range(3):
-            pygame.draw.line(screen, (90, 66, 40), (cx - 7, cy - 9 + i * 4), (cx + 7, cy - 9 + i * 4), 1)
-
     def draw(self, screen):
         if getattr(self, "_world", None) is None:
             self._world = pygame.Surface((C.VIEW_W_PX, C.VIEW_H_PX))
@@ -561,38 +705,62 @@ class OverworldState(State):
         cam_x, cam_y = self._camera(ppx, ppy)
         self.map.draw(world, cam_x, cam_y)
 
-        # collect y-sorted drawables
-        drawables = []
+        # Allow a sprite or alert to extend past its tile before culling it.
+        margin = 2 * C.TILE
+        tile = C.TILE
+        visible = pygame.Rect(cam_x - margin, cam_y - margin,
+                              world.get_width() + 2*margin, world.get_height() + 2*margin)
+        drawables = [(ppy, ppx, "player", None, None)]
+        puzzle = self.map.block_puzzle
+        if puzzle:
+            bx, by = self._block_tile()
+            drawables.append((by * tile, bx * tile, "puzzle", "block", None))
+            gx, gy = puzzle["gate"]
+            drawables.append((gy * tile, gx * tile, "puzzle", "seal", None))
+            sx, sy = puzzle["plate"]
+            world.blit(world_art.prop("plate", self.save.has_flag(puzzle["flag"])),
+                       (sx * tile - cam_x, sy * tile - cam_y))
         for ch in self.map.chests:
-            if not self.save.has_flag(ch["flag"]):
-                drawables.append((ch["y"], "chest", ch))
+            x, y = ch["x"] * tile, ch["y"] * tile
+            if visible.collidepoint(x, y):
+                drawables.append((y, x, "chest", ch, None))
+        frame = (pygame.time.get_ticks() // 180) % 4
+        for (tx, ty), fixture in self.map.fixtures.items():
+            x, y = tx * tile, ty * tile
+            if fixture.get("art") and visible.collidepoint(x, y):
+                drawables.append((y, x, "fixture", fixture, None))
         for n in self.map.npcs:
-            if n.get("boss") and self.save.has_flag(n.get("defeat_flag", "")):
+            if not self._npc_visible(n):
                 continue
-            drawables.append((n["y"], "obj", n))
-        drawables.append((self.py + (1 if self.moving else 0), "player", None))
-        drawables.sort(key=lambda d: d[0])
+            hunter = self._hunters.get(id(n))
+            pos = hunter if hunter is not None else n
+            x, y = pos["x"] * tile, pos["y"] * tile
+            if visible.collidepoint(x, y):
+                drawables.append((y, x, "obj", n, hunter))
+        drawables.sort(key=lambda d: (d[0], d[2] == "player"))
 
         bob = int((pygame.time.get_ticks() // 240) % 2)  # subtle 1px npc bob
-        for _, kind, obj in drawables:
+        for y, x, kind, obj, hunter in drawables:
+            sx = int(x - cam_x + tile // 2)
+            sy = int(y - cam_y + tile // 2)
             if kind == "player":
-                sx = int(ppx - cam_x + C.TILE / 2)
-                sy = int(ppy - cam_y + C.TILE / 2)
-                draw_player(world, sx, sy, self.facing, self.step)
+                stride = self.move_t / self.move_dur if self.moving else 0.0
+                pose = 1 + (sum(self.move_from) % 2) if 0.12 <= stride < 0.88 else 0
+                draw_player(world, sx, sy, self.facing, pose)
             elif kind == "chest":
-                sx = obj["x"] * C.TILE - cam_x + C.TILE // 2
-                sy = obj["y"] * C.TILE - cam_y + C.TILE // 2
-                self._draw_chest(world, sx, sy)
+                art = "open" if self.save.has_flag(obj["flag"]) else "chest"
+                world.blit(world_art.prop(art), (sx - tile // 2, sy - tile // 2))
+            elif kind == "puzzle":
+                active = self.save.has_flag(puzzle["flag"])
+                world.blit(world_art.prop(obj, active), (sx - tile // 2, sy - tile // 2))
+            elif kind == "fixture":
+                lit = self.save.has_flag(obj.get("lit_flag", obj.get("flag", "")))
+                world.blit(world_art.prop(obj["art"], lit, frame), (sx - tile // 2, sy - tile // 2))
             else:  # npc / sign / creature
                 n = obj
-                # hunting trainers render at their live roam/chase position
-                h = self._hunters.get(id(n))
-                ox, oy = (h["x"], h["y"]) if h else (n["x"], n["y"])
-                face = h["facing"] if h else n.get("face", "down")
-                sx = ox * C.TILE - cam_x + C.TILE // 2
-                sy = oy * C.TILE - cam_y + C.TILE // 2
+                face = hunter["facing"] if hunter else n.get("face", "down")
                 if n.get("sign"):
-                    self._draw_sign(world, sx, sy)
+                    world.blit(world_art.prop("sign"), (sx - tile // 2, sy - tile // 2))
                 elif n.get("creature"):
                     draw_creature(world, n["creature"], sx, sy - 2, 30,
                                   face=-1, bob=bob)
@@ -602,28 +770,51 @@ class OverworldState(State):
                     draw_npc(world, sx, sy, face, pal, step=bob * 6,
                              key=n.get("name"), role=pal_name)
                 # "!" alert bubble while this hunter is mid spotted-beat (#8)
-                if h and h["exclaim"] > 0:
+                if hunter and hunter["exclaim"] > 0:
                     self._draw_exclaim(world, sx, sy - 14)
+
+        if self.map.theme not in world_art.ROOMS and self.map.theme not in ("lodge", "vault"):
+            clock = self.save.world_clock
+            shade = min(1.0, max(0.0, min((clock - 123) / 22, (240 - clock) / 18)))
+            if shade:
+                if not hasattr(self, "_night_layer"):
+                    self._night_layer = pygame.Surface(world.get_size())
+                    self._night_layer.fill((25, 36, 82))
+                self._night_layer.set_alpha(round(97 * shade))
+                world.blit(self._night_layer, (0, 0))
 
         # upscale the world (chunky GBA pixels), then draw UI crisp on top
         pygame.transform.scale(world, (C.SCREEN_W, C.SCREEN_H), screen)
-        self._draw_hud(screen)
+        if not any(isinstance(state, ShopState) for state in getattr(self.app, "stack", ())):
+            self._draw_hud(screen)
 
         if self.fade > 0:
-            ov = pygame.Surface((C.SCREEN_W, C.SCREEN_H))
-            ov.set_alpha(int(255 * self.fade))
-            ov.fill(C.BLACK)
-            screen.blit(ov, (0, 0))
+            if self._fade_layer is None:
+                self._fade_layer = pygame.Surface((C.SCREEN_W, C.SCREEN_H))
+                self._fade_layer.fill(C.BLACK)
+            self._fade_layer.set_alpha(int(255 * self.fade))
+            screen.blit(self._fade_layer, (0, 0))
 
     def _draw_hud(self, screen):
         # location banner (top-left)
         label = self.map.name
-        w = max(140, len(label) * 11 + 28)
+        if self.map.night_encounters:
+            label += " · Night" if self.save.night else " · Day"
+        w = text_width(label, 22) + 30
         draw_panel(screen, pygame.Rect(12, 12, w, 34),
                    fill=C.NEAR_BLACK, border=C.ACCENT, width=2, radius=8)
         draw_text(screen, label, 26, 21, 22, C.ACCENT)
+        if not self.moving and not self.fade:
+            target = self._front_interaction()
+            if target:
+                label = target[2]
+                width = text_width(label, 19) + 86
+                draw_panel(screen, pygame.Rect(12, C.SCREEN_H - 66, width, 34),
+                           fill=C.NEAR_BLACK, border=C.GOLD, width=1, radius=6)
+                draw_text(screen, "A / Z", 23, C.SCREEN_H - 57, 19, C.GOLD, bold=True)
+                draw_text(screen, label, 77, C.SCREEN_H - 57, 19, C.WHITE)
         # controls hint (bottom)
-        hint = ("Move: Arrows/D-Pad   Talk: Z/A   Menu: C/Y   Run: Shift   "
+        hint = ("Move: Arrows/D-Pad   Interact: Z/A   Menu: C/Y   Run: Shift   "
                 "F11 Fullscreen   M Mute")
         draw_text(screen, hint, C.SCREEN_W // 2, C.SCREEN_H - 18, 16, C.GREY,
                   center=True, shadow=True)

@@ -195,9 +195,9 @@ def xp_yield_for(defeated_species_id, defeated_level):
 #     - "ally" routes a heal/heal_mp/cure to a party member the player picks
 #       (active OR benched); the battle opens an ally-pick step for it.
 # ---------------------------------------------------------------------------
-def _m(name, type, power, acc, mp, cat, effect=None):
+def _m(name, type, power, acc, mp, cat, effect=None, *, target="enemy"):
     return {"name": name, "type": type, "power": power, "acc": acc,
-            "mp": mp, "cat": cat, "effect": effect}
+            "mp": mp, "cat": cat, "effect": effect, "target": target}
 
 
 MOVES = {
@@ -221,6 +221,7 @@ MOVES = {
     "bubble":     _m("Bubble", "Tide", 40, 100, 3, "spec"),
     "aquajet":    _m("Aqua Jet", "Tide", 55, 100, 6, "phys"),
     "torrent":    _m("Torrent", "Tide", 90, 85, 14, "spec"),
+    "breakers":   _m("Breakers", "Tide", 62, 95, 12, "spec", target="all_foes"),
     "mist":       _m("Mist", "Tide", 0, 100, 6, "status",
                      {"kind": "buff", "stat": "def", "stage": 1, "target": "self"}),
 
@@ -242,6 +243,7 @@ MOVES = {
     "pebble":     _m("Pebble Toss", "Terra", 40, 100, 3, "phys"),
     "rockfall":   _m("Rock Fall", "Terra", 65, 90, 7, "phys"),
     "quake":      _m("Quake", "Terra", 95, 80, 15, "phys"),
+    "faultline":  _m("Fault Line", "Terra", 64, 90, 12, "phys", target="all_foes"),
     "harden":     _m("Harden", "Terra", 0, 100, 4, "status",
                      {"kind": "buff", "stat": "def", "stage": 1, "target": "self"}),
 
@@ -318,6 +320,8 @@ def move_effect_blurb(move):
     """
     eff = move.get("effect")
     if not eff:
+        if move.get("target") == "all_foes":
+            return "Hits every foe on the field."
         return "No additional effect." if move.get("cat") == "status" else "Deals damage."
 
     kind = eff.get("kind")
@@ -457,7 +461,7 @@ SPECIES = {
                   [(180, 140, 86), (220, 190, 130), (110, 80, 46)],
                   "A pebble-shelled critter that plays dead when startled."),
     "boulderon": _s("Boulderon", "Terra", [95, 88, 110, 40], 50, 170,
-                    [(18, "quake"), (24, "harden")],
+                    [(18, "quake"), (21, "faultline"), (24, "harden")],
                     None, "rock",
                     [(150, 120, 80), (200, 170, 120), (90, 66, 40)],
                     "A mountain in miniature; the ground trembles at its step."),
@@ -474,7 +478,7 @@ SPECIES = {
                  [(72, 150, 225), (180, 225, 255), (34, 80, 150)],
                  "A darting stream-fish that leaps at glints of light."),
     "marlance": _s("Marlance", "Tide", [80, 94, 66, 102], 55, 168,
-                   [(20, "torrent"), (24, "aquaheal"), (26, "meditate"), (28, "mend")],
+                   [(20, "torrent"), (22, "breakers"), (24, "aquaheal"), (26, "meditate"), (28, "mend")],
                    None, "fish",
                    [(58, 120, 210), (190, 235, 255), (26, 64, 132)],
                    "Finnow grown into a lance of muscle that spears the current."),
@@ -529,6 +533,34 @@ SPECIES = {
                   [(236, 200, 80), (255, 236, 140), (132, 102, 28)],
                   "A static-furred kit that sticks to anything it touches."),
 
+    # ---- Saltwind Coast ----
+    "shoalfin": _s("Shoalfin", "Tide", [46, 50, 47, 67], 150, 65,
+                   [(1, "strike"), (1, "bubble"), (7, "aquajet"), (15, "mist")],
+                   (18, "palewing"), "fish", [(71, 174, 161), (245, 210, 113), (40, 83, 111)],
+                   "Its rows of gold scales blink in sequence when it turns in the shallows."),
+    "palewing": _s("Palewing", "Tide", [74, 78, 68, 100], 70, 146,
+                   [(1, "bubble"), (7, "aquajet"), (15, "mist"), (18, "torrent"),
+                    (21, "breakers"), (23, "aquaheal")],
+                   None, "fish", [(129, 166, 200), (243, 230, 171), (56, 68, 122)],
+                   "This broad-finned Aether follows the lanterns' reflections out to sea."),
+    "brineback": _s("Brineback", "Terra", [62, 61, 77, 36], 125, 70,
+                    [(1, "strike"), (1, "pebble"), (8, "rockfall"), (13, "harden"),
+                     (20, "quake"), (22, "faultline")],
+                    None, "bug", [(174, 100, 82), (234, 176, 114), (100, 58, 69)],
+                    "Salt collects in the seams of its shell. Its big claw cracks barnacles off the pier."),
+    "kelpup": _s("Kelpup", "Verdant", [54, 59, 46, 70], 135, 71,
+                 [(1, "vinewhip"), (1, "strike"), (7, "bite"), (13, "bloom"), (19, "leafblade")],
+                 None, "quad", [(75, 143, 116), (169, 215, 124), (37, 79, 77)],
+                 "It lets the tide comb its kelp fronds and then shakes them over anyone nearby."),
+    "coilume": _s("Coilume", "Bolt", [58, 60, 57, 85], 95, 94,
+                  [(1, "spark"), (1, "bite"), (9, "shock"), (14, "voltlash"), (21, "staticbolt")],
+                  None, "serpent", [(122, 101, 192), (246, 220, 143), (58, 42, 101)],
+                  "Its ribbon tail flickers like a loose wire when it swims through flooded ruins."),
+    "bellreign": _s("Bellreign", "Tide", [144, 88, 89, 69], 3, 420,
+                    [(1, "aquajet"), (1, "torrent"), (1, "harden"), (1, "mist")],
+                    None, "quad", [(76, 141, 146), (212, 168, 106), (48, 63, 87)],
+                    "The Tidevault's guardian. It answers the Spring with the bell cradled in its shell."),
+
     # ---- Boss ----
     "nullith": _s("Nullith", "Bolt", [140, 96, 78, 88], 3, 400,
                   [(1, "strike"), (1, "voltlash"), (1, "thunder"),
@@ -536,16 +568,25 @@ SPECIES = {
                   None, "hollow",
                   [(150, 90, 210), (230, 180, 255), (60, 30, 90)],
                   "The Hollow Guardian. Its bond with the Spring has curdled into static."),
+    "rimehare": _s("Rimehare", "Gale", [62, 66, 54, 91], 120, 115,
+                   [(1, "strike"), (1, "gust"), (9, "gustcut"), (16, "tailwind")],
+                   None, "quad", [(138, 177, 190), (235, 246, 230), (61, 93, 121)],
+                   "It folds its broad ears against the wind and leaves a pair of crescent tracks."),
+    "noctisk": _s("Noctisk", "Bolt", [64, 67, 59, 88], 95, 125,
+                  [(1, "spark"), (1, "gust"), (9, "shock"), (14, "voltlash"), (21, "staticbolt")],
+                  None, "bird", [(98, 102, 166), (165, 211, 221), (47, 49, 88)],
+                  "It emerges above Frostmere after dark. Its wing tips flash just before a storm."),
 }
 
 
 # ---------------------------------------------------------------------------
 # Items
-#   kind: heal_hp | heal_mp | revive | cure | catch | key
+#   kind: heal_hp | heal_mp | revive | cure | full_restore | max_revive | catch | material | key | gear
 # ---------------------------------------------------------------------------
-def _i(name, kind, value, price, battle, field, desc, catch_mult=1.0):
+def _i(name, kind, value, price, battle, field, desc, catch_mult=1.0, *, held=None):
     return {"name": name, "kind": kind, "value": value, "price": price,
-            "battle": battle, "field": field, "desc": desc, "catch_mult": catch_mult}
+            "battle": battle, "field": field, "desc": desc, "catch_mult": catch_mult,
+            "held": held or {}}
 
 
 ITEMS = {
@@ -559,19 +600,32 @@ ITEMS = {
                         "Revives a fainted Aether to half HP."),
     "antidote":      _i("Antidote", "cure", 0, 40, True, True,
                         "Cures poison from one Aether."),
-    # Catch items are "bond cards" you play on a weakened wild Aether. The dict
-    # keys stay as the legacy *_crystal ids so existing saves keep working; only
-    # the player-facing names/descriptions are cards.
+    # Keep the legacy *_crystal IDs for existing saves.
     "bond_crystal":  _i("Bond Card", "catch", 0, 60, True, False,
-                        "Played on a weakened wild Aether to bind it to a card.", 1.0),
+                        "Bonds wild Aethers. Lower HP improves the odds.", 1.0),
     "prime_crystal": _i("Prime Card", "catch", 0, 180, True, False,
-                        "A refined card whose sigil forms a far stronger bond.", 2.0),
+                        "Twice a Bond Card's strength. Lower HP still helps.", 2.0),
+    "sigil_shard":   _i("Sigil Shard", "material", 0, 0, False, False,
+                        "Bring this and a Bond Card to Mentor Wren for a Prime Card."),
     "full_restore":  _i("Full Restore", "full_restore", 0, 900, True, True,
                         "Fully restores one Aether's HP and MP and cures status."),
     "max_revive":    _i("Max Revive", "max_revive", 0, 1300, True, True,
                         "Revives a fainted Aether to full HP."),
     "aether_crystal": _i("Aether Card", "catch", 0, 1600, True, False,
-                         "A flawless card - the surest bond there is.", 4.0),
+                         "A rare reward with four times a Bond Card's strength.", 4.0),
+    "keen_charm":   _i("Keen Charm", "gear", 0, 430, False, False,
+                       "Raises the holder's critical hit chance by 8 percentage points.", held={"crit": 0.08}),
+    "bond_charm":   _i("Bond Charm", "gear", 0, 360, False, False,
+                       "While the holder is active, wild bond odds improve by 20%.", held={"bond": 1.20}),
+    "moss_charm":   _i("Moss Charm", "gear", 0, 300, False, False,
+                       "Protects the holder from being poisoned.", held={"ward": "poison"}),
+    "trade_satchel": _i("Trade Satchel", "key", 0, 0, False, False,
+                        "Olin's shipping records. Return them to the Harbor Chandlery."),
+    "survey_lens":   _i("Survey Lens", "key", 0, 0, False, False, "Guide Luma lost it by the pond at Frostmere."),
+    "starwell_map":  _i("Starwell Map", "key", 0, 0, False, False, "Open it in the Bag to inspect the Starwell."),
+    "starwell_key":  _i("Starwell Key", "key", 0, 0, False, False, "Opens the inner door of the Starwell."),
+    "insight_tonic": _i("Insight Tonic", "material", 0, 780, False, False,
+                        "Drink from the Bag to permanently raise Trainer Insight by 1. Up to 3 per journey."),
     "spring_key":    _i("Spring Key", "key", 0, 0, False, False,
                         "An old key humming with Aether. It fits the Spring's seal."),
 }
@@ -581,7 +635,7 @@ SHOP_STOCK = ["salve", "greater_salve", "ether", "antidote", "revive",
               "bond_crystal", "prime_crystal"]
 
 # Premium goods: pricey, and only stocked once you've earned some renown.
-RARE_STOCK = ["full_restore", "max_revive", "aether_crystal"]
+RARE_STOCK = ["full_restore", "max_revive"]
 RARE_STOCK_RANK = 5     # trainer level the shop requires to carry these
 
 

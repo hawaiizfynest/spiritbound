@@ -7,10 +7,8 @@ MP-driven battles of Final Fantasy. Run it with:
 
     python main.py
 
-Art and maps are generated procedurally at runtime; the optional audio (music +
-sound effects) and any drop-in sprite art live in the assets/ folder. When you
-package a build, bundle assets/ with it (see README / Spiritbound.spec) or the
-game runs silently.
+Map tiles are generated at runtime. The original sprite art, music, and sound
+effects live in assets/. Spiritbound.spec bundles these files into the EXE.
 
 Written by LJ "HawaiizFynest" Eblacas
 """
@@ -58,7 +56,7 @@ def main():
         pass
 
     app = App()                       # creates the window + caption (inits audio)
-    app.save_path = _save_path()
+    app.first_save_path = app.save_path = _save_path()
     # drop an audio diagnostic next to the save; harmless, and the only window
     # into sound problems when the windowed EXE has no console
     audio.write_status_log(os.path.join(os.path.dirname(app.save_path), "audio_status.txt"))

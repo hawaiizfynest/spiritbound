@@ -19,7 +19,8 @@ from .entities import Aether, make_starter
 from .battle import BattleState
 from .menus import (ChoiceState, DialogueState, StarterState, ShopState, CardUpgradeState,
                     GameOverState, PauseMenuState, EndingState)
-from . import dex, quests, world_art
+from . import dex, quests, world_art, navigation
+from .atlas import AtlasState, draw_report
 from .activities import FishingState, SignalGame
 from . import audio
 
@@ -42,6 +43,7 @@ class OverworldState(State):
         self.turn_cd = 0.0
 
         self.moving = False
+        self._atlas_requested = False
         self.move_from = (self.px, self.py)
         self.move_to = (self.px, self.py)
         self.move_t = 0.0
@@ -52,6 +54,31 @@ class OverworldState(State):
         self._fade_warp = None   # pending (map,x,y,facing)
         self._hunters = {}       # id(npc) -> runtime roam/chase state
         self._build_hunters()
+        self._entered_area()
+
+    def _entered_area(self):
+        navigation.record_position(self.save)
+        self.report_time = 4.5 if self.map.wild_table(self.save.night) else 0.0
+        self._last_night = self.save.night
+        self._guide_key = None
+
+    def _tracked_route(self):
+        save = self.save
+        qid = save.tracked_quest
+        if not qid or qid not in quests.QUESTS or quests.is_done(save, qid):
+            return None, [], ''
+        # Recompute on movement or a change in the objective/obstacles, not
+        # at the display refresh rate. The hiker may move while we stand still.
+        key = (self.px, self.py, qid, quests.status(save, qid), quests.step_index(save, qid),
+               save.night, self._block_tile(), frozenset(save.flags), frozenset(save.dex_bonded),
+               save.inventory.has('starwell_key'), save.inventory.has('spring_key'),
+               'tavi_shoalfin' in save.quests,
+               tuple((h['x'], h['y']) for h in self._hunters.values()))
+        if self._guide_key != key:
+            pin = navigation.objective(save, qid, self._hunters)
+            self._guide = navigation.guidance(self, pin)
+            self._guide_key = key
+        return self._guide
 
     def _build_hunters(self):
         """Seed runtime state for active-hunting trainers on the current map.
@@ -81,8 +108,9 @@ class OverworldState(State):
 
     def enter(self):
         # re-sync from save in case a sub-state changed position/map
-        if (self.map.id != self.save.map_id):
+        if self.map.id != self.save.map_id:
             self.map = get_map(self.save.map_id)
+            self._entered_area()
         self.px, self.py = self.save.px, self.save.py
         self.facing = self.save.facing
         self._build_hunters()
@@ -154,6 +182,7 @@ class OverworldState(State):
     def _on_arrive(self, inp):
         self.px, self.py = self.move_to
         self._sync_save()
+        navigation.record_position(self.save)
         # warp?
         w = self.map.warp_at(self.px, self.py)
         if w is not None:
@@ -168,10 +197,7 @@ class OverworldState(State):
                     return
 
     def _use_warp(self, warp):
-        item = warp.get("need_item")
-        flag = warp.get("need_flag")
-        if ((item and not self.save.inventory.has(item))
-                or (flag and not self.save.has_flag(flag))):
+        if not navigation.unlocked(self.save, warp):
             self.app.push(DialogueState(self.app, [warp.get("locked", "It's sealed.")]))
             return
         self._start_warp(warp["to"], warp["tx"], warp["ty"], warp.get("face", self.facing))
@@ -189,13 +215,14 @@ class OverworldState(State):
         self._sync_save()
         self._fade_warp = None
         self._build_hunters()
+        self._entered_area()
         self._quest_event("reach", map=map_id)
 
     def _start_encounter(self, table=None, intro=None):
         import random
         normal_walk = table is None
-        if normal_walk and self.save.night and self.map.night_encounters:
-            table = self.map.night_encounters
+        if normal_walk:
+            table = self.map.wild_table(self.save.night)
         roll = self.map.roll_encounter(table)
         if roll is None:
             return
@@ -235,6 +262,7 @@ class OverworldState(State):
             self.moving = False
             self._sync_save()
             self._build_hunters()
+            self._entered_area()
         self.app.push(GameOverState(self.app, on_close=revive_home))
 
     # =====================================================================
@@ -521,7 +549,7 @@ class OverworldState(State):
                 f"A fine choice - {sp} already trusts you.",
                 "Take these Bond Cards. You can throw one at any HP, but a weakened Aether bonds more easily.",
                 "If you find a Sigil Shard, bring it and a Bond Card back to me. I'll refine it into a Prime Card.",
-                "The Spring lies north, past Whisper Route and the Hollow Grove. Go carefully.",
+                "Leave Vale to the east, then head north from Whisper Route. Open your atlas with G or View to follow the trail.",
             ]
             # begin the main quest (its first objective, got-starter, is already
             # satisfied, so start() also advances past it). Surface its lines.
@@ -610,6 +638,10 @@ class OverworldState(State):
     def update(self, inp, dt):
         self.anim_t += dt
         self.save.world_clock = (self.save.world_clock + dt) % 240
+        self.report_time = max(0, self.report_time - dt)
+        if self.map.night_encounters and self._last_night != self.save.night:
+            self._last_night = self.save.night
+            self.report_time = 4.5
         if self.turn_cd > 0:
             self.turn_cd = max(0.0, self.turn_cd - dt)
 
@@ -629,10 +661,16 @@ class OverworldState(State):
                 return   # a trainer is mid "!" beat — hold the player still
 
         if self.moving:
+            self._atlas_requested |= inp.pressed('map')
             self.move_t += dt
             if self.move_t >= self.move_dur:
                 self.moving = False
                 self._on_arrive(inp)
+                if self._atlas_requested:
+                    self._atlas_requested = False
+                    if self._fade_warp is None and self.app.stack[-1] is self:
+                        self.app.push(AtlasState(self.app))
+                    return
                 # chain into next step if still holding a direction
                 if not self.moving and self._fade_warp is None and self.app.stack[-1] is self:
                     d = self._held_dir(inp)
@@ -643,6 +681,10 @@ class OverworldState(State):
             return
 
         # idle: menu / interact / start moving
+        if inp.pressed('map'):
+            self._sync_save()
+            self.app.push(AtlasState(self.app))
+            return
         if inp.pressed("start") or inp.pressed("menu"):
             self._sync_save()
             self.app.push(PauseMenuState(self.app))
@@ -704,6 +746,13 @@ class OverworldState(State):
         ppx, ppy = self._player_pixel()
         cam_x, cam_y = self._camera(ppx, ppy)
         self.map.draw(world, cam_x, cam_y)
+
+        dest, trail, _ = self._tracked_route()
+        for tx, ty in trail[1:]:
+            cx = tx*C.TILE + C.TILE//2 - cam_x
+            cy = ty*C.TILE + C.TILE//2 - cam_y
+            world_art._diamond(world, C.NEAR_BLACK, cx, cy, 3, 3)
+            world_art._diamond(world, C.GOLD, cx, cy, 2, 2)
 
         # Allow a sprite or alert to extend past its tile before culling it.
         margin = 2 * C.TILE
@@ -783,6 +832,26 @@ class OverworldState(State):
                 self._night_layer.set_alpha(round(97 * shade))
                 world.blit(self._night_layer, (0, 0))
 
+        # Camera-anchored flurries and drifting night motes, above the dusk tint.
+        if self.map.theme not in world_art.ROOMS:
+            snow = self.map.biome == 'snow'
+            sparks = self.map.biome in ('spring', 'vault') or self.save.night
+            if snow or sparks:
+                for i in range(36 if snow else 16):
+                    x = (73*i + int(self.anim_t*(5+i%7)) - cam_x) % C.VIEW_W_PX
+                    fall = 22+i%19 if snow else -6-i%6
+                    y = (i*i*11 + int(self.anim_t*fall) - cam_y) % C.VIEW_H_PX
+                    phase = (i + int(self.anim_t*3)) % 9
+                    if phase < 6:
+                        col = '#f1fdff' if snow else '#ffe689' if self.save.night else '#99ffe2'
+                        world.fill(col, (x,y,1+int(phase == 3),1+int(phase == 3)))
+        if dest and dest[1]*tile-cam_y >= 0:
+            cx = dest[0]*tile + tile//2 - cam_x
+            cy = max(7, dest[1]*tile - cam_y - 13 + bob)
+            world_art._diamond(world, C.NEAR_BLACK, cx, cy, 6, 7)
+            world_art._diamond(world, C.GOLD, cx, cy, 4, 5)
+            world_art._diamond(world, C.WHITE, cx, cy, 2, 2)
+
         # upscale the world (chunky GBA pixels), then draw UI crisp on top
         pygame.transform.scale(world, (C.SCREEN_W, C.SCREEN_H), screen)
         if not any(isinstance(state, ShopState) for state in getattr(self.app, "stack", ())):
@@ -813,8 +882,16 @@ class OverworldState(State):
                            fill=C.NEAR_BLACK, border=C.GOLD, width=1, radius=6)
                 draw_text(screen, "A / Z", 23, C.SCREEN_H - 57, 19, C.GOLD, bold=True)
                 draw_text(screen, label, 77, C.SCREEN_H - 57, 19, C.WHITE)
-        # controls hint (bottom)
-        hint = ("Move: Arrows/D-Pad   Interact: Z/A   Menu: C/Y   Run: Shift   "
-                "F11 Fullscreen   M Mute")
-        draw_text(screen, hint, C.SCREEN_W // 2, C.SCREEN_H - 18, 16, C.GREY,
-                  center=True, shadow=True)
+        if self.report_time > 0:
+            ppx, ppy = self._player_pixel()
+            cam_x, cam_y = self._camera(ppx, ppy)
+            if (ppx - cam_x)*C.ZOOM < 420 or (ppy - cam_y)*C.ZOOM > 140:
+                draw_report(screen, self.map, self.save.night)
+        _, _, guide = self._tracked_route()
+        hint = (guide + '     G / View: Atlas' if guide else
+                'Z / A  Interact      C / Y  Menu      G / View  Atlas      Shift / X  Run')
+        w = text_width(hint, 18) + 28
+        draw_panel(screen, ((C.SCREEN_W-w)//2, C.SCREEN_H-31, w, 27),
+                   fill=C.NEAR_BLACK, border=C.GOLD if guide else C.BORDER, width=1)
+        draw_text(screen, hint, C.SCREEN_W//2, C.SCREEN_H-17, 18,
+                  C.GOLD if guide else C.WHITE, center=True)

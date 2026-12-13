@@ -2733,6 +2733,235 @@ def test_catalog_species_can_all_be_bonded_and_aldo_rewards_them_once():
 
 
 # ---------------------------------------------------------------------------
+# Field atlas, exploration, and wildlife
+# ---------------------------------------------------------------------------
+def test_atlas_old_save_infers_only_known_regions_and_persists_footsteps():
+    from tempfile import TemporaryDirectory
+    from game.navigation import record_position
+    from game.save_slots import slot_path
+    save = GameData.from_dict({'map_id': 'chandlery_in', 'px': 6, 'py': 7,
+                               'flags': ['ranger1_beaten'], 'quests': {'edda_finnow': Q.ACTIVE}})
+    record_position(save)
+    assert set(save.explored) == {'vale', 'whisper', 'saltwind', 'chandlery_in', 'grove', 'house_in'}
+    assert not save.explored['grove'] and save.explored['chandlery_in'] == {(6,7)}
+    save.tracked_quest = 'edda_finnow'
+    with TemporaryDirectory() as tmp:
+        first = os.path.join(tmp, 'spiritbound_save.json')
+        save.save_to_file(first)
+        other = GameData()
+        record_position(other)
+        other.save_to_file(slot_path(first, 2))
+        loaded = GameData.load_from_file(first)
+        assert loaded.tracked_quest == 'edda_finnow' and loaded.explored == save.explored
+        assert GameData.load_from_file(slot_path(first, 2)).explored == {'vale': {(8,8)}}
+
+
+def test_atlas_offers_follow_story_locks_and_prerequisites():
+    from game import navigation as nav
+    from game.atlas import LANDMARKS
+    save = GameData()
+    assert set(LANDMARKS) == set(M.MAP_DEFS) == set(nav.routes('vale'))
+    assert nav.missions(save)[0] == 'main'
+    assert nav.objective(save, 'main').tile == (19,5)
+    assert 'luma_night' not in nav.missions(save)
+    assert 'coast_main' not in nav.missions(save)
+    assert 'starwell_main' not in nav.missions(save)
+    assert 'spring' not in nav.routes('vale', save)
+    save.inventory.add('spring_key')
+    save.set_flag('nullith_beaten')
+    assert 'spring' in nav.routes('vale', save) and 'coast_main' in nav.missions(save)
+    assert 'tidevault' not in nav.routes('vale', save)
+    save.set_flag('coast_lantern_sea')
+    save.set_flag('bellreign_calmed')
+    assert 'tidevault' in nav.routes('vale', save)
+    assert 'starwell_main' in nav.missions(save) and 'starwell' not in nav.routes('vale', save)
+    save.quests['luma_survey'] = Q.DONE
+    assert 'luma_night' in nav.missions(save) and 'luma_survey' not in nav.missions(save)
+    save.set_flag('frost_badge')
+    assert set(nav.routes('vale', save)) == set(M.MAP_DEFS)
+
+
+def test_atlas_every_objective_has_a_reachable_target():
+    from game import navigation as nav
+    for qid, quest in Q.QUESTS.items():
+        for i, obj in enumerate(quest['objectives']):
+            save = GameData()
+            save.quests[qid], save.quest_step[qid] = Q.ACTIVE, i
+            save.flags.update(('coast_lantern_sea','bellreign_calmed','frost_badge'))
+            if i >= 2:
+                save.set_flag('starwell_plate')
+            if i >= 3:
+                save.set_flag('starwell_door')
+            save.inventory.add('spring_key')
+            pin = nav.objective(save, qid)
+            assert pin and pin.area in M.MAP_DEFS, (qid, i)
+            if obj['kind'] == 'reach':
+                assert pin.area == obj['map']
+                continue
+            entrance = next(w for d in M.MAP_DEFS.values() for w in d['warps'].values()
+                            if w['to'] == pin.area)
+            world = _world_at(save, pin.area, entrance['tx'], entrance['ty'], 'up')
+            dest, path, action = nav.guidance(world, pin)
+            assert path and action and dest, (qid,i)
+            assert not any(world._blocked(*p) or p in world.map.warps for p in path)
+            if pin.tile:
+                assert dest == pin.tile
+                assert abs(path[-1][0]-dest[0]) + abs(path[-1][1]-dest[1]) == 1
+            else:
+                assert world.map.is_tall(*dest)
+
+
+def test_atlas_trail_advances_on_actual_warp_and_tracks_moving_npc():
+    save = GameData()
+    save.started = True
+    save.set_flag('got_starter_kit')
+    Q.start(save, 'main')
+    world = _world_at(save,'vale',8,8,'right')
+    save.tracked_quest = 'main'
+    dest,path,_ = world._tracked_route()
+    assert dest in ((27,9),(27,10)) and path[-1] == dest
+    for p in path[1:]:
+        assert not world._blocked(*p)
+        world.move_to = p
+        world._on_arrive(None)
+    world._do_warp()
+    assert Q.step_index(save,'main') == 2 and world._tracked_route()[0] == (9,12)
+    assert save.explored['vale'] == set(path) and save.explored['whisper'] == {(1,dest[1])}
+    assert world.report_time > 0
+    Q.start(save, 'bem_patrol')
+    save.tracked_quest = 'bem_patrol'
+    hunter = next(iter(world._hunters.values()))
+    assert world._tracked_route()[0] == (24,14)
+    hunter.update(x=23, y=14)
+    assert world._tracked_route()[0] == (23,14)
+    save.set_flag('hiker1_beaten')
+    Q.notify(save,'defeat')
+    assert world._tracked_route()[0] in ((0,9),(0,10))
+    Q.notify(save,'talk', who='Elder Mara')
+    assert save.tracked_quest is None and not world._tracked_route()[1]
+
+
+def test_atlas_stone_approach_and_key_objectives():
+    save = GameData()
+    save.inventory.add('starwell_map')
+    Q.start(save,'starwell_main')
+    save.tracked_quest = 'starwell_main'
+    world = _world_at(save, 'starwell', 11,14,'right')
+    for x in range(9,13):
+        dest,path,_ = world._tracked_route()
+        assert dest == (x,12) and path[-1] == (x-1,12)
+        world.px,world.py = path[-1]
+        assert world._interact()
+    assert save.has_flag('starwell_plate') and world._tracked_route()[0] == (17,7)
+    save.inventory.add('starwell_key')
+    assert world._tracked_route()[0] == (11,5)
+    save.set_flag('starwell_door')
+    Q.notify(save,'flag')
+    assert world._tracked_route()[0] == (11,2)
+
+
+def test_atlas_wildlife_and_night_quest_use_actual_spawn_tables():
+    from types import SimpleNamespace
+    from game.atlas import wildlife
+    from game.navigation import objective
+    save = GameData()
+    save.set_flag('bellreign_calmed')
+    save.world_clock = 139.99
+    world = _world_at(save,'frostmere',12,10,'up')
+    Q.start(save,'luma_night')
+    assert objective(save,'luma_night').tile == (14,8)
+    assert wildlife(world.map,False)[0][0] == 'rimehare'
+    world.report_time = 0
+    idle = SimpleNamespace(pressed=lambda key: False, down=lambda key: False)
+    world.update(idle, .02)
+    assert world.report_time > 0 and wildlife(world.map,True)[0][0] == 'noctisk'
+    assert objective(save,'luma_night').area == 'frostmere'
+    for _ in range(100):
+        world.update(idle,.05)
+    assert world.report_time == 0 and not save.dex_seen
+    assert not wildlife(M.get_map('vale'), False)
+    Q.start(save,'tavi_shoalfin')
+    spot = objective(save, 'tavi_shoalfin')
+    assert spot.tile == (31,8) and spot.area == 'saltwind'
+
+
+def test_atlas_input_rendering_and_browsing_never_explore_remote_areas():
+    from game.atlas import AtlasState
+    from game.menus import PauseMenuState
+    save = GameData()
+    world = _world_at(save,'vale',8,8,'up')
+    world.update(_menu_input(action='map'), .01)
+    atlas = world.app.stack[-1]
+    assert isinstance(atlas, AtlasState)
+    screen = pygame.Surface((C.SCREEN_W,C.SCREEN_H))
+    atlas.draw(screen)
+    initial = pygame.image.tobytes(screen,'RGB')
+    atlas.update(_menu_input(action='menu'), .01)
+    atlas.draw(screen)
+    assert atlas.local and pygame.image.tobytes(screen,'RGB') != initial
+    for _ in M.MAP_DEFS:
+        atlas.update(_menu_input('right'), .01)
+        atlas.draw(screen)
+    assert save.explored == {'vale': {(8,8)}} and not save.dex_seen
+    atlas.update(_menu_input(action='confirm'), .01)
+    assert save.tracked_quest == 'main'
+    atlas.update(_menu_input(action='confirm'), .01)
+    assert save.tracked_quest is None
+    atlas.update(_menu_input(action='cancel'), .01)
+    assert world.app.stack == [world]
+    Q.start(save, 'bem_patrol')
+    pause = PauseMenuState(world.app)
+    world.app.push(pause)
+    pause._build_quests()
+    pause.update(_menu_input(action='confirm'),.01)
+    atlas = world.app.stack[-1]
+    assert isinstance(atlas,AtlasState) and atlas.qid == 'bem_patrol' and atlas.local
+    atlas.update(_menu_input(action='map'), .01)
+    assert world.app.stack[-1] == pause
+
+
+def test_atlas_recovery_when_the_bandit_took_the_spring_key():
+    from game.navigation import objective
+    save = _save_with([('cindle',10)], spring_key=1)
+    save.quests['main'], save.quest_step['main'] = Q.ACTIVE, 6
+    save.rob('masked_bandit')
+    assert objective(save, 'main').tile == (6,20)
+    save.recover_stash('masked_bandit')
+    assert objective(save, 'main').area == 'spring'
+
+
+def test_atlas_opens_after_a_step_and_shows_separate_pier_table():
+    from game.atlas import AtlasState
+    from unittest.mock import patch
+    save = GameData()
+    world = _world_at(save,'saltwind',29,8,'right')
+    world._begin_move(30,8,True)
+    world.update(_menu_input(action='map'), .01)
+    assert world.app.stack[-1] is world
+    world.update(_menu_input(), .1)
+    atlas = world.app.stack[-1]
+    assert isinstance(atlas,AtlasState) and (30,8) in save.explored['saltwind']
+    for _ in range(2):
+        atlas.update(_menu_input(action='run'),.01)
+    with patch('game.atlas.draw_creature') as draw:
+        atlas.draw(pygame.Surface((C.SCREEN_W,C.SCREEN_H)))
+        assert [call.args[1] for call in draw.call_args_list] == ['shoalfin','finnow','brineback']
+    assert not save.dex_seen
+
+
+def test_atlas_catalog_guides_bonding_evolution_and_turn_in():
+    from game.navigation import objective
+    save = _save_with([('cindle', 8)])
+    Q.start(save, 'catalog_reward')
+    save.dex_bonded = set(D.bondable_species()) - {'pyrachs','finnow'}
+    assert objective(save,'catalog_reward').area == 'grove'
+    save.dex_bond('finnow')
+    assert 'Lv 16' in objective(save,'catalog_reward').action
+    save.dex_bond('pyrachs')
+    assert objective(save,'catalog_reward').tile == (16,12)
+
+
+# ---------------------------------------------------------------------------
 # Direct runner
 # ---------------------------------------------------------------------------
 def _run_all():

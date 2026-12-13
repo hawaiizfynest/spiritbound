@@ -48,6 +48,26 @@ def backdrop(biome):
     for y in range(163):
         color = top.lerp(bottom, (y // 8 * 8) / 162)
         image.fill(color, (0, y, width, 1))
+    # Stars and mineral dust at night, stepped banks of clouds by day.
+    if biome in ('spring', 'vault', 'grove'):
+        for i in range(80):
+            x, y = rng.randrange(width), rng.randrange(104)
+            image.fill('#99c6d1', (x,y,1,1))
+            if i % 11 == 1:
+                image.fill('#d6fbed', (x-1,y,3,1))
+                image.fill('#d6fbed', (x,y-1,1,3))
+        if biome == 'spring':
+            for r, color in ((34,'#7387ac'),(26,'#88aacc'),(21,'#dfefdc')):
+                pygame.draw.circle(image, color, (308,48), r)
+            pygame.draw.circle(image, '#88aacc', (315,42), 18)
+    else:
+        for x, y in ((-10,51),(54,23),(141,62),(230,32),(305,69),(352,16)):
+            for i in range(4):
+                h = rng.randrange(4,14)
+                u = x+i*14
+                pygame.draw.polygon(image, bottom, [(u-5,y),(u+3,y-h),(u+13,y-h),
+                                    (u+25,y),(u+4,y)])
+                image.fill(bottom, (u-10,y+3,24,1))
     if biome == "vault":
         pygame.draw.polygon(image, "#303648", [(0,65),(31,73),(64,48),(86,62),(110,49),(139,65),
                                                 (181,46),(225,65),(273,56),(318,69),(353,45),(400,65),
@@ -72,6 +92,8 @@ def backdrop(biome):
             for x, y, w, h in ((10, 104, 173, 64), (134, 101, 178, 78), (276, 106, 156, 58)):
                 peak = x + w // 2
                 pygame.draw.polygon(image, "#8cabb7", [(x,y),(peak,y-h),(x+w,y)])
+                pygame.draw.polygon(image, '#6584a1', [(peak,y-h),(peak+6,y-h//2),
+                                    (peak-4,y-h//2+5),(peak+9,y-12),(peak+4,y),(x+w,y)])
                 pygame.draw.polygon(image, "#dbe9e9", [(peak,y-h),(peak-w//5,y-h//2),(peak,y-h//2-6),(peak+w//6,y-h//2)])
             _trees(image, rng, 0, 170, "#66848d", 130, True)
             _trees(image, rng, 327, 420, "#66848d", 124, True)
@@ -84,6 +106,15 @@ def backdrop(biome):
         else:
             _trees(image, rng, 0, 104, ridge, 119, biome != "vale")
             _trees(image, rng, 300, 420, ridge, 120, biome != "vale")
+    if biome in ('vale','grove','route','snow'):
+        for x in range(-10, 420, 18):
+            y = rng.randrange(119,139)
+            for j in range(3):
+                u = x+6*j
+                h = rng.randrange(5,18)
+                pygame.draw.polygon(image, field, [(u-10,137),(u-9,y),(u,y-h),
+                                    (u+7,y),(u+12,137)])
+                pygame.draw.lines(image, textures, False, [(u-6,y),(u,y-h),(u+4,y-h+4)])
     pygame.draw.polygon(image, field, [(0,137),(31,131),(61,136),(103,131),(175,136),(219,129),
                                        (250,132),(288,126),(321,131),(365,128),(400,135),(400,height),(0,height)])
     for y in range(143, height, 12):
@@ -93,6 +124,13 @@ def backdrop(biome):
             pygame.draw.line(image, textures, (x,y), (x+length,y))
             if biome not in ("coast", "spring", "vault") and length < 7:
                 pygame.draw.line(image, textures, (x+2,y), (x+1,y-3))
+    for _ in range(90):
+        x, y = rng.randrange(400), rng.randrange(139,215)
+        if biome in ('route','grove','vale'):
+            pygame.draw.lines(image, ridge, False, [(x-4,y-3),(x,y),(x+2,y-5)])
+            image.fill('#e1c47e' if biome != 'grove' else '#88efda', (x+2,y-5,2,2))
+        else:
+            image.fill(textures, (x,y,rng.randrange(1,6),1))
     return image
 
 
@@ -108,4 +146,10 @@ def platform(biome, width, height):
                                   (width-11,5),(width-3,mid-2),(width-14,height-7),(13,height-7)])
     for x, y, length in ((14,7,14),(width-31,8,14),(width//2-7,height-8,12),(8,mid,7)):
         pygame.draw.line(s, light, (x, y), (x+length, y))
+    # A broken ring of inlaid stones around each battler's footing.
+    pygame.draw.ellipse(s, edge, (width//5,3,3*width//5,height-9), 1)
+    pygame.draw.ellipse(s, light, (width//5,2,3*width//5,height-9), 1)
+    for x in range(15,width-12,9):
+        s.fill(light, (x,height-6,4,1))
+        s.fill(edge, (x+4,height-5,1,2))
     return s

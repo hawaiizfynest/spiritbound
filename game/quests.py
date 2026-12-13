@@ -55,7 +55,7 @@ QUESTS = {
         objectives=[
             _o("flag", "Choose your first Aether from Mentor Wren.",
                flag="got_starter_kit"),
-            _o("reach", "Travel north to Whisper Route.", map="whisper"),
+            _o("reach", "Leave Vale Village to the east for Whisper Route.", map="whisper"),
             _o("defeat", "Best Rival Kade on the route.", flag="rival1_beaten"),
             _o("reach", "Press on into the Hollow Grove.", map="grove"),
             _o("defeat", "Get past Ranger Sela at the grove.",
@@ -264,6 +264,8 @@ def _advance_while_met(save, qid, event=None):
             event = {}
         if save.quest_step[qid] >= len(objs):
             save.quests[qid] = DONE
+            if getattr(save, 'tracked_quest', None) == qid:
+                save.tracked_quest = None
             msgs += _grant(save, qid)
     return msgs
 

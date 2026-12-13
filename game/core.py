@@ -79,6 +79,13 @@ def draw_panel(surf, rect, fill=C.PANEL, border=C.BORDER, width=2, radius=8):
     pygame.draw.rect(surf, fill, rect, border_radius=radius)
     if width > 0:
         pygame.draw.rect(surf, border, rect, width=width, border_radius=radius)
+        if width >= 2 and rect.w > 90 and rect.h >= 42 and radius:
+            # Inlaid rim and brass rivets for windows, not small badges.
+            pygame.draw.rect(surf, C.NEAR_BLACK, rect.inflate(-4, -4), 1,
+                             border_radius=max(1, radius-2))
+            for x in (rect.left+5, rect.right-8):
+                for y in (rect.top+5, rect.bottom-8):
+                    surf.fill(C.GOLD, (x, y, 3, 3))
 
 
 def draw_bar(surf, x, y, w, h, frac, fg, bg=C.DARK, border=C.BLACK):
@@ -87,6 +94,8 @@ def draw_bar(surf, x, y, w, h, frac, fg, bg=C.DARK, border=C.BLACK):
     if frac > 0:
         fw = max(2, int((w - 2) * frac))
         pygame.draw.rect(surf, fg, (x + 1, y + 1, fw, h - 2), border_radius=(h - 2) // 2)
+        if h >= 6 and fw > 7:
+            surf.fill(pygame.Color(fg).lerp(C.WHITE, .45), (x+3, y+2, fw-5, 1))
     pygame.draw.rect(surf, border, (x, y, w, h), width=1, border_radius=h // 2)
 
 

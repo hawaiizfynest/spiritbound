@@ -22,10 +22,22 @@ The title screen offers three save slots. Slot 1 uses `spiritbound_save.json`, i
 | Confirm, interact, or advance text | Z, Enter, or Space | A |
 | Cancel or go back | X, Backspace, or Esc | B |
 | Open the menu | C or Tab | Y |
+| Open or close the Field Atlas while exploring | G | View |
 | Pause or manage the highlighted Aether's charm | P | Start |
 | Run while exploring or open the release prompt in Party | Shift | X |
 | Toggle fullscreen | F11 | |
 | Toggle mute | M | |
+
+## Field Atlas
+
+Open **G / View** or **Pause → Field Atlas**. You can also confirm an active entry in **Quests** to see its trail. The world pauses while you read the atlas.
+
+- **Up / Down** selects a mission. A mint **+** marks an offer, **!** marks an active objective, and a gold diamond marks your selection. **Z / A** starts or stops tracking. Tracking an offer guides you to the giver; it does not accept the quest for you.
+- **C / Y** switches between the regional map and the local trail. Follow the gold route to the next exit or objective. Tracking also puts gold footsteps in the overworld. Face a marked person, chest or switch and interact as usual.
+- **Left / Right** browses the 14 areas. Solid markers mean visited; hollow markers mean unvisited. On the local map, dark terrain is unexplored, white dots are your actual footsteps, and red doors are sealed. Browsing a map does not uncover it.
+- Entering a wild area briefly shows three common Aethers without interrupting play. In the atlas, **Shift / Xbox X** pages through the area's current walking encounters and level ranges. Mint names are already bonded. Frostmere updates at dawn and dusk. Saltwind's last page lists pier fishing separately. Previews never add entries to iDentifi.
+
+Use **Pause → Save** to keep your trail and tracked mission in that slot. Older saves have no footstep history: the atlas reconstructs visits where your location, quest progress or other recorded actions prove them. Revisit those areas to fill in the terrain.
 
 ## Explore and battle
 
@@ -63,7 +75,7 @@ Update `assets/sprites/` and run `python tools/make_sprite_sheets.py` when addin
 
 ## Publish a release from GitHub Desktop
 
-The next release is set in `VERSION` as **v1.1.0**. Commit the changes to `main` and click **Push origin** in GitHub Desktop. GitHub Actions checks the version, runs the test suite, checks the sprite sheets, builds and smoke-tests the Windows executable, and publishes it to Releases. The workflow creates the tag on the pushed commit. Once a version has been published, subsequent pushes leave that release alone. Change `VERSION` to publish a later release. The workflow also accepts version tag pushes and can build a downloadable test artifact from the Actions tab.
+Set `VERSION` to an unused **vX.Y.Z** before publishing a new release. Commit the changes to `main` and click **Push origin** in GitHub Desktop. GitHub Actions checks the version, runs the test suite, checks the sprite sheets, builds and smoke-tests the Windows executable, and publishes it to Releases. The workflow creates the tag on the pushed commit. Once a version has been published, subsequent pushes leave that release alone. Change `VERSION` to publish a later release. The workflow also accepts version tag pushes and can build a downloadable test artifact from the Actions tab.
 
 ## License
 

@@ -26,6 +26,7 @@ from .data import (SPECIES, ITEMS, MOVES, SHOP_STOCK, weaknesses, resistances,
 from .entities import (GameData, make_starter, base_agility, base_spatk, base_spdef,
                        MAX_LEVEL, TEXT_SPEEDS, DEFAULT_TEXT_SPEED)
 from . import quests
+from .atlas import AtlasState
 from . import dex
 from . import endings
 from . import audio
@@ -236,12 +237,18 @@ class DungeonMapState(State):
                 color = C.DIM if tile in "OvA" else C.PANEL_HI
                 pygame.draw.rect(screen, color, (193 + x * 18, 147 + y * 18, 16, 16))
         save = self.app.save
-        points = [(11, 5, C.GOLD), (11, 10, C.GOLD), (13, 12, C.GOLD), (11, 15, C.GREEN)]
+        points = [(11, 5, C.GREEN if save.has_flag('starwell_door') else C.GOLD),
+                  (11, 10, C.GREEN if save.has_flag('starwell_plate') else C.GOLD),
+                  (13, 12, C.GOLD), (11, 15, C.GREEN)]
+        for x,y in save.explored.get('starwell', ()):
+            pygame.draw.circle(screen, C.WHITE, (201+x*18, 155+y*18), 2)
+        bx,by = save.blocks.get('starwell', (9,12))
+        pygame.draw.rect(screen, C.WHITE, (194+bx*18,148+by*18,14,14), 2)
         if save.map_id == "starwell":
             points.append((save.px, save.py, C.ACCENT))
         for x, y, color in points:
             pygame.draw.circle(screen, color, (201 + x * 18, 155 + y * 18), 5)
-        draw_text(screen, "Gold: doors and plate    Green: exit    Blue: you",
+        draw_text(screen, "Gold: seals / plate    Green: open    Square: stone    Mint: you",
                   400, 457, 17, C.GREY, center=True)
 
 
@@ -342,12 +349,53 @@ class CardUpgradeState(State):
 # ===========================================================================
 @lru_cache(maxsize=1)
 def _title_background():
-    from .battle_backdrops import backdrop
-    scene = backdrop("spring").copy()
-    shade = pygame.Surface(scene.get_size())
-    shade.fill((15, 20, 42))
-    shade.set_alpha(108)
-    scene.blit(shade, (0, 0))
+    from .terrain_art import canopy
+    from random import Random
+    rng = Random('Lake of lanterns')
+    scene = pygame.Surface((400, 288))
+    # Dusk above the Spring. Leave clear space in the sky for the wordmark.
+    for y in range(288):
+        if y < 90:
+            color = pygame.Color('#152143').lerp('#554584', (y//3*3)/90)
+        elif y < 158:
+            color = pygame.Color('#554584').lerp('#ffab78', (y-90)//3*3/68)
+        else:
+            color = pygame.Color('#688ab9').lerp('#101b39', (y-158)//3*3/130)
+        scene.fill(color, (0,y,400,1))
+    for radius, color in ((31, '#ec927c'), (26, '#ffbe80'), (22, '#fff0ac')):
+        pygame.draw.circle(scene, color, (200,150), radius)
+    for y in (139,146,149,154):
+        scene.fill('#fbaa80', (175,y,50,1))
+    for y,col in ((157,'#826193'), (161,'#544e82'), (166,'#2e385e')):
+        for x in range(-20,420,20):
+            h = rng.randrange(11, 28) + abs(x-200)//9
+            if abs(x-200) < 40:
+                h //= 3
+            pygame.draw.polygon(scene, col, [(x-28,y),(x,y-h),(x+10,y-h+5),(x+35,y)])
+    for i in range(180):
+        x, y = rng.randrange(400), rng.randrange(168,270)
+        scene.fill('#eeab97' if abs(x-200)<26 else '#6687b5', (x,y,rng.randrange(3,19),1))
+    for x in (0, 400):
+        for i in range(4):
+            u = abs(x-i*19)
+            y = 178+i*7
+            scene.fill('#1c2847',(u-10, y-47, 21, 63))
+            scene.fill('#44446a',(u-12, y-47, 25, 4))
+            scene.fill('#ffc875',(u-3, y-39, 5, 11))
+    pygame.draw.polygon(scene, '#17233e', [(0,170),(110,193),(173,233),(277,223),
+                        (337,187),(400,172),(400,288),(0,288)])
+    for side in (0, 400):
+        for i in range(24):
+            u = abs(side - rng.randrange(116))
+            v = 166 + abs(side-u)//2 + rng.randrange(50)
+            tree = canopy('grove',i%12).copy()
+            tree.fill((122,114,180), special_flags=pygame.BLEND_RGB_MULT)
+            scene.blit(tree, (u-18,v))
+    for x in (72,328):
+        pygame.draw.line(scene, C.GOLD, (x-27,49),(x+27,49))
+        pygame.draw.polygon(scene, C.GOLD, [(x-7,49),(x,36),(x+7,49),(x,62)])
+        pygame.draw.polygon(scene, C.PANEL, [(x-4,49),(x,40),(x+4,49),(x,58)])
+        pygame.draw.polygon(scene, C.ACCENT, [(x-2,49),(x,44),(x+2,49),(x,54)])
     return pygame.transform.scale(scene, (C.SCREEN_W, C.SCREEN_H))
 
 
@@ -409,7 +457,7 @@ class TitleState(State):
         self.app.push(DialogueState(self.app, [
             C.GAME_TITLE_FULL,
             "The world of Aetheria is fading. Its Aether Spring has gone quiet, and its guardian has fallen hollow.",
-            "Speak with Mentor Wren, just north, to choose your first companion.",
+            "Find Mentor Wren outside the northeast house to choose your first companion. Press G or View for your atlas.",
         ]))
 
     def _continue(self, path, save):
@@ -424,19 +472,19 @@ class TitleState(State):
         # drifting decorative aethers
         for k, sid in enumerate(("galecrest", "tidewyrm", "pyrachs")):
             x = 130 + k * 270 + math.sin(self.t * 0.8 + k) * 18
-            y = 300 + math.cos(self.t * 0.9 + k * 1.7) * 12
-            draw_creature(screen, sid, int(x), int(y), 60, face=1 if k % 2 else -1,
+            y = 293 + math.cos(self.t * 0.9 + k * 1.7) * 8
+            draw_creature(screen, sid, int(x), int(y), 75, face=-1 if k == 2 else 1,
                           bob=math.sin(self.t * 2 + k) * 3)
 
         # title
-        draw_text(screen, C.GAME_TITLE, C.SCREEN_W // 2, 96, 86, C.ACCENT,
-                  center=True, bold=True, shadow=True)
-        draw_text(screen, C.GAME_SUBTITLE, C.SCREEN_W // 2, 170, 30, C.WHITE,
+        for y, color in ((103, C.BLACK), (100, C.ACCENT_DK), (96, C.ACCENT), (94, C.WHITE)):
+            draw_text(screen, C.GAME_TITLE, 400, y, 86, color, center=True, bold=True)
+        draw_text(screen, C.GAME_SUBTITLE, 400, 162, 31, C.GOLD, shadow=True,
                   center=True, bold=True)
-        draw_text(screen, C.TAGLINE, C.SCREEN_W // 2, 206, 22, C.GREY, center=True)
+        draw_text(screen, C.TAGLINE, 400, 199, 22, C.WHITE, center=True, shadow=True)
         self.menu.draw(screen)
         draw_text(screen, "A / Z to select    Arrows or D-Pad to move    F11 fullscreen",
-                  C.SCREEN_W // 2, C.SCREEN_H - 30, 16, C.DIM, center=True)
+                  C.SCREEN_W // 2, C.SCREEN_H - 30, 18, C.WHITE, center=True, shadow=True)
 
 
 class SaveSlotState(State):
@@ -935,10 +983,10 @@ class PauseMenuState(State):
         self.mode = "main"
         items = [MenuItem("Party", "party"), MenuItem("Bag", "bag"),
                  MenuItem("Trainer", "trainer"), MenuItem("Quests", "quests"),
-                 MenuItem("iDentifi", "dex"),
+                 MenuItem("iDentifi", "dex"), MenuItem("Field Atlas", "atlas"),
                  MenuItem("Settings", "settings"), MenuItem("Save", "save"),
                  MenuItem("Close", "close")]
-        self.menu = Menu(items, C.SCREEN_W - 230, 60, width=200, visible=8, size=24, title="Pause")
+        self.menu = Menu(items, C.SCREEN_W - 230, 60, width=200, visible=9, size=24, title="Pause")
 
     def _build_settings(self):
         self.mode = "settings"
@@ -1161,6 +1209,8 @@ class PauseMenuState(State):
     def _update_quests(self, inp):
         if inp.pressed("cancel"):
             self._build_main()
+        elif inp.pressed('confirm') and quests.is_active(self.save, self.menu.selected()):
+            self.app.push(AtlasState(self.app, self.menu.selected()))
 
     def _update_dex(self, inp, direction):
         if inp.pressed("cancel"):
@@ -1191,6 +1241,8 @@ class PauseMenuState(State):
                 self._build_trainer()
             elif c == "quests":
                 self._build_quests()
+            elif c == 'atlas':
+                self.app.push(AtlasState(self.app))
             elif c == "dex":
                 self._build_dex()
             elif c == "bag":
@@ -1384,6 +1436,8 @@ class PauseMenuState(State):
             draw_text(screen, "Party - reorder your lead.", panel.x + 18, panel.y + 18, 20, C.GREY)
             draw_text(screen, "Bag - use healing items.", panel.x + 18, panel.y + 46, 20, C.GREY)
             draw_text(screen, "Save - store your progress.", panel.x + 18, panel.y + 74, 20, C.GREY)
+            draw_text(screen, 'Field Atlas - track missions and survey wildlife.',
+                      panel.x + 18, panel.y + 102, 20, C.ACCENT)
             draw_text(screen, f"Coin: {self.save.money}", panel.x + 18, panel.bottom - 40, 22, C.GOLD)
 
         if self.swap_sel is not None:
@@ -1473,6 +1527,8 @@ class PauseMenuState(State):
             draw_text(screen, line, panel.x + 18, y, 17, C.GREY)
             y += 22
         y += 10
+        if not done:
+            draw_text(screen, 'Z / A   Show on map', panel.right-20, y, 18, C.GOLD, right=True)
         draw_text(screen, "Objectives:", panel.x + 18, y, 19, C.ACCENT)
         y += 28
         objs = q["objectives"]

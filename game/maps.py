@@ -626,6 +626,9 @@ class Map:
                 return ch
         return None
 
+    def wild_table(self, night):
+        return self.night_encounters if night and self.night_encounters else self.encounters
+
     def roll_encounter(self, table=None):
         """Pick (species_id, level) from the map or an interactable's table."""
         table = self.encounters if table is None else table

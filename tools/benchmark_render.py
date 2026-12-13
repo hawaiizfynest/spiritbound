@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pygame
 from game import config as C
+from game.atlas import AtlasState
 from game.battle import BattleState
 from game.data import MOVES
 from game.entities import Aether, GameData
@@ -145,7 +146,31 @@ def main():
         starwell.draw(screen)
         DungeonMapState(app).draw(screen)
 
+    def atlas_scene(mid, x, y, qid, step, local=False):
+        data = GameData()
+        data.map_id, data.px, data.py = mid, x, y
+        if qid:
+            data.started = True
+            data.quests[qid], data.quest_step[qid] = 'active', step
+            data.tracked_quest = qid
+        view = SimpleNamespace(save=data, stack=[])
+        view.stack.append(OverworldState(view))
+        atlas = AtlasState(view)
+        atlas.local = local
+        return atlas, view.stack[0]
+
+    first, _ = atlas_scene('vale', 8, 8, None, 0)
+    travel, _ = atlas_scene('grove', 14, 22, 'bem_patrol', 1)
+    village, guided = atlas_scene('vale', 8, 8, 'main', 1, True)
+    local, field = atlas_scene('whisper', 2, 9, 'main', 2, True)
+    local.save.explored['whisper'].update((x, 9) for x in range(1, 19))
     workloads = (
+        ('atlas-start', first.draw),
+        ('atlas-route', travel.draw),
+        ('atlas-vale', village.draw),
+        ('atlas-local', local.draw),
+        ('tracked-trail', guided.draw),
+        ('wildlife-report', field.draw),
         ("vale", world.draw),
         ("vale-lane", vale_lane.draw),
         ("whisper-route", whisper.draw),

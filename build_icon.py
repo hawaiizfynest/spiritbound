@@ -26,12 +26,12 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame
 
 # Brand palette (mirrors game/config.py so the icon matches the title screen).
-CYAN = (64, 210, 224)
-CYAN_HI = (170, 244, 250)
-CYAN_LO = (28, 120, 150)
-GOLD = (240, 196, 92)
-BG_TOP = (24, 30, 52)
-BG_BOT = (14, 18, 34)
+CYAN = (106, 242, 210)
+CYAN_HI = (211, 255, 223)
+CYAN_LO = (28, 120, 132)
+GOLD = (255, 202, 93)
+BG_TOP = (65, 55, 114)
+BG_BOT = (12, 22, 42)
 OUTLINE = (10, 14, 26)
 
 # Windows .ico sizes most apps ship. 256 is stored as PNG, the rest as BMP.

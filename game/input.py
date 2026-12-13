@@ -11,6 +11,7 @@ Actions:
     cancel                     B button / X / Backspace / Esc
     menu                       Y button / C / Tab
     start                      Start button / P
+    map                        View button / G
     run                        X button / Left-Shift (held)
 
 API:
@@ -26,7 +27,7 @@ Written by LJ "HawaiizFynest" Eblacas
 import pygame
 from . import config as C
 
-ACTIONS = ("up", "down", "left", "right", "confirm", "cancel", "menu", "start", "run")
+ACTIONS = ("up", "down", "left", "right", "confirm", "cancel", "menu", "start", "run", "map")
 
 # Auto-repeat tuning (in frames at 60 FPS)
 _REPEAT_DELAY = 16
@@ -89,6 +90,7 @@ class Input:
         now["cancel"]  = k[pygame.K_x] or k[pygame.K_BACKSPACE] or k[pygame.K_ESCAPE]
         now["menu"]    = k[pygame.K_c] or k[pygame.K_TAB]
         now["start"]   = k[pygame.K_p]
+        now["map"]     = k[pygame.K_g]
         now["run"]     = k[pygame.K_LSHIFT] or k[pygame.K_RSHIFT]
 
         # controller (merged in)
@@ -105,6 +107,7 @@ class Input:
                 if btn(C.BTN_B):     now["cancel"] = True
                 if btn(C.BTN_Y):     now["menu"] = True
                 if btn(C.BTN_START): now["start"] = True
+                if btn(C.BTN_BACK):  now["map"] = True
                 if btn(C.BTN_X):     now["run"] = True
 
                 # d-pad (hat)

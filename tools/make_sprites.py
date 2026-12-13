@@ -17,9 +17,10 @@ from game.data import SPECIES
 def _contact_sheet(creatures, characters):
     pygame.font.init()
     font = pygame.font.Font(None, 20)
-    sheet = pygame.Surface((864, 1120))
+    split = (len(creatures)+5)//6 * 152
+    sheet = pygame.Surface((864, split + (len(characters)+5)//6 * 114))
     sheet.fill("#1c2339")
-    for entries, top_y, cell_h in ((creatures, 0, 152), (characters, 768, 114)):
+    for entries, top_y, cell_h in ((creatures, 0, 152), (characters, split, 114)):
         for i, (label, sprite) in enumerate(entries):
             x, y = (i % 6) * 144, top_y + (i // 6) * cell_h
             pygame.draw.rect(sheet, "#303d59", (x+4, y+4, 136, cell_h-8), border_radius=7)
@@ -44,7 +45,7 @@ def main():
         if sid in RECIPES:
             art = CreatureArt()
             RECIPES[sid](art)
-            pygame.image.save(art.surf, path)
+            pygame.image.save(art.finish(sid), path)
             creatures.append((species["name"], art.surf))
         elif path.is_file():
             creatures.append((species["name"], pygame.image.load(path)))

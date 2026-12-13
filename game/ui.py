@@ -864,8 +864,8 @@ def draw_creature(surf, species_id, cx, cy, S, face=1, bob=0, scale=1.0, flash=0
         spr = pygame.transform.scale(spr, (B, B))
         cyc = B // 2
         S *= scale
-    sh = _oval_shadow(B, max(6, B // 4), 70, int(B * 0.22))
-    surf.blit(sh, (int(cx - B / 2), int(cy + S * 0.4)))
+    sh = _oval_shadow(B, max(4, B // 8), 85, int(B * 0.24))
+    surf.blit(sh, (int(cx - B / 2), int(cy + S * 0.37)))
     dest = (int(cx - B / 2), int(cy + bob - cyc))
     surf.blit(spr, dest)
     if flash > 0 and scale == 1.0:
@@ -1448,9 +1448,9 @@ class Menu:
                 pygame.draw.rect(surf, C.PANEL_HI, hl, border_radius=6)
                 pygame.draw.rect(surf, C.ACCENT, hl, width=2, border_radius=6)
                 ay = ry + row_h // 2
-                pygame.draw.polygon(surf, C.ACCENT,
-                                    [(rect.x + 13, ay - 5), (rect.x + 13, ay + 5),
-                                     (rect.x + 21, ay)])
+                pygame.draw.polygon(surf, C.GOLD,
+                                    [(rect.x + 11, ay - 7), (rect.x + 14, ay),
+                                     (rect.x + 11, ay + 6), (rect.x + 22, ay-1)])
             col = it.color or (C.WHITE if it.enabled else C.DIM)
             label_x = rect.x + 28
             if it.badge is not None:

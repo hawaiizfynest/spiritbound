@@ -427,6 +427,9 @@ class GameData:
         self.quests = {}
         # qid -> index of the objective currently in progress
         self.quest_step = {}
+        # A key with no coordinates is a known visit from an older save.
+        self.explored = {}
+        self.tracked_quest = None
         # iDentifi: species the player has encountered / bonded (bonded subset of seen)
         self.dex_seen = set()
         self.dex_bonded = set()
@@ -586,6 +589,9 @@ class GameData:
             "char_xp": self.char_xp,
             "quests": dict(self.quests),
             "quest_step": dict(self.quest_step),
+            "explored": {mid: [list(pos) for pos in sorted(tiles)]
+                         for mid, tiles in self.explored.items()},
+            "tracked_quest": self.tracked_quest,
             "dex_seen": sorted(self.dex_seen),
             "dex_bonded": sorted(self.dex_bonded),
             "kindness": self.kindness,
@@ -623,6 +629,9 @@ class GameData:
         g.char_xp = int(d.get("char_xp", 0))
         g.quests = {k: str(v) for k, v in (d.get("quests") or {}).items()}
         g.quest_step = {k: int(v) for k, v in (d.get("quest_step") or {}).items()}
+        g.explored = {mid: {tuple(pos) for pos in tiles}
+                      for mid, tiles in (d.get('explored') or {}).items()}
+        g.tracked_quest = d.get('tracked_quest')
         g.dex_seen = set(d.get("dex_seen", []))
         g.dex_bonded = set(d.get("dex_bonded", []))
         g.kindness = int(d.get("kindness", 0))

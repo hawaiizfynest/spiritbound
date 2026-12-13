@@ -43,8 +43,15 @@ class FishingState(State):
         live = self.result is None and self.bite <= self.elapsed
         draw_panel(screen, (x - 232, y - 22, 464, 128), fill=C.NEAR_BLACK,
                    border=C.GOLD if live else C.ACCENT)
-        pygame.draw.line(screen, C.BLUE, (x - 55, y + 22), (x + 55, y + 22), 2)
-        pygame.draw.circle(screen, C.GOLD if live else C.RED, (x, y + (26 if live else 16)), 10)
+        fy = y + (26 if live else 14 + int(self.elapsed*6)%3)
+        pygame.draw.lines(screen, C.GREY, False, [(x-52,y-10),(x-20,y-8),(x,fy)], 2)
+        for i in range(3):
+            r = 13 + (int(self.elapsed*28)+i*15)%45
+            pygame.draw.ellipse(screen, C.ACCENT if live else C.ACCENT_DK, (x-r,y+24-r//6,2*r,r//3), 2)
+        pygame.draw.circle(screen, C.GOLD if live else C.RED, (x,fy), 10)
+        pygame.draw.circle(screen, C.WHITE, (x,fy), 10, draw_bottom_left=True, draw_bottom_right=True)
+        screen.fill(C.DARK,(x-10,fy-1,20,3))
+        screen.fill(C.WHITE,(x-5,fy-6,4,3))
         line = self.result or ("Bite! Press A / Z to reel in." if live else "Watch the float.")
         draw_text(screen, line, x, y + 49, 24, C.GOLD if live else C.WHITE, center=True)
         draw_text(screen, "A / Z cast again    B / X leave" if self.result else "B / X reel in and leave",
@@ -110,6 +117,10 @@ class SignalGame(State):
                 x = 181 + i * 112
                 draw_panel(screen, (x, 280, 101, 48), fill=C.PANEL_HI if active == direction else C.PANEL,
                            border=C.GOLD if active == direction else C.BORDER)
-                draw_text(screen, direction.title(), x + 50, 304, 21, C.WHITE, center=True)
+                dx,dy = {'left':(-1,0),'right':(1,0),'up':(0,-1),'down':(0,1)}[direction]
+                arrow = [(x+50+dx*u-dy*v,304+dy*u+dx*v) for u,v in
+                         ((15,0),(0,-14),(0,-6),(-14,-6),(-14,6),(0,6),(0,14))]
+                pygame.draw.polygon(screen, C.GOLD if active == direction else C.GREY, arrow)
+                pygame.draw.polygon(screen, C.BLACK, arrow, 2)
             if self.phase == "copy":
                 draw_bar(screen, 181, 359, 437, 7, 1 - self.elapsed / 14, C.GOLD)

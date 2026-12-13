@@ -11,11 +11,11 @@ from .world_art import _rect, _poly, _line, _diamond, boardwalk, vault_tile
 
 # Ground, fleck, blade shade, blade, blade tip, canopy outline and trunk shade.
 GREENS = {
-    'vale': ('#658550','#708e54','#4e744a','#729c59','#91b464','#293f35','#415333'),
-    'route': ('#527c54','#5c8756','#40694d','#648f54','#87ab62','#233e36','#365442'),
-    'grove': ('#475e4e','#516b52','#354c43','#5a7c56','#77935d','#263438','#33443d'),
+    'vale': ('#8cbd60','#99c966','#589853','#77b652','#d2e779','#214846','#357054'),
+    'route': ('#6ba867','#7ab568','#3c855b','#68b860','#b3de69','#183e43','#24664c'),
+    'grove': ('#438577','#549580','#285d60','#4d9d76','#99da87','#193544','#285658'),
     'spring': ('#454756','#535364','#383a4c','#626776','#86818b','#2c2e41','#3d3e51'),
-    'coast': ('#697f55','#748858','#536d4e','#849856','#a3aa67','#344c3e','#455844'),
+    'coast': ('#80ab69','#9bc074','#377b5d','#78b851','#ebdd82','#344c3e','#455844'),
     'vault': ('#474654','#515160','#3b3b4b','#617575','#86a29a','#252838','#383b50'),
     'snow': ('#c4d9dc','#deebea','#7fa1ac','#8db2b9','#eef4e8','#384f64','#90adb8'),
 }
@@ -61,9 +61,9 @@ def canopy(biome, seed):
     _poly(s, '#90674c', (x-4,40),(x-2,31),(x-1,19),(x+4,20),(x+4,36),(x+7,40),(x+2,39),(x-1,42))
     _line(s, '#c39468', (x-1,39),(x+1,35),(x+1,26))
     if biome in ('route', 'grove', 'snow'):
-        low, mid, high = {'route': ('#2e5a49','#41795b','#68a16e'),
-                          'grove': ('#303f40','#3b5d51','#5e7e63'),
-                          'snow': ('#3a636e','#81a9af','#e3efea')}[biome]
+        low, mid, high = {'route': ('#21574b','#3b9961','#97d966'),
+                          'grove': ('#223956','#286a67','#60b78a'),
+                          'snow': ('#365875','#70a9ba','#f6ffff')}[biome]
         shape = ((x,0),(x+6,10),(x+11,13),(x+8,15),(x+14,22),(x+12,24),
                  (x+18,31),(x+13,35),(x+6,34),(x+2,38),(x-6,36),(x-11,37),
                  (x-17,33),(x-12,25),(x-15,24),(x-9,16),(x-11,14),(x-6,10))
@@ -72,9 +72,15 @@ def canopy(biome, seed):
         for y, w in ((30,14),(22,11),(14,8),(7,4)):
             _poly(s, mid, (x-w,y),(x-4,y-6),(x-1,y-9),(x+w-1,y-1),(x+2,y+1),(x-4,y+5))
             _line(s, high, (x-w+2,y),(x-5,y-3),(x-2,y-6),(x+1,y-4))
-            _line(s, low, (x-w+4,y+2),(x-6,y+2),(x-1,y))
+            for dx in range(-w+2, w, 4):
+                py = y-abs(dx)//4+rng.randrange(-2,2)
+                _poly(s, low, (x+dx-2,py+2),(x+dx+3,py),(x+dx+1,py+4))
+                _poly(s, high if dx <= 3 else mid, (x+dx-2,py),(x+dx,py-4),
+                      (x+dx+3,py-1),(x+dx+1,py-1),(x+dx-1,py+1))
+            if biome == 'snow':
+                _poly(s, high, (x-w+1,y-2),(x,y-10),(x+w-2,y-2),(x+3,y-4),(x,y-2),(x-2,y-4))
     else:
-        low, mid, high = ('#3e6843','#609453','#8db75f') if biome == 'vale' else ('#3a654b','#5c8b54','#8eab65')
+        low, mid, high = ('#21664a','#46a150','#9ada56') if biome == 'vale' else ('#296053','#4e9762','#a9c96b')
         shape = ((x-15,30),(x-18,23),(x-15,15),(x-12,14),(x-12,9),(x-7,4),
                  (x-2,5),(x+1,1+seed%3),(x+8,4),(x+11,9),(x+16,13),(x+18,20),
                  (x+17,27),(x+12,33),(x+5,36),(x-1,34),(x-7,37),(x-13,35))
@@ -84,13 +90,21 @@ def canopy(biome, seed):
             _poly(s, mid, (px,py+h//2),(px+3,py+2),(px+w//2,py),(px+w-4,py+2),
                   (px+w,py+h//2),(px+w-4,py+h-4),(px+w//2,py+h),(px+3,py+h-2))
             _line(s, high, (px+2,py+h//2),(px+5,py+3),(px+w//2,py+2),(px+w//2+3,py+3),width=2)
-        for _ in range(7):
-            px, py = rng.randrange(x-10,x+12), rng.randrange(10,29)
-            if s.get_at((px,py)) == pygame.Color(mid):
-                _rect(s, high, px,py, rng.choice((2,3)),1)
-        if seed % 7 == 1 and biome == 'vale':
+        for row, count in ((27,5),(20,5),(13,4),(8,2)):
+            for i in range(count):
+                px = x+6*i-(count-1)*3+rng.randrange(-1,2)
+                py = row+rng.randrange(-2,2)
+                _poly(s,low,(px-4,py),(px,py+4),(px+5,py),(px+2,py+5),(px-2,py+6))
+                _poly(s,mid,(px-4,py),(px-1,py-4),(px+4,py-2),(px+2,py+2),(px,py+1),(px-2,py+3))
+                if px < x+6 or rng.randrange(2):
+                    _line(s,high,(px-3,py),(px-1,py-3),(px+2,py-2),width=2)
+                    if py < 20:
+                        _rect(s,'#d3e779',px-2,py-3,2,1)
+        if seed % 4 == 1 and biome == 'vale':
             for px,py in ((x-8,24),(x+2,29),(x+9,19)):
-                _rect(s,'#b56c50',px,py,2,2)
+                _diamond(s,'#823f48',px,py,3,3)
+                _diamond(s,'#ff754e',px,py-1,2,2)
+                _rect(s,'#ffdc88',px-1,py-2,2,1)
     return s
 
 
@@ -99,6 +113,10 @@ def ground(kind, biome, seed):
     fresh, fleck, shade, leaf, tip, _, tree_shade = GREENS[biome]
     rng = Random(f'{biome}:{kind}:{seed}')
     s = _canvas(fresh)
+    # Small irregular islands break up the flat ground without outlining the tile.
+    for _ in range(3):
+        x,y = rng.randrange(4,26),rng.randrange(3,29)
+        _poly(s, fleck, (x-4,y),(x-1,y-2),(x+3,y-2),(x+6,y),(x+1,y+1))
     for _ in range(8):
         x,y = rng.randrange(1,29),rng.randrange(1,30)
         _rect(s, fleck if rng.randrange(3) else shade, x,y, rng.choice((1,2,3)),1)
@@ -109,6 +127,12 @@ def ground(kind, biome, seed):
         x,y = rng.randrange(6,25),rng.randrange(11,26)
         _blade(s,x,y,4,-3,shade,leaf,tip)
         _blade(s,x+2,y,5,2,shade,leaf,tip)
+        _line(s, tip, (x-3,y-3),(x-2,y-2))
+        _line(s, tip, (x+4,y-4),(x+3,y-3))
+        if seed in (5, 9) and biome in ('vale','route','grove'):
+            for dx,dy in ((-4,4),(4,1)):
+                _rect(s,shade,x+dx,y+dy,3,2)
+                _rect(s,'#fff2b9' if seed == 5 else '#ffd988',x+dx,y+dy-1,2,2)
         if kind == 'grass2':
             for dx,dy in ((-4,5),(7,-6)):
                 _blade(s,x+dx,y+dy,4,2,shade,leaf,tip)
@@ -118,11 +142,13 @@ def ground(kind, biome, seed):
             x += rng.randrange(-2,3)
             _line(s,shade,(x,y+6),(x,y),width=2)
             _poly(s,leaf,(x,y+6),(x-5,y+3),(x-2,y+3),(x,y+5),(x+3,y+2),(x+4,y+4))
-            _diamond(s,petal,x,y,4,4)
-            _diamond(s,bright,x-1,y-1,2,2)
-            _rect(s,'#e5ae69',x,y,2,2)
+            for dx,dy in ((-2,0),(2,0),(0,2),(0,-2)):
+                _diamond(s,petal,x+dx,y+dy,2,2)
+                _rect(s,bright,x+dx-1,y+dy-1,2,2)
+            _rect(s,'#e38b41',x-1,y-1,3,3)
+            _rect(s,'#fff5a1',x-1,y-1,2,1)
     elif kind == 'tall':
-        for x,y in ((6,15),(15,12),(24,15),(10,27),(22,28)):
+        for x,y in ((6,13),(15,12),(24,15),(4,24),(14,23),(23,26),(10,31),(26,32)):
             x += rng.randrange(-2,3)
             for dx,lean in ((-3,-3),(0,1),(3,3)):
                 _blade(s,x+dx,y,rng.randrange(7,15),lean,shade,leaf,tip)
@@ -145,8 +171,8 @@ def _edge(s, image, i):
 
 @lru_cache(maxsize=192)
 def path(biome, seed, edge_mask):
-    colors = {'vale': ('#bfa271','#a88a62','#d0b887','#c8a875'),
-              'route': ('#b49b71','#947955','#c8b487','#bc9f73'),
+    colors = {'vale': ('#e8bd7a','#c88e61','#ffdf98','#f4cd8d'),
+              'route': ('#d4ac76','#b2845b','#efca82','#e5b87a'),
               'grove': ('#877d68','#686555','#a59879','#90886f'),
               'spring': ('#818397','#64657d','#a8a4b2','#8d8c9f'),
               'coast': ('#c3a875','#a78d67','#ddc294','#cfb286'),
@@ -182,7 +208,7 @@ def path(biome, seed, edge_mask):
 @lru_cache(maxsize=80)
 def beach(kind, seed):
     wet = kind == 'wetsand'
-    base, shade, hi = ('#b59b75','#ab9070','#c2a983') if wet else ('#d5bc87','#bf9f73','#e6d098')
+    base, shade, hi = ('#c89a73','#b88764','#dfb876') if wet else ('#f6cf8f','#e0a976','#ffe3a4')
     s = _canvas(base)
     rng = Random(f'beach:{seed}')
     for i in range(14):
@@ -197,8 +223,9 @@ def beach(kind, seed):
         _poly(s,'#674f4b',(11,29),(12,23),(15,16),(18,9),(22,10),(18,18),(17,26),(18,30))
         _line(s,'#d49c63',(14,28),(15,21),(19,12),width=2)
         for dx,dy in ((4,8),(9,2),(20,1),(29,7),(29,16),(19,19),(7,16)):
-            _poly(s,'#375747',(18,7),(dx+int(dx<15)*5,dy-3),(dx,dy),(dx+int(dx<15)*3,dy+2),(19,13))
-            _line(s,'#87a55f',(18,9),(dx,dy))
+            _poly(s,'#225958',(18,7),(dx+int(dx<15)*5,dy-3),(dx,dy),(dx+int(dx<15)*3,dy+2),(19,13))
+            _line(s,'#5bb360',(18,9),(dx,dy),width=2)
+            _line(s,'#c7e16e',(18,8),((18+dx)//2,(6+dy)//2))
         _rect(s,'#a57554',17,10,3,3)
     elif kind == 'beachrock':
         _stone(s,3,9,26,18,('#60535a','#928078','#b3a08c','#dbb79d'))
@@ -280,9 +307,9 @@ def ruins(kind, biome, seed, border=0):
 
 @lru_cache(maxsize=192)
 def water(kind, mask, variant):
-    palettes = {'water': ('#386d80','#488e92','#74a9a3','#a2c6b3','#7d9783'),
-                'sea': ('#366e87','#4d97a2','#7bb6bd','#b3d5c4','#a98e70'),
-                'spring': ('#345c73','#487a90','#729daf','#c1e4db','#828494')}
+    palettes = {'water': ('#3587aa','#48b6bc','#85e5ce','#edffde','#a19062'),
+                'sea': ('#237fa6','#40b7c2','#81e3dc','#fff2cf','#c4996b'),
+                'spring': ('#464994','#4b89c8','#70d0ed','#c3fff3','#82719c')}
     base, mid, foam, light, bank = palettes[kind]
     frames = []
     for frame in range(4):
@@ -310,6 +337,8 @@ def water(kind, mask, variant):
                 if kind=='spring' and x%12==0:
                     _rect(edge,light,x,0,6,1)
             _edge(s,edge,i)
+        if (variant + frame) % 4 == 1 and (not mask or variant == 0):
+            _diamond(s, light, 10+variant*4, 13+variant, 1, 2)
         if kind == 'spring' and not mask and variant == 1:
             for i in range(2):
                 r = (frame*2 + i*6)%12 + 3
@@ -331,7 +360,13 @@ def static_tile(kind, biome, seed, edge_mask=0):
         s = _canvas('#82b4c6')
         for dy in (6, 15, 24):
             x = (dy + seed * 5) % 17
-            _line(s, '#afd1dc', (x, dy + 3), (x + 8, dy), (x + 15, dy + 1))
+            _line(s, '#c3e9f0', (x, dy + 3), (x + 8, dy), (x + 15, dy + 1))
+        if seed % 3 == 0:
+            _poly(s, '#9ccbd7', (3,25),(18,6),(26,6),(9,25))
+            _line(s, '#e3faf8', (12,26),(28,7))
+        if seed % 4 == 1:
+            _line(s, '#5592b1', (1,15),(10,17),(13,22),(22,25))
+            _line(s, '#d9f4ff', (1,14),(10,16),(13,21),(22,24))
         return s
     if kind in ('ifloor', 'exit') and biome == 'snow':
         return boardwalk(0, seed % 2)

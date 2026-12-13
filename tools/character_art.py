@@ -3,7 +3,7 @@ import pygame
 
 # Coat highlight/mid/shadow, hair, skin, accessory, and outfit.
 DESIGNS = {
-    "player":          ("75cfc3 388c9b 28526c 423237 dca079 f8c05f", "scarf"),
+    "player":          ("85f3d4 27a9a0 255076 34304c e19868 ff8b45", "scarf"),
     "mentor_wren":     ("bca7df 8265ad 4c3d77 c8c1c4 dba781 f5cb79", "mantle"),
     "elder_mara":      ("c59bc4 956a91 563b67 ddd2cd cd957e f1c68e", "cane"),
     "villager":        ("b7d082 72995f 43674e 5e4336 c58d66 f1d9a3", "headwrap"),
@@ -112,6 +112,18 @@ def character(design, facing, pose=0):
             r(light, reach-1, y-4, 2)
             r(skin_hi, reach, y-1)
 
+    # Split capes and loose scarf ends sit behind the shoulders, not the face.
+    if outfit in {'mantle', 'hood', 'scarf', 'headband'}:
+        trail = 3 if pose else 1
+        if coat:
+            shape(shade, (12,shoulder), (20,shoulder), (26,31), (17,29), (8,32), (5,31))
+            p(cloth, (12,shoulder+3), (10,29), (7,30))
+            r(trim, 7, 30, 3)
+        else:
+            y = shoulder+2
+            shape(_mix(trim, 'c93547', .64), (15,y), (9,y-1), (3,y+trail),
+                  (1,y+6), (5,y+5), (4,y+8), (10,y+4), (16,y+4))
+            p(trim, (5,y+trail), (11,y), (14,y+1), (8,y+2), (3,y+5))
     swing = (0, -3, 3)[pose] if side else 0
     sleeve(right if not side else 19, (1 if not side else -swing), 2 if pose == 1 else 0, True)
     hem = 2 if coat and not side else 0
@@ -143,6 +155,23 @@ def character(design, facing, pose=0):
     else:
         r(trim, 16, min(waist-3, shoulder+5), 2, 2)
 
+    if has_pack and back:
+        r('553542', 11, waist-6, 10, 1)
+        r('e8a057', 12, waist-5, 7, 1)
+        for x in (12, 18):
+            r('764542', x, waist-8, 2, 8)
+            r('ffdc84', x, waist-5, 2, 2)
+        r('ffedb1', 15, waist-4, 1, 2)
+    elif not child:
+        r('463247', left+1, waist-3, right-left-1, 2)
+        r('a96145', left+1, waist-3, half, 1)
+        r('ffe69e', 18 if side else 15, waist-3, 2, 2)
+        if not side and not back:
+            for i in range(4):
+                r(light, left+2+i, shoulder+2+i, 2)
+            r(trim, 18, waist-6, 1, 2)
+        if coat:
+            r(trim, left-hem+1, waist-1, right-left+2*hem-1)
     near_x = 14 if side else left
     sleeve(near_x, swing if side else -1, 2 if pose == 2 else 0)
     if outfit in {"cane", "fisher"}:
@@ -188,6 +217,32 @@ def character(design, facing, pose=0):
             r(INK, 19, head_y+7, 2, 2)
             r(skin_lo, 15, head_y+11, 3)
 
+    if not back:
+        for x in ([20] if side else [12, 19]):
+            r(INK, x, head_y+7, 2, 3)
+            r('fff6dc', x, head_y+7)
+            r(shade, x+1, head_y+9)
+            r(skin_lo, x-1, head_y+10, 2)
+    # Differentiate people with the same profession in silhouette, even from behind.
+    if design in (DESIGNS['player'], DESIGNS['rival_kade']):
+        head(hair, (8,9),(6,5),(9,5),(7,1),(13,2),(15,-3),(17,0),(23,-1),
+             (22,2),(26,4),(22,5),(20,4),(16,7),(16,4),(11,6),(11,10), outline=True)
+        head(hair_hi, (9,3),(13,3),(15,0),(16,2),(21,1),(17,3),(13,4))
+        r('f3a05c', 10, head_y+5, 2)
+        if back:
+            head(hair_lo, (9,6),(13,7),(16,6),(22,5),(22,10),(18,13),(11,11))
+            r(trim, 10, head_y+13, 11, 2)
+    elif design in (DESIGNS['guide_luma'], DESIGNS['mira'], DESIGNS['ranger_sela'],
+                    DESIGNS['tender_iris'], DESIGNS['host_valea']):
+        head(hair, (12,1),(8,4),(7,11),(5,15),(8,14),(9,18),(12,14),(10,8), outline=True)
+        head(hair_hi, (9,6),(9,11),(7,13))
+        r(trim, 7, head_y+12, 4, 2)
+        if not side:
+            head(hair_lo, (22,3),(25,6),(24,11),(26,16),(23,15),(21,12),(22,9), outline=True)
+    elif outfit in {'mantle', 'ledger', 'glasses', 'apron'}:
+        head(hair, (8,8),(7,3),(11,1),(16,-2),(21,0),(24,3),(20,3),(16,2),(10,5), outline=True)
+        head(hair_hi, (9,4),(12,1),(16,0),(19,1),(15,1))
+
     if outfit in {"cap", "ranger", "pack", "fisher", "headwrap", "wrap", "medic"}:
         brim = 26 if side else 25 if outfit in {"pack", "fisher"} else 24
         hat, cap_light = (cloth, light) if outfit not in {"wrap", "medic"} else (trim if outfit == "wrap" else light, "fff0d8")
@@ -195,6 +250,16 @@ def character(design, facing, pose=0):
              (brim,6),(20,7),(12,6),(8,7), outline=True)
         head(cap_light, (11,3),(13,1),(18,0),(21,2),(19,3),(13,3))
         r(trim if outfit != "wrap" else light, 12, head_y+4, 9)
+        if outfit in {'ranger', 'fisher', 'pack'}:
+            head(shade, (5,5),(13,4),(23,4),(28,6),(18,6),(5,7), outline=True)
+            r(light, 8, head_y+5, 13)
+            if outfit == 'ranger':
+                head(trim, (9,5),(4,2),(3,-2),(8,0),(10,3), outline=True)
+                r('ffefae', 6, head_y+1, 2)
+            elif design == DESIGNS['keeper_fen']:
+                r(trim, 15, head_y+1, 3, 4)
+                if not back:
+                    head(hair, (11,10),(16,12),(22,10),(20,14),(16,16),(12,14))
         if outfit == "medic" and not back:
             rx = 19 if side else 16
             r("d96077", rx, head_y+1, 1, 4)
@@ -219,4 +284,26 @@ def character(design, facing, pose=0):
     elif outfit == "mantle" and not back:
         head(hair, (10,9),(13,10),(15,9),(17,10),(20,9),(22,10),(19,13),(14,13),(11,11))
         r(hair_hi, 15, head_y+11, 3)
+    if child and back:
+        # A little cross-body pouch and contrasting clasp below the collar.
+        for i in range(6):
+            r('6b4146', 18-i, shoulder+1+i, 2)
+            r(trim, 18-i, shoulder+i)
+        shape('a45842', (10,27), (15,26), (17,30), (11,31))
+        r('ffd789', 12, 28, 3)
+        if outfit == 'cap':
+            r(shade, 13, head_y+4, 6, 3)
+            r(trim, 14, head_y+5, 4)
+    if outfit == 'scarf':
+        x = 16 if side else 11
+        r('a74046', x, head_y+15, 8, 2)
+        r(trim, x, head_y+14, 8, 2)
+        r('ffdf86', x+1, head_y+14, 4)
+        r('fff1bc', x+1, head_y+15)
+    elif design == DESIGNS['warden_isel']:
+        head('dbe9dc', (10,14),(15,16),(21,14),(20,18),(16,19),(11,17))
+        r('eb9649', 15, head_y+17, 3, 2)
+    elif outfit == 'hood':
+        r(trim, 15, head_y+1, 2, 3)
+        r('ffe6aa', 14, head_y+2, 4)
     return img

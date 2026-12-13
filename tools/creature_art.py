@@ -40,18 +40,46 @@ class CreatureArt:
         self.e(INK, x, y, size, size + 1)
         self.surf.fill('#' + iris, (x + 1, y + size - 1, size - 2, 1))
         if size > 3:
-            self.surf.set_at((x + 1, y + 1), '#fff7df')
+            self.surf.fill('#fffef0', (x + 1, y + 1, 1 + (size >= 5), 1))
+            self.surf.set_at((x + size-2, y + size-2), '#' + iris)
+            self.surf.set_at((x + size//2, y + size-1), '#ffedba')
 
     def spark(self, x, y, color, r=3):
         self.p(color, (x, y-r), (x+1, y-1), (x+r, y), (x+1, y+1),
                (x, y+r), (x-1, y+1), (x-r, y), (x-1, y-1))
 
 
-FIRE = ("9b383c", "e66a47", "ffb268")
+    def finish(self, sid):
+        """Cut the final light and shadow planes into the sprite at export time."""
+        _markings(self, sid)
+        base = self.surf.copy()
+        ink = pygame.Color('#' + INK)
+        for y in range(64):
+            for x in range(64):
+                color = base.get_at((x, y))
+                if not color.a or color == ink:
+                    continue
+                # Solid colour clusters, never semi-transparent anti-aliasing.
+                def edge(dx, dy):
+                    if not (0 <= x+dx < 64 and 0 <= y+dy < 64):
+                        return True
+                    c = base.get_at((x+dx, y+dy))
+                    return not c.a or c == ink
+                if edge(-1, -1) and not edge(1, 1):
+                    color = color.lerp('#fff4bc', .42)
+                elif edge(1, 1) and not edge(-1, -1):
+                    color = color.lerp('#392354', .36)
+                elif edge(2, 3) and not edge(-1, -1):
+                    color = color.lerp('#392354', .18)
+                self.surf.set_at((x, y), color)
+        return self.surf
+
+
+FIRE = ("9b3043", "f5603e", "ffbd62")
 COAL = ("492a42", "80454c", "b96955")
-LEAF = ("276449", "59a94d", "a7da65")
+LEAF = ("175455", "47b65c", "c4ee65")
 MOSS = ("405037", "778844", "b3c45b")
-WATER = ("354b9a", "478bc9", "83d6e9")
+WATER = ("3442a0", "398ee8", "72e9f8")
 REEF = ("356276", "5aabb0", "99e1d4")
 STORM = ("9c5d36", "e8b94b", "ffe894")
 CLOUD = ("557ba2", "a1ced6", "e0f7ef")
@@ -654,6 +682,150 @@ def noctisk(a):
     a.P('bc9b71', (53,29),(60,31),(54,36),(51,33))
     for x, y in ((7,19),(12,34),(18,48),(54,17)):
         a.spark(x, y, 'c9efda', 2)
+
+
+def _markings(a, sid):
+    """Hand-placed secondary shapes, from luminous fins to broken mineral seams."""
+    ice, amber, rose = 'a0fff1', 'ffd466', 'ff7184'
+    if sid == 'cindle':
+        a.P('ffba54', (33,34),(27,33),(30,38),(27,39),(34,43),(34,47),(40,42))
+        a.p(CREAM, (30,35),(35,36),(38,40),(35,43),(32,39),(34,40))
+        a.l('a3304b',(20,35),(23,38),(23,34))
+        a.p(amber, (39,26),(38,20),(42,23),(45,19),(45,25))
+        a.spark(6,17, amber, 2)
+    elif sid == 'sprigit':
+        a.P('238759', (18,37),(10,32),(13,28),(22,29),(27,37))
+        a.l('c6ef65', (12,30),(18,32),(22,36))
+        a.l('e9f795', (19,18),(26,21),(30,25))
+        for x,y in ((27,24),(33,26),(36,21)):
+            a.e('a44460',x-2,y-2,6,6)
+            a.e(rose,x-1,y-2,4,4)
+            a.e(CREAM,x,y-1,2,2)
+    elif sid == 'driblet':
+        a.P('47beec', (22,41),(15,48),(7,47),(11,42),(7,36),(17,38))
+        a.l(ice,(10,39),(16,42),(12,45))
+        a.p('96efee', (17,43),(29,45),(34,43),(31,47),(43,46),(38,50),(27,50))
+        for x,y in ((12,27),(20,17),(12,13)):
+            a.E(WATER,x,y,6,6)
+            a.e(CREAM,x+1,y+1,2,2)
+    elif sid == 'pyrachs':
+        a.P('b12d43',(34,25),(25,17),(26,25),(19,22),(22,30),(15,34),(23,37),(30,34),(37,38))
+        a.p('ff8a42',(32,28),(27,21),(28,29),(22,26),(25,31),(20,33),(29,32),(35,36))
+        a.p(amber,(29,29),(26,31),(32,31),(35,35))
+        for x,y in ((34,44),(16,48)):
+            a.l(amber,(x,y),(x+3,y+1),(x+6,y))
+    elif sid == 'floravine':
+        for x,y in ((17,32),(26,38),(9,25)):
+            a.P('19705b',(x,y),(x-5,y-3),(x-7,y-10),(x,y-7),(x+2,y-2))
+            a.l('d4ed75',(x-5,y-8),(x,y-1))
+            a.e(rose,x,y-2,5,4)
+            a.e(CREAM,x+1,y-2,2,2)
+    elif sid == 'tidewyrm':
+        a.P('538cde',(29,32),(19,28),(12,17),(23,21),(21,13),(33,22))
+        a.l(ice,(16,20),(26,26),(25,19),(31,24))
+        a.l(CREAM,(46,32),(39,38),(26,39),(23,37))
+        a.l(ice,(51,32),(46,39),(34,42))
+        a.spark(40,24,amber,3)
+    elif sid in ('magmaw','pebblit','boulderon','craghorn'):
+        x,y,ore = {'magmaw':(24,21,'ff8238'), 'pebblit':(22,24,'7deac1'),
+                   'boulderon':(28,18,'ffc565'), 'craghorn':(25,29,'95edff')}[sid]
+        a.l('493757',(x-6,y+6),(x,y+2),(x+6,y+5),(x+10,y),(x+14,y-1),width=3)
+        a.l(ore,(x-6,y+6),(x,y+2),(x+6,y+5),(x+10,y),(x+14,y-1))
+        a.P(ore,(x-4,y),(x-2,y-7),(x+3,y-10),(x+5,y-4),(x+1,y+4))
+        a.p(CREAM,(x-2,y),(x+2,y-8),(x+2,y-4))
+        if sid == 'craghorn':
+            a.l(amber,(42,10),(45,13),(42,16))
+            a.p('f1dfbf',(46,32),(49,35),(57,34),(54,38),(49,38))
+    elif sid in ('thornkin','mawbug','mantiscar'):
+        x, y = {'thornkin': (19,24), 'mawbug': (16,34), 'mantiscar': (16,31)}[sid]
+        for i in range(3):
+            u,v = x+6*i, y-abs(i-1)*2
+            a.p('184956',(u-2,v-2),(u+2,v-1),(u+5,v+6),(u,v+3))
+            a.l('d4ee6e',(u,v),(u+3,v+3))
+        a.e(amber,x+5,y-5,4,4)
+    elif sid in ('coralisk','saltoad','kelpup'):
+        for x,y in ((24,32),(29,35),(35,34),(31,30)):
+            a.e('215569',x-2,y-2,5,5)
+            a.e(ice,x-1,y-1,3,3)
+        if sid == 'kelpup':
+            a.P('2a827f',(33,32),(29,39),(35,43),(34,48),(42,43),(49,43),(41,39))
+            a.l('beee86',(33,36),(33,39),(38,42),(36,45))
+        if sid == 'coralisk':
+            for x,y in ((16,14),(24,14),(34,10),(39,17)):
+                a.e('ffdc8f',x-1,y,3,4)
+    elif sid in ('sparrk','voltagon','voltkit'):
+        x,y = {'sparrk':(22,29), 'voltagon':(27,27), 'voltkit':(25,31)}[sid]
+        a.p('853c59',(x-4,y+4),(x+5,y-3),(x+4,y+2),(x+10,y),(x+2,y+10),(x+3,y+5))
+        a.l(CREAM,(x-1,y+3),(x+3,y),(x+2,y+4),(x+6,y+3))
+        a.spark(25,12,'ffcf42',3)
+        a.spark(21,8,CREAM,1)
+    elif sid in ('zephlit','galecrest','plumage','breezel','noctisk'):
+        x,y,tint = {'zephlit':(32,34,ice),'galecrest':(31,29,amber),
+                    'plumage':(31,27,'fda5bb'),'breezel':(24,18,'d8b5ff'),
+                    'noctisk':(23,32,'9cffff')}[sid]
+        for i in range(3):
+            u,v = x-i*4, y-i*2
+            a.p('46568b',(u-3,v-3),(u+4,v),(u+5,v+5),(u,v+2))
+            a.l(tint,(u-1,v-1),(u+3,v+1),(u+4,v+3))
+        if sid == 'noctisk':
+            a.P('363869',(47,26),(39,19),(34,14),(36,26),(40,32))
+            a.l(ice,(36,19),(38,25),(42,27))
+            a.l(ice,(30,40),(35,44),(42,43),(46,40))
+            a.spark(32,33,'fff4b8',3)
+    elif sid in ('finnow','marlance','shoalfin','palewing'):
+        for x,y in ((24,29),(30,26),(36,26)):
+            a.p('314480',(x-1,y+1),(x+3,y+1),(x+5,y+7))
+            a.l(ice,(x,y+1),(x+3,y+5))
+        a.l(CREAM,(38,34),(40,37),(45,38))
+        a.spark(14,29,ice,2)
+    elif sid in ('duneworm','tunneler'):
+        x,y = (33,33) if sid == 'duneworm' else (23,29)
+        a.p('743f4a',(x-5,y),(x+4,y+4),(x+8,y),(x+11,y+1),(x+5,y+8),(x-3,y+5))
+        a.l('ffca7b',(x-4,y+2),(x+4,y+6),(x+8,y+3))
+        for u,v in ((9,41),(16,36),(8,35)):
+            a.e('dca565',u,v,3,3)
+    elif sid == 'cinderbat':
+        for x in (12,51):
+            a.p('ff7451',(x-4,29),(x,20),(x+2,25),(x+4,22),(x+5,31),(x,28),(x-5,34))
+            a.spark(x,26,amber,2)
+    elif sid == 'glimmer':
+        a.l('ff9358',(24,22),(29,15),(35,11),(43,16),(46,21),width=2)
+        a.spark(32,20,'fffef5',4)
+        a.spark(22,40,ice,3)
+    elif sid == 'puffcap':
+        for x,y in ((16,24),(28,15),(37,26),(45,19),(23,29)):
+            a.e('ffdf9c',x,y,4,4)
+            a.e(CREAM,x,y,3,2)
+        a.P('388358',(29,11),(20,9),(18,4),(25,5),(30,9),(36,4),(41,4),(36,10))
+    elif sid == 'nullith':
+        a.P('442960',(25,18),(23,8),(29,12),(33,2),(37,12),(42,8),(41,18),(33,15))
+        a.spark(33,12,'ff88dc',4)
+        for x in (14,52):
+            a.l('eb7bcd',(x-4,38),(x,43),(x+2,47),(x+1,53),width=2)
+            a.spark(x+1,52,ice,3)
+    elif sid == 'brineback':
+        a.P('356173',(20,31),(16,23),(19,16),(23,18),(24,25),(30,30))
+        a.l(ice,(19,19),(20,25),(24,28))
+        a.l(CREAM,(47,35),(48,40),(53,41))
+    elif sid == 'coilume':
+        a.l(ice,(49,31),(38,31),(29,28),(27,24))
+        a.l(ice,(46,34),(35,35),(29,33))
+        a.spark(42,18,'ff8eb3',4)
+    elif sid == 'bellreign':
+        a.l(amber,(11,34),(19,37),(24,41),(33,40),(40,36),(46,35),width=2)
+        for x,y in ((15,29),(23,35),(36,34),(46,25)):
+            a.spark(x,y,ice,3)
+        a.l(CREAM,(27,23),(30,23),(30,16))
+        a.P('49969b',(10,41),(4,36),(2,27),(8,31),(12,34))
+    elif sid == 'rimehare':
+        a.p('fafff1',(26,6),(32,10),(39,22),(33,17))
+        a.P('e8fffc',(31,31),(27,37),(31,38),(28,44),(35,43),(39,48),(46,42),(38,40))
+        a.l('6f9bcc',(31,40),(33,38),(38,42))
+        a.p('d5fcfa',(13,50),(18,44),(23,46),(22,50))
+        a.p('e3ffff',(38,49),(43,45),(45,49))
+        a.spark(22,38,'688cd4',4)
+        a.spark(22,38,ice,2)
+        a.e('683c62',54,34,4,3)
 
 
 RECIPES = {recipe.__name__: recipe for recipe in (

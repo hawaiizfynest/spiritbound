@@ -72,8 +72,16 @@ class MoveAnimation:
 def _particle(surf, x, y, r, color, element, phase):
     x, y = int(x), int(y)
     draw = pygame.draw
-    if element == "Bolt":
-        draw.lines(surf, color, False, ((x-r, y+r), (x, y), (x-1, y-1), (x+r, y-r)), 2)
+    if element == 'Ember':
+        draw.polygon(surf, color, [(x-r,y),(x-r//2,y-r),(x,y-2*r),(x+r,y),(x,y+r)])
+        draw.circle(surf, '#ffe88b', (x,y), max(1,r//2))
+    elif element == 'Verdant':
+        d = 1 if phase%2 else -1
+        draw.polygon(surf, color, [(x-r,y+r*d),(x-r,y-d),(x+r,y-r*d),(x+r,y+d)])
+        draw.line(surf, '#daff99', (x-r,y+r*d),(x+r,y-r*d))
+    elif element == "Bolt":
+        draw.lines(surf, color, False, ((x-r, y+r), (x+1, y), (x-2, y-1), (x+r, y-r)), 3)
+        draw.line(surf, '#fff8dd', (x,y),(x+r,y-r))
     elif element == "Tide":
         draw.circle(surf, color, (x, y), r, min(2, r))
         if r > 2:
@@ -82,7 +90,8 @@ def _particle(surf, x, y, r, color, element, phase):
         draw.rect(surf, color, (x-r//2, y-r//2, r+1, r+1))
         draw.line(surf, (239, 203, 158), (x-r//2, y-r//2), (x+r//2, y-r//2))
     elif element == "Gale":
-        draw.line(surf, color, (x-r, y+1), (x+r, y-1), 2)
+        draw.lines(surf, color, False, [(x-r,y+1),(x,y-2),(x+r,y-1),(x+r+2,y+2)], 2)
+        draw.line(surf, '#f3ffed', (x,y),(x+r,y-1))
     else:
         lean = -1 if phase % 2 else 1
         draw.polygon(surf, color, ((x-r, y+1), (x+r*lean, y-r), (x+r, y), (x, y+r)))
@@ -104,6 +113,11 @@ def _card_frame(item_id, width, face):
         pygame.draw.rect(surf, color, box.inflate(-2, -2), border_radius=2)
     if width > 7:
         pygame.draw.rect(surf, (52, 65, 99), box.inflate(-6, -6), border_radius=2)
+        if width >= 12:
+            for u in (3,width-5):
+                for v in (3,21):
+                    surf.fill('#fff9c8', (u,v,2,2))
+            pygame.draw.ellipse(surf, color, (3,5,width-6,15), 1)
         if face:
             x = width // 2
             pygame.draw.polygon(surf, color, ((x, 6), (x+3, 12), (x, 18), (x-3, 12)))

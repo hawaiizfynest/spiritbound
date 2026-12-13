@@ -15,7 +15,7 @@ PALE_WOOD = '#c89160'
 # Roof light/mid/shadow, plaster, trim, and shutter canvas.
 FACADES = {
     'home': ('#df8c57', '#b75a44', '#713c46', '#e6ba83', '#784f43', '#75926a'),
-    'clinic': ('#a99bc0', '#7878a8', '#51486c', '#f0dac2', '#806d86', '#c46e82'),
+    'clinic': ('#ffab87', '#d25568', '#873c5f', '#ffebc7', '#825563', '#b8425a'),
     'shop': ('#ebbc69', '#bc8253', '#805445', '#e5be8a', '#795044', '#689690'),
     'chandlery': ('#87b0ab', '#4d848d', '#315469', '#d9cfb4', '#56697a', '#dd9869'),
     'snow_lodge': ('#e4f0e9', '#8caab6', '#476475', '#dfc6a9', '#62515e', '#81a8b7'),
@@ -88,15 +88,26 @@ def facade(theme, width, door_col):
     _rect(s, '#263b38', 6, 44, w-12, 49)
     _rect(s, trim, 9, 43, w-18, 48)
     _rect(s, plaster, 13, 53, w-26, 30)
-    _rect(s, '#00000022', 13, 55, w-26, 5)
+    _rect(s, pygame.Color(plaster).lerp(trim, .48), 13, 53, w-26, 7)
+    for x in range(30, w-26, 32):
+        _rect(s, trim, x, 54, 3, 31)
+        _line(s, trim, (x-10,54),(x+1,65),(x+10,54),width=2)
+        _rect(s, PALE_WOOD, x, 63, 1, 17)
     for x in range(19, w-21, 15):
-        _line(s, '#8c6c5c55', (x, 66+x%7), (x+5, 66+x%7))
+        _line(s, pygame.Color(plaster).lerp(trim, .25), (x, 66+x%7), (x+5, 66+x%7))
     _rect(s, trim, 11, 82, w-22, 9)
     for x in range(12, w-13, 11):
-        _rect(s, '#ffffff28', x, 83, 8, 3)
+        _rect(s, pygame.Color(trim).lerp(plaster, .4), x, 83, 9, 4)
     for col in range(width):
         if col != door_col and (col in (1, width-2) or (theme == 'clinic' and col == 2)):
             _window(s, col*TILE+7, 63, 18, 15, shutter)
+            wx = col*TILE+16
+            _rect(s, INK, wx-11, 79, 22, 7)
+            _rect(s, WOOD, wx-10, 80, 20, 5)
+            _rect(s, PALE_WOOD, wx-10, 81, 20, 1)
+            for i in range(-8,10,4):
+                _diamond(s, '#317255', wx+i, 79, 4, 3)
+                _diamond(s, '#fcefa2' if i%8 else '#ff9169', wx+i, 77+i%3, 2, 2)
     for x in (12, w-16):
         _rect(s, trim, x, 53, 4, 34)
         _rect(s, '#ffffff30', x, 58, 1, 23)
@@ -105,6 +116,11 @@ def facade(theme, width, door_col):
     _rect(s, '#432f3d', dx-8, 65, 16, 25)
     _rect(s, '#a37366', dx-7, 66, 14, 10)
     _rect(s, '#67404a', dx-7, 77, 14, 12)
+    _diamond(s, INK, dx, 70, 6, 5)
+    _diamond(s, '#69d7d4', dx, 70, 4, 4)
+    _diamond(s, '#ffefb5', dx-1, 69, 2, 2)
+    for x in (dx-5, dx, dx+4):
+        _rect(s, WOOD, x, 78, 1, 10)
     _rect(s, BRASS, dx+4, 78, 2, 3)
     _rect(s, '#b69b83', dx-13, 89, 26, 4)
     _rect(s, CREAM, dx-12, 89, 24, 1)
@@ -137,6 +153,15 @@ def facade(theme, width, door_col):
         _poly(s, INK, (dx-32,54), (dx+32,54), (dx+36,62), (dx-36,62))
         for x in range(dx-31, dx+32, 8):
             _rect(s, shutter if (x-dx+31)//8 % 2 == 0 else CREAM, x, 55, 7, 6)
+    # Projecting gable with a deep fascia and a lighter inner course.
+    for col, top, bottom, half in ((INK, 10, 53, 30), (roof_shade, 13, 51, 27),
+                                   (roof_hi, 15, 46, 25), (trim, 20, 47, 22),
+                                   (roof, 23, 46, 19)):
+        _poly(s, col, (dx-half,bottom),(dx,top),(dx+half,bottom))
+    _diamond(s, BRASS, dx, 16, 3, 5)
+    if theme == 'snow_lodge':
+        for x in range(12, w-12, 9):
+            _poly(s, '#ecfffa', (x,48),(x+5,48),(x+2,54+x%7))
     badge_y = 40
     _rect(s, INK, dx-9, badge_y-7, 19, 15)
     _rect(s, shutter, dx-8, badge_y-6, 17, 13)
@@ -245,6 +270,14 @@ def _room(m):
                     _rect(s, light, px, py+26, 32, 2)
                     if ch == 'w':
                         _window(s, px+7, py+5, 18, 17, textile)
+                        # Daylight cast across the boards under the window.
+                        light_pool = pygame.Surface((68, 63), pygame.SRCALPHA)
+                        for u in (2, 14):
+                            _poly(light_pool, '#ffe59934', (u,0),(u+9,0),(u+49,62),(u+38,62))
+                        s.blit(light_pool, (px+4, 32))
+                        for u in (1, 25):
+                            _poly(s, textile, (px+u,3),(px+u+6,3),(px+u+3,17),(px+u+5,25),(px+u,25))
+                            _rect(s, BRASS, px+u, 16, 5, 2)
                     elif x in (5, 7):
                         _rect(s, trim, px+8, py+8, 16, 12)
                         _emblem(s, theme, px+16, py+14)
@@ -278,6 +311,9 @@ def _room(m):
                       32-(left+right)*2-bool(left)-bool(right), 32-(top+bottom)*2-bool(top)-bool(bottom))
                 _diamond(s, trim, px+16, py+16, 8, 6)
                 _diamond(s, CREAM, px+16, py+16, 3, 2)
+                for u in (10,22):
+                    for v in (10,22):
+                        _diamond(s, BRASS, px+u, py+v, 1, 1)
             elif ch in 'hKbmtcp':
                 _furniture(s, ch, px, py, theme, x+y*17)
     return s
@@ -305,12 +341,19 @@ def boardwalk(mask, seed):
         _rect(s, WOOD, 3, y+3, 2, 1)
         _rect(s, WOOD, 27, y+3, 2, 1)
         _rect(s, '#9c7356', 10+y//2, y+4, 6, 1)
+        _line(s, '#a56e4b', (6,y+2), (12+seed*3,y+2), (16+seed*3,y+3), (23,y+3))
+        _rect(s, '#ffe0a6', 3, y+2, 1, 1)
     for i, (x, y, w, h) in enumerate(((0,0,32,4),(0,28,32,4),(0,0,4,32),(28,0,4,32))):
         if mask & (1 << i):
             _rect(s, WOOD, x, y, w, h)
             _rect(s, '#d4a476', x, y, w, 1 if i<2 else h)
             if i>=2:
                 _rect(s, WOOD, x+1, y, w-1, h)
+            else:
+                for u in (5, 26):
+                    _rect(s, INK, u-3, y-1, 6, 6)
+                    _rect(s, PALE_WOOD, u-2, y, 4, 3)
+                    _rect(s, CREAM, u-2, y, 3, 1)
     return s
 
 
@@ -323,7 +366,11 @@ def vault_tile(kind, col, row):
         for x in range(-offset, 32, 16):
             color = '#5e6372' if (x//16 + y//16 + col) % 2 else '#676d79'
             _rect(s, color, x+1, y+1, 15, 14)
-            _line(s, '#777c85', (x+2, y+1), (x+14, y+1))
+            _line(s, '#8894a4', (x+2, y+1), (x+14, y+1))
+            _line(s, '#424c64', (x+15, y+4), (x+15, y+14), (x+2,y+14))
+            if (col + row + x//8 + y//16) % 5 == 0:
+                _line(s, '#48626c', (x+4,y+1),(x+8,y+5),(x+6,y+9),(x+10,y+13))
+                _rect(s, '#79a9ae', x+8,y+5,1,3)
     if kind == 'path' and col:
         _diamond(s, '#3a5d64', 16, 16, 8, 7)
         _diamond(s, '#789e9a', 16, 16, 3, 3)
@@ -337,6 +384,8 @@ def vault_tile(kind, col, row):
 @lru_cache(maxsize=52)
 def prop(kind, active=False, frame=0):
     s = pygame.Surface((32, 32), pygame.SRCALPHA)
+    if kind in ('block','sign','tablet','seal','plate','well'):
+        pygame.draw.ellipse(s, '#18224066', (2,22,29,8))
     if kind == 'block':
         _poly(s, INK, (3,12), (10,6), (24,6), (29,11), (29,24), (23,29), (5,28), (3,24))
         _poly(s, '#736e82', (5,13), (11,8), (24,8), (27,12), (22,17), (5,18))
@@ -399,13 +448,21 @@ def prop(kind, active=False, frame=0):
             _rect(s, '#432f39', 6, 12, 20, 7)
         for x in (7, 23):
             _rect(s, '#6b626c', x, 8, 2, 16)
-        _rect(s, BRASS, 14, 13 if kind == 'chest' else 18, 4, 6)
+            _rect(s, BRASS, x, 8, 1, 16)
+        y = 16 if kind == 'chest' else 21
+        _diamond(s, INK, 16, y, 5, 5)
+        _diamond(s, BRASS, 16, y, 4, 4)
+        _diamond(s, '#fff697', 16, y-1, 2, 2)
+        _rect(s, WOOD, 16, y, 1, 3)
     elif kind == 'sign':
         _rect(s, INK, 13, 10, 6, 17)
         _rect(s, PALE_WOOD, 14, 10, 2, 16)
         _rect(s, INK, 4, 5, 24, 14)
         _rect(s, PALE_WOOD, 5, 6, 22, 10)
         _rect(s, CREAM, 6, 6, 20, 1)
+        for x in (6, 24):
+            _rect(s, WOOD, x, 7, 2, 9)
+            _rect(s, BRASS, x, 8, 2, 2)
         for w, y in ((13,9), (10,12)):
             _rect(s, WOOD, 9, y, w, 1)
     return s

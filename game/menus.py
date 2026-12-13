@@ -27,10 +27,11 @@ from .entities import (GameData, make_starter, base_agility, base_spatk, base_sp
                        MAX_LEVEL, TEXT_SPEEDS, DEFAULT_TEXT_SPEED)
 from . import quests
 from .atlas import AtlasState
+from .companions import ProfileState, draw_cards
 from . import dex
 from . import endings
 from . import audio
-from .save_slots import SLOTS, load_slot, slot_path
+from .save_slots import SLOTS, backup_path, preview_slot, slot_path
 
 
 # ===========================================================================
@@ -424,7 +425,8 @@ class TitleState(State):
 
     def _save_exists(self):
         base = getattr(self.app, "first_save_path", getattr(self.app, "save_path", None))
-        return bool(base) and any(slot_path(base, n).exists() for n in SLOTS)
+        return bool(base) and any(p.exists() or backup_path(p).exists()
+                                  for p in (slot_path(base, n) for n in SLOTS))
 
     def _build_menu(self):
         items = [MenuItem("New Game", "new")]
@@ -502,18 +504,14 @@ class SaveSlotState(State):
         rows = []
         for number in SLOTS:
             path = slot_path(base, number)
-            exists = path.exists()
-            save = None
-            label = "Empty"
-            if exists:
-                try:
-                    save = load_slot(path)
-                    location = MAP_DEFS[save.map_id]["name"]
-                    minutes = max(0, int(save.playtime // 60))
-                    label = f"{location}   Lv {save.char_level}   {minutes // 60}:{minutes % 60:02d}"
-                except (OSError, ValueError, TypeError, KeyError, AttributeError, IndexError, OverflowError):
-                    save = None
-                    label = "Unreadable save"
+            exists = path.exists() or backup_path(path).exists()
+            save, recovered = preview_slot(path)
+            label = "Unreadable save" if exists else "Empty"
+            if save is not None:
+                location = MAP_DEFS[save.map_id]["name"]
+                minutes = max(0, int(save.playtime // 60))
+                prefix = 'Backup: ' if recovered else ''
+                label = f"{prefix}{location}   Lv {save.char_level}   {minutes // 60}:{minutes % 60:02d}"
             self.entries[number] = (path, exists, save)
             rows.append(MenuItem(f"Slot {number}", number, right=label, enabled=new or save is not None))
         rows.append(MenuItem("Back", "back"))
@@ -991,8 +989,9 @@ class PauseMenuState(State):
     def _build_settings(self):
         self.mode = "settings"
         self.menu = Menu([MenuItem("Text speed", "speed"), MenuItem("Volume", "volume"),
-                          MenuItem("Mute", "mute"), MenuItem("Back", "back")],
-                         C.SCREEN_W - 230, 60, width=200, visible=4, size=22, title="Settings")
+                          MenuItem("Mute", "mute"), MenuItem("Follower", "follower"),
+                          MenuItem("Back", "back")],
+                         C.SCREEN_W - 230, 60, width=200, visible=5, size=22, title="Settings")
 
     def _update_settings(self, inp, direction):
         row = self.menu.selected()
@@ -1012,6 +1011,8 @@ class PauseMenuState(State):
             self.save.audio_volume = max(0, min(100, volume)) / 100
             audio.set_volume(self.save.audio_volume)
             audio.sfx("select")
+        elif row == 'follower':
+            self.save.show_follower = not self.save.show_follower if confirm else step > 0
         elif row == "mute":
             self.save.audio_muted = not self.save.audio_muted if confirm else step > 0
             audio.set_muted(self.save.audio_muted)
@@ -1022,7 +1023,8 @@ class PauseMenuState(State):
         draw_text(screen, "Left / Right adjust     B / X back", panel.x + 24, panel.y + 62, 18, C.GREY)
         rows = (("Text speed", self.save.text_speed.title()),
                 ("Volume", f"{self.save.audio_volume:.0%}"),
-                ("Mute", "On" if self.save.audio_muted else "Off"))
+                ("Mute", "On" if self.save.audio_muted else "Off"),
+                ("Show companion", "On" if self.save.show_follower else "Off"))
         for i, (name, value) in enumerate(rows):
             y = panel.y + 108 + i * 56
             draw_panel(screen, (panel.x + 24, y, panel.width - 48, 43), fill=C.NEAR_BLACK,
@@ -1170,7 +1172,11 @@ class PauseMenuState(State):
         if self.msg_t > 0:
             self.msg_t = max(0.0, self.msg_t - dt)
         d = inp.dir_repeat()
-        if d in ("up", "down") and self.mode != "reorder":
+        if self.mode == 'party' and d in ('left', 'right'):
+            target = (self.menu.index + 3) % 6
+            if target < len(self.save.party.members):
+                self.menu.index = target
+        elif d in ("up", "down") and self.mode != "reorder":
             self.menu.move(d)
 
         # ease the detail-panel EXP bar toward the highlighted member (#19)
@@ -1271,8 +1277,14 @@ class PauseMenuState(State):
             else:
                 self._build_main()
             return
+        if inp.pressed('map') and self.swap_sel is None and self.save.party.members:
+            self.app.push(ProfileState(self.app, self.save.party.members[self.menu.index]))
+            return
         if inp.pressed("run") and self.swap_sel is None and self.save.party.members:
             aether = self.save.party.members[self.menu.index]
+            if aether.favorite:
+                self.msg, self.msg_t = 'Favorite protected. Open its profile to unmark it.', 2.5
+                return
             def release():
                 released = self.save.release(aether)
                 self._build_party()
@@ -1372,7 +1384,7 @@ class PauseMenuState(State):
             if not ITEMS[iid]["field"]:
                 self.msg = {"catch": "Use Bond in a wild battle.",
                             "gear": "Open Party and press P / Start to equip a charm.",
-                            "material": "Take Sigil Shards to Mentor Wren in Vale."}.get(
+                            "material": ITEMS[iid]['desc']}.get(
                                 ITEMS[iid]["kind"], "Use this item where it belongs.")
                 self.msg_t = 1.6
                 return
@@ -1397,6 +1409,8 @@ class PauseMenuState(State):
                 self.msg_t = 1.4
             else:
                 self.msg = result
+                if ITEMS[self._pending_item]['kind'] != 'heal_mp':
+                    member.befriend('care')
                 self.msg_t = 1.6
                 audio.sfx("heal")
                 if not self.save.inventory.has(self._pending_item):
@@ -1408,15 +1422,18 @@ class PauseMenuState(State):
 
     # ----- draw -----
     def draw(self, screen):
+        if self.mode == 'party':
+            draw_cards(screen, self.save.party, self.menu.index, self.swap_sel)
+            if self.msg_t > 0:
+                draw_text(screen, self.msg, 400, 560, 18, C.GOLD, center=True)
+            return
         _draw_dim(screen, round(96 + 84 * self._open_time / 0.15))
-        if self.mode not in ("bag", "party", "reorder"):
+        if self.mode not in ("bag", "reorder"):
             self.menu.draw(screen)
         # info panel sits to the LEFT of the menu (which is at SCREEN_W-230)
         panel = pygame.Rect(40, 60, C.SCREEN_W - 286, C.SCREEN_H - 130)
         draw_panel(screen, panel, fill=C.PANEL, border=C.BORDER, width=2, radius=10)
-        if self.mode == "party" and self.save.party.members:
-            self._draw_party_list(screen, panel)
-        elif self.mode == "reorder" and self.save.party.members:
+        if self.mode == "reorder" and self.save.party.members:
             self._draw_member_detail(screen, panel, self.save.party.members[self.menu.index])
         elif self.mode == "trainer":
             self._draw_trainer(screen, panel)
@@ -1440,9 +1457,6 @@ class PauseMenuState(State):
                       panel.x + 18, panel.y + 102, 20, C.ACCENT)
             draw_text(screen, f"Coin: {self.save.money}", panel.x + 18, panel.bottom - 40, 22, C.GOLD)
 
-        if self.swap_sel is not None:
-            draw_text(screen, f"Swapping {self.save.party.members[self.swap_sel].name}...",
-                      C.SCREEN_W // 2, C.SCREEN_H - 44, 20, C.ACCENT, center=True)
         if self.msg_t > 0:
             draw_text(screen, self.msg, C.SCREEN_W // 2, C.SCREEN_H - 22, 20, C.ACCENT, center=True)
 
@@ -1595,53 +1609,6 @@ class PauseMenuState(State):
             y += 64
         draw_text(screen, "Badges   Frost Badge" if s.has_flag("frost_badge") else "Badges   None yet",
                   panel.x + 24, panel.bottom - 38, 16, C.DIM)
-
-    def _draw_party_list(self, screen, panel):
-        """Scannable party overview (#30): every creature on one screen with its
-        HP / MP / EXP, instead of one detail page each. Pick/swap to reorder."""
-        members = self.save.party.members
-        draw_text(screen, "Party", panel.x + 18, panel.y + 12, 24, C.ACCENT, bold=True)
-        hint = "A drop here   B cancel" if self.swap_sel is not None else \
-               "A move   C moves   P charm   Shift / Xbox X release"
-        draw_text(screen, hint, panel.right - 18, panel.y + 18, 14, C.DIM, right=True)
-
-        top = panel.y + 48
-        rowh = 64
-        info_x = panel.x + 96
-        bar_x = info_x + 28
-        bar_end = panel.right - 84
-        bw = bar_end - bar_x
-        for i, a in enumerate(members):
-            ry = top + i * rowh
-            row = pygame.Rect(panel.x + 12, ry, panel.width - 24, rowh - 6)
-            moving = (self.swap_sel == i)
-            sel = (i == self.menu.index)
-            if moving or sel:
-                pygame.draw.rect(screen, C.PANEL_HI, row, border_radius=8)
-                pygame.draw.rect(screen, C.GOLD if moving else C.ACCENT, row,
-                                 width=3 if moving else 2, border_radius=8)
-            draw_creature(screen, a.species_id, row.x + 38, row.centery, 42, face=1)
-            nm_col = C.RED if a.fainted else C.WHITE
-            draw_text(screen, a.name, info_x, ry + 4, 19, nm_col)
-            nx = info_x + get_font(19).size(a.name)[0] + 10
-            draw_type_badge(screen, nx, ry + 6, a.type, 13)
-            if a.held_item:
-                draw_text(screen, ITEMS[a.held_item]["name"], panel.right - 74, ry + 6,
-                          14, C.GOLD, right=True)
-            draw_text(screen, "FNT" if a.fainted else f"Lv{a.level}",
-                      panel.right - 18, ry + 6, 15, C.RED if a.fainted else C.GREY, right=True)
-            hp = a.hp / max(1, a.max_hp)
-            draw_text(screen, "HP", info_x, ry + 28, 12, C.DIM)
-            draw_bar(screen, bar_x, ry + 30, bw, 8, hp, hp_color(hp))
-            draw_text(screen, f"{a.hp} / {a.max_hp}", panel.right - 16, ry + 25, 14, C.WHITE, right=True)
-            mp = a.mp / max(1, a.max_mp)
-            draw_text(screen, "MP", info_x, ry + 42, 12, C.DIM)
-            draw_bar(screen, bar_x, ry + 44, bw, 7, mp, C.BLUE)
-            draw_text(screen, f"{a.mp} / {a.max_mp}", panel.right - 16, ry + 41, 14, C.WHITE, right=True)
-            maxed = a.level >= MAX_LEVEL
-            draw_text(screen, "XP", info_x, ry + 52, 11, C.DIM)
-            draw_xp_bar(screen, bar_x, ry + 54, bw, 1.0 if maxed else a.xp_into_level(),
-                        h=4, max_level=maxed)
 
     def _draw_bag_list(self, screen, panel):
         """Show item counts and the selected item's description on one screen."""

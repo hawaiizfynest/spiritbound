@@ -227,6 +227,13 @@ MAP_DEFS = {
     "vale": {
         "name": "Vale Village",
         "grid": VALE_GRID,
+        "fixtures": [
+            {"x": 13, "y": 8, "art": "fish", "name": "Listen at the pond",
+             "need_quest": "pond_echo", "flag": "heard_pond", "companion": True,
+             "lines": ["The ripples form little rings. Someone at the clinic might know why."],
+             "success": "{name} taps out two beats. A tiny voice beneath the water taps back. It's a lullaby!",
+             "after": ["The pond hums the two notes your companion taught it."]},
+        ],
         "buildings": [(3, 2, 5, "clinic", 4), (17, 2, 5, "home", 20),
                       (20, 11, 5, "shop", 22)],
         "encounters": [],
@@ -323,6 +330,7 @@ MAP_DEFS = {
         "grid": CLINIC_GRID,
         "theme": "clinic",
         "fixtures": [
+            {"x": 2, "y": 3, "name": "Aether Sanctuary", "art": "sanctuary", "sanctuary": True},
             {"x": 2, "y": 1, "name": "Recovery cot", "lines": ["The blanket is still warm. Iris keeps a cot ready for injured Aethers."]},
             {"x": 4, "y": 3, "name": "Clinic counter", "talk_to": "Tender Iris"},
             {"x": 8, "y": 3, "name": "Clinic counter", "talk_to": "Tender Iris"},
@@ -342,10 +350,12 @@ MAP_DEFS = {
              ],
              "lines": [
                  "You look road-worn. Here - let me see to your Aethers.",
-                 "There. Rested and ready. Come back any time before you head out.",
+                 "Rested and ready. The mint crystal on the left opens the Sanctuary. You can exchange partners there.",
              ]},
             {"x": 10, "y": 5, "face": "down", "pal": "villager", "name": "Patient",
-             "lines": ["My Pebblit took a tumble on the route. Iris had it back on its feet in no time."]},
+             "offers": ["pond_echo"],
+             "lines": ["My Pebblit won't sleep without the song of Vale pond. Take your partner to the rings on its west bank and listen for me."],
+             "report": ["Two little taps? There, look! Pebblit's eyes are closing already. Pim at Vale Home collects songs like that."]},
         ],
         "chests": [],
     },
@@ -371,7 +381,9 @@ MAP_DEFS = {
                  "They say the Spring chose this valley because the folk here share so freely.",
              ]},
             {"x": 3, "y": 5, "face": "right", "pal": "kid", "name": "Little Pim",
-             "lines": ["Mama says I can't have an Aether till I'm ten. I'm seven and three quarters!"]},
+             "offers": ["shell_song"],
+             "lines": ["I can't have an Aether yet. Could you and your partner bring me the sound of the sea? Try the striped shell south of Saltwind pier."],
+             "report": ["I can hear it! The pond was singing the same tune as the sea. When I turn ten, I'll follow it all the way there."]},
             {"x": 9, "y": 2, "face": "down", "pal": "scholar", "name": "Bookkeeper Toll",
              "reactions": [
                  {"stat": "insight", "min": 4,

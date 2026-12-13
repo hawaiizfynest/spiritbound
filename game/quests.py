@@ -115,6 +115,17 @@ QUESTS = {
         rewards={"coin": 1600, "items": [("aether_crystal", 3)]}),
 
     # ---- side quests -----------------------------------------------------
+    "pond_echo": {**_q(
+        "pond_echo", "Two Little Taps", "A patient at Vale Clinic needs help putting a restless Pebblit to sleep.",
+        "Patient", [_o("flag", "Listen at Vale pond with your lead Aether.", flag="heard_pond"),
+                    _o("talk", "Return to the patient at Vale Clinic.", who="Patient")],
+        rewards={"coin": 120, "items": [("trail_treat", 2)]}), "partner": True},
+    "shell_song": {**_q(
+        "shell_song", "A Song for Pim", "Little Pim wants to hear the sea. Walk or share treats to build friendship.",
+        "Little Pim", [_o("flag", "Check the shell with a lead at 5 friendship.", flag="heard_shell"),
+                       _o("talk", "Sing the three notes to Pim at Vale Home.", who="Little Pim")],
+        rewards={"coin": 300, "items": [("sigil_shard", 1), ("prime_crystal", 1)]}),
+        "requires": ["pond_echo"], "partner": True},
     "tavi_shoalfin": _q(
         "tavi_shoalfin", "Lights in the Shallows", "Use Tavi's fishing line at the end of "
         "Saltwind pier, or search for a Shoalfin in the beach tracks.", "Tavi",
@@ -193,6 +204,12 @@ def current_objective(save, qid):
     objs = QUESTS[qid]["objectives"]
     i = step_index(save, qid)
     return objs[i] if 0 <= i < len(objs) else None
+
+
+def can_offer(save, qid):
+    quest = QUESTS[qid]
+    return ((not quest.get('partner') or save.party.lead is not None)
+            and all(is_done(save, req) for req in quest.get('requires', ())))
 
 
 def start(save, qid):

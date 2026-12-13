@@ -5,7 +5,8 @@
 <p align="center">
   <strong><a href="https://github.com/hawaiizfynest/spiritbound/releases/latest">Download for Windows</a></strong> ·
   <a href="#update-history">Update history</a> ·
-  <a href="#what-might-come-next">What might come next</a> ·
+  <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="#companions-and-sanctuary">Companions</a> ·
   <a href="#controls">Controls</a> ·
   <a href="#field-atlas">Field Atlas</a> ·
   <a href="#run-from-source">Run from source</a>
@@ -15,7 +16,7 @@ The Aether Spring has fallen silent. In Vale Village, Mentor Wren has three comp
 
 **Spiritbound: Legends of Aetheria** is a single-player, GBA-style RPG with top-down exploration and turn-based battles. Raise a team of six, follow lanterns across the Saltwind coast, and search the snowy reeds of Frostmere after dark. The people you help and the Aethers you set free can change how the first story ends.
 
-<p align="center"><strong>38 Aethers</strong> · 36 to bond with &nbsp; | &nbsp; <strong>14 areas</strong> including interiors &nbsp; | &nbsp; <strong>3 story quests</strong> · 9 side quests</p>
+<p align="center"><strong>38 Aethers</strong> · 36 to bond with &nbsp; | &nbsp; <strong>14 areas</strong> including interiors &nbsp; | &nbsp; <strong>3 story quests</strong> · 11 side quests</p>
 
 | Vale Village | Saltwind Harbor |
 |:---:|:---:|
@@ -31,6 +32,8 @@ The Aether Spring has fallen silent. In Vale Village, Mentor Wren has three comp
 
 **Updating?** Use **Pause → Save**, close the game, and back up your saves. Replace only `Spiritbound.exe`. Keep `spiritbound_save.json`, `spiritbound_save_2.json`, and `spiritbound_save_3.json` beside it for whichever slots you use. Choose **Continue** to pick up where you left off.
 
+**Save recovery:** On each subsequent save, the game keeps the previous valid version of that slot as a `.json.bak` file. Keep these files beside the matching saves. If a primary file is missing or unreadable, **Continue** labels the recoverable slot **Backup**. Load it, check your progress, then use **Pause → Save** to write a new primary. This is a rolling backup, not continuous autosave.
+
 ### Choose your first Aether
 
 | ![Cindle](assets/sprites/creatures/cindle.png) | ![Sprigit](assets/sprites/creatures/sprigit.png) | ![Driblet](assets/sprites/creatures/driblet.png) |
@@ -42,6 +45,20 @@ The Aether Spring has fallen silent. In Vale Village, Mentor Wren has three comp
 You can bond with all three in one journey. Look for the other two on Frostmere Trail during the day.
 
 ## Update history
+
+### v1.3.0 · The Companion Update
+
+**December 13, 2026 · Build notes** · [Check published builds](https://github.com/hawaiizfynest/spiritbound/releases)
+
+- Take your first healthy Aether out on the trail. All 38 species have directional field poses and new battle animations.
+- Swap your team with stored Aethers at **Vale Clinic**. Find an individual by name, element, level, or favorite status. The atlas now points you to the Sanctuary when you need a stored Aether for an evolution.
+- Open a party card to meet your companion, choose a nickname, mark a favorite, or share a Trail Treat. Friendship and personality stay with each individual through evolution and storage.
+- Follow **Two Little Taps** and **A Song for Pim** from Vale to Saltwind. Both side quests have Field Atlas guidance.
+- Recover a missing or unreadable primary save from the previous valid copy for that slot.
+
+| Travel party | Aether Sanctuary |
+|:---:|:---:|
+| ![Six party cards with health, MP, experience and friendship](.github/images/party.png) | ![Exchange a party member with a stored Aether at Vale Clinic](.github/images/sanctuary.png) |
 
 ### [v1.2.0](https://github.com/hawaiizfynest/spiritbound/releases/tag/v1.2.0) · Field Atlas and graphics overhaul
 
@@ -72,7 +89,7 @@ You can bond with all three in one journey. Look for the other two on Frostmere 
 
 ## What might come next
 
-These are ideas to explore, not scheduled releases.
+See the [development plan and playtest timeline](ROADMAP.md). The following are ideas to explore, not scheduled releases.
 
 - **A new trail beyond Frostmere.** What if the Starwell beacon revealed a hidden valley with its own Aethers, evolutions, and a new guardian?
 - **Return trips to Saltwind.** Try a pier fishing tournament or challenge familiar trainers to rematches with new teams.
@@ -93,6 +110,14 @@ These are ideas to explore, not scheduled releases.
 | Pause or manage a charm in Party | P | Start |
 | Run or open the release prompt in Party | Shift | X |
 | Toggle fullscreen / mute | F11 / M | — |
+
+## Companions and Sanctuary
+
+- **Walk together.** The first healthy Aether in your party follows you. Turn to face it and press Confirm to check in. **Settings → Follower** hides the sprite without stopping friendship progress or quests.
+- **Open a profile.** Highlight a card in **Party** or an Aether in the **Sanctuary** and press **G / View**. Confirm to nickname it, **C / Y** to protect a favorite from release, or **Shift / Xbox X** to give it a Trail Treat from Tomas. On the letter grid, use the directions and Confirm, then **P / Start** to apply. Clear the nickname with **C / Y** and apply to restore the species name.
+- **Build friendship.** Every 32 steps together, wins on the field, care for injuries, treats, and quest discoveries raise friendship up to 100. Brave partners get extra points from wins, Loyal partners from walks, and Gentle partners from care. Watch for a gold sparkle at 75.
+- **Manage your reserve.** Face the mint crystal on the left counter in **Vale Clinic**. Switch columns with Left / Right. Confirm a party member to deposit it or a reserve to withdraw it. With a full party, select the incoming Aether first, then its replacement. **C / Y** advances reserve boxes; **P / Start** opens search and filters. Save after making changes.
+- **Start the quest chain.** Bring a healthy partner to the patient on the right side of Vale Clinic. After **Two Little Taps**, visit Little Pim in Vale Home for **A Song for Pim**. Track either mission in the atlas.
 
 ## Field Atlas
 

@@ -796,9 +796,13 @@ def _fit_png_creature(img, B, face):
 
 
 @lru_cache(maxsize=192)
-def _render_creature(species_id, S, face):
+def _render_creature(species_id, S, face, pose=0):
     B = int(S * 2.2)
-    png = _load_creature_png(species_id)
+    if pose:
+        from .companion_art import battle_pose
+        png = battle_pose(species_id, pose)
+    else:
+        png = _load_creature_png(species_id)
     if png is not None:
         # dedicated sprite art drops in here; procedural path below is the fallback
         return _fit_png_creature(png, B, face), B, B // 2
@@ -852,11 +856,11 @@ def creature_silhouette(species_id, size):
                                                          unsetcolor=(0, 0, 0, 0))
 
 
-def draw_creature(surf, species_id, cx, cy, S, face=1, bob=0, scale=1.0, flash=0.0):
+def draw_creature(surf, species_id, cx, cy, S, face=1, bob=0, scale=1.0, flash=0.0, pose=0):
     """Draw species centred at (cx, cy). S ~ body height in px.
     face = 1 faces right, -1 faces left. bob shifts vertically (animation)."""
     key = species_id, int(S), 1 if face >= 0 else -1
-    spr, B, cyc = _render_creature(*key)
+    spr, B, cyc = _render_creature(*key, pose) if pose and flash <= 0 else _render_creature(*key)
     if scale != 1.0:
         # The Bond Card animates one existing sprite at a changing size. Keep
         # those intermediate frames out of the regular creature sprite cache.

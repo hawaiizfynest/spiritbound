@@ -590,6 +590,8 @@ def _i(name, kind, value, price, battle, field, desc, catch_mult=1.0, *, held=No
 
 
 ITEMS = {
+    "trail_treat":   _i("Trail Treat", "material", 0, 75, False, False,
+                        "A honey cake. Use Shift / X in a companion profile to share it."),
     "salve":         _i("Salve", "heal_hp", 35, 50, True, True,
                         "Restores 35 HP to one Aether."),
     "greater_salve": _i("Greater Salve", "heal_hp", 90, 140, True, True,
@@ -632,7 +634,7 @@ ITEMS = {
 
 # Items offered by the shop, in order
 SHOP_STOCK = ["salve", "greater_salve", "ether", "antidote", "revive",
-              "bond_crystal", "prime_crystal"]
+              "bond_crystal", "prime_crystal", "trail_treat"]
 
 # Premium goods: pricey, and only stocked once you've earned some renown.
 RARE_STOCK = ["full_restore", "max_revive"]

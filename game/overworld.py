@@ -22,6 +22,8 @@ from .menus import (ChoiceState, DialogueState, StarterState, ShopState, CardUpg
 from . import dex, quests, world_art, navigation
 from .atlas import AtlasState, draw_report
 from .activities import FishingState, SignalGame
+from .companions import SanctuaryState, greeting
+from .companion_art import draw_follower
 from . import audio
 
 _DIRV = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
@@ -57,6 +59,12 @@ class OverworldState(State):
         self._entered_area()
 
     def _entered_area(self):
+        # Start behind the player when possible; never place a partner in a wall.
+        dx, dy = _DIRV[self.save.facing]
+        x, y = self.save.px, self.save.py
+        candidates = ((x-dx,y-dy), (x-dy,y+dx), (x+dy,y-dx))
+        self.companion_tile = next((p for p in candidates if not self._blocked(*p)
+                                    and p not in self.map.warps and p not in self.map.fixtures), None)
         navigation.record_position(self.save)
         self.report_time = 4.5 if self.map.wild_table(self.save.night) else 0.0
         self._last_night = self.save.night
@@ -72,7 +80,7 @@ class OverworldState(State):
         key = (self.px, self.py, qid, quests.status(save, qid), quests.step_index(save, qid),
                save.night, self._block_tile(), frozenset(save.flags), frozenset(save.dex_bonded),
                save.inventory.has('starwell_key'), save.inventory.has('spring_key'),
-               'tavi_shoalfin' in save.quests,
+               'tavi_shoalfin' in save.quests, tuple(a.species_id for a in save.party.members),
                tuple((h['x'], h['y']) for h in self._hunters.values()))
         if self._guide_key != key:
             pin = navigation.objective(save, qid, self._hunters)
@@ -180,6 +188,10 @@ class OverworldState(State):
         self.move_dur = (C.RUN_FRAMES if running else C.WALK_FRAMES) / C.FPS
 
     def _on_arrive(self, inp):
+        self.companion_tile = self.move_from
+        lead = self.save.party.lead
+        if lead:
+            lead.walk_step()
         self.px, self.py = self.move_to
         self._sync_save()
         navigation.record_position(self.save)
@@ -289,6 +301,9 @@ class OverworldState(State):
         warp = self.map.warp_at(x, y)
         if warp and self.map.char_at(x, y) in ("d", "e"):
             return "door", warp, "Enter" if self.map.char_at(x, y) == "d" else "Leave"
+        lead = self.save.party.lead
+        if self.save.show_follower and lead and self.companion_tile == (x, y):
+            return 'companion', lead, f'Check on {lead.name}'
         return None
 
     def _interact(self):
@@ -296,6 +311,11 @@ class OverworldState(State):
         if target is None:
             return False
         kind, obj, label = target
+        if kind == 'companion':
+            self.app.push(DialogueState(self.app, [greeting(obj, self.save.night),
+                          f'{obj.personality}   /   Friendship {obj.friendship} of 100   /   {obj.steps} steps together'],
+                          speaker=obj.name))
+            return True
         if kind == "chest":
             chest = obj
             from .data import ITEMS
@@ -325,6 +345,9 @@ class OverworldState(State):
         return self._use_fixture(obj)
 
     def _use_fixture(self, fixture):
+        if fixture.get('sanctuary'):
+            self.app.push(SanctuaryState(self.app))
+            return True
         if "talk_to" in fixture:
             npc = next(n for n in self.map.npcs if n["name"] == fixture["talk_to"])
             return self._talk(npc)
@@ -339,6 +362,20 @@ class OverworldState(State):
               or (need_quest and quests.status(self.save, need_quest) == quests.NOT_STARTED)):
             self.app.push(DialogueState(self.app, lines, speaker=fixture["name"]))
             return True
+        elif fixture.get('companion'):
+            lead = self.save.party.lead
+            needed = fixture.get('friendship', 0)
+            if not lead:
+                lines = ['Bring a healthy companion.']
+            elif lead.friendship < needed:
+                lines = [f'Your lead needs {needed} friendship. Walk together or share a Trail Treat in its profile.']
+            else:
+                before = lead.friendship
+                lead.befriend('quest')
+                self.save.set_flag(flag)
+                lines = [fixture['success'].format(name=lead.name),
+                         f'{lead.name} gained {lead.friendship-before} friendship.' if before < 100 else 'Your bond is unbreakable.',
+                         *quests.notify(self.save, 'flag', flag=flag)]
         elif fixture.get("encounters"):
             if self.save.party.first_healthy_index() is None:
                 lines = ["Bring a rested Aether before you cast a line."]
@@ -406,7 +443,7 @@ class OverworldState(State):
         """Start any quests this NPC offers; returns queued quest-start lines."""
         msgs = []
         for qid in npc.get("offers", []):
-            if not all(quests.is_done(self.save, req) for req in quests.QUESTS[qid].get("requires", ())):
+            if not quests.can_offer(self.save, qid):
                 continue
             started = quests.start(self.save, qid)
             if started:
@@ -527,6 +564,13 @@ class OverworldState(State):
             save.kindness += 1
         if npc.get("parley") and save.has_flag("bandit_spared"):
             lines = ["I’m keeping to my side of our bargain. The route stays open."]
+        if npc.get('report'):
+            qid = npc['offers'][0]
+            if quests.is_done(save, qid) or quests.step_index(save, qid) > 0:
+                lines = list(npc['report'])
+            elif not quests.can_offer(save, qid):
+                lines = ['Do you have a partner yet? Ask Mentor Wren in Vale.' if not save.party.lead
+                         else 'I heard a Pebblit crying at the clinic. Is it all right?']
         # quest givers + talk objectives
         lines += self._offer_quests(npc)
         lines += quests.notify(save, "talk", who=name)
@@ -718,6 +762,19 @@ class OverworldState(State):
             y = self.py * C.TILE
         return x, y
 
+    def _follower(self):
+        lead = self.save.party.lead
+        if not (lead and self.save.show_follower and self.companion_tile):
+            return None
+        x, y = self.companion_tile
+        if self._blocked(x, y) or abs(self.px-x)+abs(self.py-y) != 1:
+            return None
+        direction = self._ai.facing_toward(x, y, self.px, self.py)
+        t = min(1.0, self.move_t/self.move_dur) if self.moving else 0
+        pose = 1+lead.steps%2 if 0.1 < t < 0.92 else 0
+        return ((y+(self.py-y)*t)*C.TILE, (x+(self.px-x)*t)*C.TILE,
+                'partner', lead, (direction, pose))
+
     def _camera(self, ppx, ppy):
         cam_x = int(ppx + C.TILE / 2 - C.VIEW_W_PX / 2)
         cam_y = int(ppy + C.TILE / 2 - C.VIEW_H_PX / 2)
@@ -760,6 +817,9 @@ class OverworldState(State):
         visible = pygame.Rect(cam_x - margin, cam_y - margin,
                               world.get_width() + 2*margin, world.get_height() + 2*margin)
         drawables = [(ppy, ppx, "player", None, None)]
+        follower = self._follower()
+        if follower:
+            drawables.append(follower)
         puzzle = self.map.block_puzzle
         if puzzle:
             bx, by = self._block_tile()
@@ -796,6 +856,9 @@ class OverworldState(State):
                 stride = self.move_t / self.move_dur if self.moving else 0.0
                 pose = 1 + (sum(self.move_from) % 2) if 0.12 <= stride < 0.88 else 0
                 draw_player(world, sx, sy, self.facing, pose)
+            elif kind == 'partner':
+                direction, pose = hunter
+                draw_follower(world, obj.species_id, direction, pose, sx, sy, self.anim_t, obj.friendship)
             elif kind == "chest":
                 art = "open" if self.save.has_flag(obj["flag"]) else "chest"
                 world.blit(world_art.prop(art), (sx - tile // 2, sy - tile // 2))

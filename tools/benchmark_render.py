@@ -16,6 +16,7 @@ import pygame
 from game import config as C
 from game.atlas import AtlasState
 from game.battle import BattleState
+from game.companions import SanctuaryState, ProfileState
 from game.data import MOVES
 from game.entities import Aether, GameData
 from game.menus import DungeonMapState, IntroState, PauseMenuState, SaveSlotState, ShopState, TitleState
@@ -164,7 +165,18 @@ def main():
     village, guided = atlas_scene('vale', 8, 8, 'main', 1, True)
     local, field = atlas_scene('whisper', 2, 9, 'main', 2, True)
     local.save.explored['whisper'].update((x, 9) for x in range(1, 19))
+    for sid in ('rimehare', 'noctisk', 'pebblit', 'thornkin', 'coilume', 'palewing', 'kelpup'):
+        save.party.add(Aether(sid, 17))
+    save.party.lead.favorite = True
+    save.party.lead.friendship = 52
+    save.party.lead.steps = 1024
+    profile = ProfileState(app, save.party.lead)
+    sanctuary = SanctuaryState(app)
+    guided.save.party.add(Aether('cindle', 5))
+    guided.companion_tile = (7, 8)
     workloads = (
+        ('sanctuary', sanctuary.draw),
+        ('companion', profile.draw),
         ('atlas-start', first.draw),
         ('atlas-route', travel.draw),
         ('atlas-vale', village.draw),

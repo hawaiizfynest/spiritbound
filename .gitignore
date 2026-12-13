@@ -18,9 +18,12 @@ dist/
 spiritbound-save-*.tmp
 audio_status.txt
 
-# Working / handoff docs - kept local; README is the only doc published in the repo
+# Per-slot recovery copies and local handoff notes
+*_save.json.bak
+*_save_[23].json.bak
 *.md
 !README.md
+!ROADMAP.md
 
 # Claude Code local settings
 .claude/

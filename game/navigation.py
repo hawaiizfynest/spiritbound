@@ -101,7 +101,7 @@ def missions(save):
         if story and save.has_flag(story['need_flag']):
             offers.add(story['offer'])
         for qid in n.get('offers', ()):
-            if all(quests.is_done(save, q) for q in quests.QUESTS[qid].get('requires', ())):
+            if quests.can_offer(save, qid):
                 offers.add(qid)
     ids = [q for q in quests.QUESTS if quests.current_objective(save, q)
            or (q in offers and quests.status(save, q) == quests.NOT_STARTED)]
@@ -137,8 +137,11 @@ def _catalog(save, hunters):
         if not species['evolve'] or species['evolve'][1] not in missing:
             continue
         level, evolved = species['evolve']
-        if any(a.species_id == sid for a in save.party.members + save.party.reserve):
+        if any(a.species_id == sid for a in save.party.members):
             return Pin('whisper', None, f"Train {species['name']} to Lv {level} for {SPECIES[evolved]['name']}.", True)
+        if any(a.species_id == sid for a in save.party.reserve):
+            mid, fixture = next((mid, f) for mid, f in _objects('fixtures') if f.get('sanctuary'))
+            return Pin(mid, _xy(fixture), f"Withdraw {species['name']} for training.")
         catch = _habitat(save, sid, paths)
         if catch:
             return catch

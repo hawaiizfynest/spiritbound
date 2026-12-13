@@ -9,6 +9,7 @@ import pygame
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from game.data import SPECIES
+from game.companion_art import battle_pose, field_pose
 from game.maps import MAP_DEFS
 from game.ui import _char_png_for, _load_creature_png, _slug
 
@@ -23,10 +24,20 @@ def _creature_sheet(species_id):
     if img is None or not img.get_bounding_rect().height:
         raise ValueError(f"Missing or empty creature art for {species_id}")
     w, h = img.get_size()
-    sheet = pygame.Surface((w * 2, h), pygame.SRCALPHA)
-    sheet.blit(img, (0, 0))
-    sheet.blit(pygame.transform.flip(img, True, False), (w, 0))
-    return sheet, {"right_idle": [0, 0, w, h], "left_idle": [w, 0, w, h]}
+    sheet = pygame.Surface((max(w * 3, 128+w), h + max(96, h)), pygame.SRCALPHA)
+    frames = {}
+    for i, (name, sprite) in enumerate((('right_idle', img), ('left_idle', pygame.transform.flip(img, True, False)),
+                                        ('right_breathe', battle_pose(species_id, 1)))):
+        sheet.blit(sprite, (i*w, 0))
+        frames[name] = [i*w, 0, w, h]
+    for row, pose in enumerate(POSES):
+        for col, direction in enumerate(DIRECTIONS):
+            x, y = col*32, h+row*32
+            sheet.blit(field_pose(species_id, direction, row), (x,y))
+            frames[f'field_{direction}_{pose}'] = [x,y,32,32]
+    sheet.blit(battle_pose(species_id, 2), (128,h))
+    frames['right_strike'] = [128,h,w,h]
+    return sheet, frames
 
 
 def _character_sheet(key):

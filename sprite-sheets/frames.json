@@ -25,6 +25,90 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
@@ -37,6 +121,90 @@
             "left_idle": [
               64,
               0,
+              64,
+              64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
               64,
               64
             ]
@@ -57,18 +225,186 @@
               0,
               64,
               64
-            ]
-          },
-          "atlas_frames": {
-            "right_idle": [
+            ],
+            "right_breathe": [
               128,
               0,
               64,
               64
             ],
-            "left_idle": [
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
               192,
               0,
+              64,
+              64
+            ],
+            "left_idle": [
+              256,
+              0,
+              64,
+              64
+            ],
+            "right_breathe": [
+              320,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              192,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              224,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              256,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              288,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              192,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              224,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              256,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              288,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              192,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              224,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              256,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              288,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              320,
+              64,
               64,
               64
             ]
@@ -89,18 +425,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              256,
+              384,
               0,
               64,
               64
             ],
             "left_idle": [
-              320,
+              448,
               0,
+              64,
+              64
+            ],
+            "right_breathe": [
+              512,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              384,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              416,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              448,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              480,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              384,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              416,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              448,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              480,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              384,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              416,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              448,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              480,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              512,
+              64,
               64,
               64
             ]
@@ -121,18 +625,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              384,
+              576,
               0,
               64,
               64
             ],
             "left_idle": [
-              448,
+              640,
               0,
+              64,
+              64
+            ],
+            "right_breathe": [
+              704,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              576,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              608,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              640,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              672,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              576,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              608,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              640,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              672,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              576,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              608,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              640,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              672,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              704,
+              64,
               64,
               64
             ]
@@ -153,18 +825,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              512,
+              768,
               0,
               64,
               64
             ],
             "left_idle": [
-              576,
+              832,
               0,
+              64,
+              64
+            ],
+            "right_breathe": [
+              896,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              768,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              800,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              832,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              864,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              768,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              800,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              832,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              864,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              768,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              800,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              832,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              864,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              896,
+              64,
               64,
               64
             ]
@@ -185,18 +1025,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              640,
+              960,
               0,
               64,
               64
             ],
             "left_idle": [
-              704,
+              1024,
               0,
+              64,
+              64
+            ],
+            "right_breathe": [
+              1088,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              960,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              992,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              1024,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              1056,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              960,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              992,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              1024,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              1056,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              960,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              992,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              1024,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              1056,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              1088,
+              64,
               64,
               64
             ]
@@ -217,18 +1225,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
               0,
-              64,
+              160,
               64,
               64
             ],
             "left_idle": [
               64,
+              160,
               64,
+              64
+            ],
+            "right_breathe": [
+              128,
+              160,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              224,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              224,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              224,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              224,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              256,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              256,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              256,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              256,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              288,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              288,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              288,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              288,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              224,
               64,
               64
             ]
@@ -249,18 +1425,186 @@
               0,
               64,
               64
-            ]
-          },
-          "atlas_frames": {
-            "right_idle": [
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
               128,
               64,
               64,
               64
+            ]
+          },
+          "atlas_frames": {
+            "right_idle": [
+              192,
+              160,
+              64,
+              64
             ],
             "left_idle": [
-              192,
+              256,
+              160,
               64,
+              64
+            ],
+            "right_breathe": [
+              320,
+              160,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              192,
+              224,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              224,
+              224,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              256,
+              224,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              288,
+              224,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              192,
+              256,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              224,
+              256,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              256,
+              256,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              288,
+              256,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              192,
+              288,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              224,
+              288,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              256,
+              288,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              288,
+              288,
+              32,
+              32
+            ],
+            "right_strike": [
+              320,
+              224,
               64,
               64
             ]
@@ -281,18 +1625,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              256,
-              64,
+              384,
+              160,
               64,
               64
             ],
             "left_idle": [
-              320,
+              448,
+              160,
               64,
+              64
+            ],
+            "right_breathe": [
+              512,
+              160,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              384,
+              224,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              416,
+              224,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              448,
+              224,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              480,
+              224,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              384,
+              256,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              416,
+              256,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              448,
+              256,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              480,
+              256,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              384,
+              288,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              416,
+              288,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              448,
+              288,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              480,
+              288,
+              32,
+              32
+            ],
+            "right_strike": [
+              512,
+              224,
               64,
               64
             ]
@@ -313,18 +1825,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              384,
-              64,
+              576,
+              160,
               64,
               64
             ],
             "left_idle": [
-              448,
+              640,
+              160,
               64,
+              64
+            ],
+            "right_breathe": [
+              704,
+              160,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              576,
+              224,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              608,
+              224,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              640,
+              224,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              672,
+              224,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              576,
+              256,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              608,
+              256,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              640,
+              256,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              672,
+              256,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              576,
+              288,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              608,
+              288,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              640,
+              288,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              672,
+              288,
+              32,
+              32
+            ],
+            "right_strike": [
+              704,
+              224,
               64,
               64
             ]
@@ -345,18 +2025,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              512,
-              64,
+              768,
+              160,
               64,
               64
             ],
             "left_idle": [
-              576,
+              832,
+              160,
               64,
+              64
+            ],
+            "right_breathe": [
+              896,
+              160,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              768,
+              224,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              800,
+              224,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              832,
+              224,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              864,
+              224,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              768,
+              256,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              800,
+              256,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              832,
+              256,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              864,
+              256,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              768,
+              288,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              800,
+              288,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              832,
+              288,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              864,
+              288,
+              32,
+              32
+            ],
+            "right_strike": [
+              896,
+              224,
               64,
               64
             ]
@@ -377,18 +2225,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              640,
-              64,
+              960,
+              160,
               64,
               64
             ],
             "left_idle": [
-              704,
+              1024,
+              160,
               64,
+              64
+            ],
+            "right_breathe": [
+              1088,
+              160,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              960,
+              224,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              992,
+              224,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              1024,
+              224,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              1056,
+              224,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              960,
+              256,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              992,
+              256,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              1024,
+              256,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              1056,
+              256,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              960,
+              288,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              992,
+              288,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              1024,
+              288,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              1056,
+              288,
+              32,
+              32
+            ],
+            "right_strike": [
+              1088,
+              224,
               64,
               64
             ]
@@ -409,18 +2425,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
               0,
-              128,
+              320,
               64,
               64
             ],
             "left_idle": [
               64,
+              320,
+              64,
+              64
+            ],
+            "right_breathe": [
               128,
+              320,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              384,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              384,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              384,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              384,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              416,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              416,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              416,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              416,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              448,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              448,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              448,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              448,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              384,
               64,
               64
             ]
@@ -441,18 +2625,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              128,
-              128,
+              192,
+              320,
               64,
               64
             ],
             "left_idle": [
+              256,
+              320,
+              64,
+              64
+            ],
+            "right_breathe": [
+              320,
+              320,
+              64,
+              64
+            ],
+            "field_down_idle": [
               192,
-              128,
+              384,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              224,
+              384,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              256,
+              384,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              288,
+              384,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              192,
+              416,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              224,
+              416,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              256,
+              416,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              288,
+              416,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              192,
+              448,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              224,
+              448,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              256,
+              448,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              288,
+              448,
+              32,
+              32
+            ],
+            "right_strike": [
+              320,
+              384,
               64,
               64
             ]
@@ -473,18 +2825,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              256,
-              128,
+              384,
+              320,
               64,
               64
             ],
             "left_idle": [
+              448,
               320,
-              128,
+              64,
+              64
+            ],
+            "right_breathe": [
+              512,
+              320,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              384,
+              384,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              416,
+              384,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              448,
+              384,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              480,
+              384,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              384,
+              416,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              416,
+              416,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              448,
+              416,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              480,
+              416,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              384,
+              448,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              416,
+              448,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              448,
+              448,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              480,
+              448,
+              32,
+              32
+            ],
+            "right_strike": [
+              512,
+              384,
               64,
               64
             ]
@@ -505,18 +3025,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              384,
-              128,
+              576,
+              320,
               64,
               64
             ],
             "left_idle": [
+              640,
+              320,
+              64,
+              64
+            ],
+            "right_breathe": [
+              704,
+              320,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              576,
+              384,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              608,
+              384,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              640,
+              384,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              672,
+              384,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              576,
+              416,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              608,
+              416,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              640,
+              416,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              672,
+              416,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              576,
               448,
-              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              608,
+              448,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              640,
+              448,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              672,
+              448,
+              32,
+              32
+            ],
+            "right_strike": [
+              704,
+              384,
               64,
               64
             ]
@@ -537,18 +3225,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              512,
-              128,
+              768,
+              320,
               64,
               64
             ],
             "left_idle": [
-              576,
-              128,
+              832,
+              320,
+              64,
+              64
+            ],
+            "right_breathe": [
+              896,
+              320,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              768,
+              384,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              800,
+              384,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              832,
+              384,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              864,
+              384,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              768,
+              416,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              800,
+              416,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              832,
+              416,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              864,
+              416,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              768,
+              448,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              800,
+              448,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              832,
+              448,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              864,
+              448,
+              32,
+              32
+            ],
+            "right_strike": [
+              896,
+              384,
               64,
               64
             ]
@@ -569,18 +3425,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              640,
-              128,
+              960,
+              320,
               64,
               64
             ],
             "left_idle": [
-              704,
-              128,
+              1024,
+              320,
+              64,
+              64
+            ],
+            "right_breathe": [
+              1088,
+              320,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              960,
+              384,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              992,
+              384,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              1024,
+              384,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              1056,
+              384,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              960,
+              416,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              992,
+              416,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              1024,
+              416,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              1056,
+              416,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              960,
+              448,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              992,
+              448,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              1024,
+              448,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              1056,
+              448,
+              32,
+              32
+            ],
+            "right_strike": [
+              1088,
+              384,
               64,
               64
             ]
@@ -601,18 +3625,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
               0,
-              192,
+              480,
               64,
               64
             ],
             "left_idle": [
               64,
-              192,
+              480,
+              64,
+              64
+            ],
+            "right_breathe": [
+              128,
+              480,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              544,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              544,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              544,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              544,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              576,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              576,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              576,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              576,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              608,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              608,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              608,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              608,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              544,
               64,
               64
             ]
@@ -633,18 +3825,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              128,
               192,
+              480,
               64,
               64
             ],
             "left_idle": [
+              256,
+              480,
+              64,
+              64
+            ],
+            "right_breathe": [
+              320,
+              480,
+              64,
+              64
+            ],
+            "field_down_idle": [
               192,
+              544,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              224,
+              544,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              256,
+              544,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              288,
+              544,
+              32,
+              32
+            ],
+            "field_down_step_1": [
               192,
+              576,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              224,
+              576,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              256,
+              576,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              288,
+              576,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              192,
+              608,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              224,
+              608,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              256,
+              608,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              288,
+              608,
+              32,
+              32
+            ],
+            "right_strike": [
+              320,
+              544,
               64,
               64
             ]
@@ -665,18 +4025,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              256,
-              192,
+              384,
+              480,
               64,
               64
             ],
             "left_idle": [
-              320,
-              192,
+              448,
+              480,
+              64,
+              64
+            ],
+            "right_breathe": [
+              512,
+              480,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              384,
+              544,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              416,
+              544,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              448,
+              544,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              480,
+              544,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              384,
+              576,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              416,
+              576,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              448,
+              576,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              480,
+              576,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              384,
+              608,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              416,
+              608,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              448,
+              608,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              480,
+              608,
+              32,
+              32
+            ],
+            "right_strike": [
+              512,
+              544,
               64,
               64
             ]
@@ -697,18 +4225,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              384,
-              192,
+              576,
+              480,
               64,
               64
             ],
             "left_idle": [
-              448,
-              192,
+              640,
+              480,
+              64,
+              64
+            ],
+            "right_breathe": [
+              704,
+              480,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              576,
+              544,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              608,
+              544,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              640,
+              544,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              672,
+              544,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              576,
+              576,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              608,
+              576,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              640,
+              576,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              672,
+              576,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              576,
+              608,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              608,
+              608,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              640,
+              608,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              672,
+              608,
+              32,
+              32
+            ],
+            "right_strike": [
+              704,
+              544,
               64,
               64
             ]
@@ -729,18 +4425,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              512,
-              192,
+              768,
+              480,
               64,
               64
             ],
             "left_idle": [
+              832,
+              480,
+              64,
+              64
+            ],
+            "right_breathe": [
+              896,
+              480,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              768,
+              544,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              800,
+              544,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              832,
+              544,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              864,
+              544,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              768,
               576,
-              192,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              800,
+              576,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              832,
+              576,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              864,
+              576,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              768,
+              608,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              800,
+              608,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              832,
+              608,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              864,
+              608,
+              32,
+              32
+            ],
+            "right_strike": [
+              896,
+              544,
               64,
               64
             ]
@@ -761,18 +4625,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              640,
-              192,
+              960,
+              480,
               64,
               64
             ],
             "left_idle": [
-              704,
-              192,
+              1024,
+              480,
+              64,
+              64
+            ],
+            "right_breathe": [
+              1088,
+              480,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              960,
+              544,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              992,
+              544,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              1024,
+              544,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              1056,
+              544,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              960,
+              576,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              992,
+              576,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              1024,
+              576,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              1056,
+              576,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              960,
+              608,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              992,
+              608,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              1024,
+              608,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              1056,
+              608,
+              32,
+              32
+            ],
+            "right_strike": [
+              1088,
+              544,
               64,
               64
             ]
@@ -793,18 +4825,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
               0,
-              256,
+              640,
               64,
               64
             ],
             "left_idle": [
               64,
-              256,
+              640,
+              64,
+              64
+            ],
+            "right_breathe": [
+              128,
+              640,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              704,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              704,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              704,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              704,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              736,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              736,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              736,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              736,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              768,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              768,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              768,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              768,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              704,
               64,
               64
             ]
@@ -825,18 +5025,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              128,
-              256,
+              192,
+              640,
               64,
               64
             ],
             "left_idle": [
-              192,
               256,
+              640,
+              64,
+              64
+            ],
+            "right_breathe": [
+              320,
+              640,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              192,
+              704,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              224,
+              704,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              256,
+              704,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              288,
+              704,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              192,
+              736,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              224,
+              736,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              256,
+              736,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              288,
+              736,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              192,
+              768,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              224,
+              768,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              256,
+              768,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              288,
+              768,
+              32,
+              32
+            ],
+            "right_strike": [
+              320,
+              704,
               64,
               64
             ]
@@ -857,18 +5225,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              256,
-              256,
+              384,
+              640,
               64,
               64
             ],
             "left_idle": [
-              320,
-              256,
+              448,
+              640,
+              64,
+              64
+            ],
+            "right_breathe": [
+              512,
+              640,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              384,
+              704,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              416,
+              704,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              448,
+              704,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              480,
+              704,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              384,
+              736,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              416,
+              736,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              448,
+              736,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              480,
+              736,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              384,
+              768,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              416,
+              768,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              448,
+              768,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              480,
+              768,
+              32,
+              32
+            ],
+            "right_strike": [
+              512,
+              704,
               64,
               64
             ]
@@ -889,18 +5425,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              384,
-              256,
+              576,
+              640,
               64,
               64
             ],
             "left_idle": [
-              448,
-              256,
+              640,
+              640,
+              64,
+              64
+            ],
+            "right_breathe": [
+              704,
+              640,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              576,
+              704,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              608,
+              704,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              640,
+              704,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              672,
+              704,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              576,
+              736,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              608,
+              736,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              640,
+              736,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              672,
+              736,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              576,
+              768,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              608,
+              768,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              640,
+              768,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              672,
+              768,
+              32,
+              32
+            ],
+            "right_strike": [
+              704,
+              704,
               64,
               64
             ]
@@ -921,18 +5625,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              512,
-              256,
+              768,
+              640,
               64,
               64
             ],
             "left_idle": [
-              576,
-              256,
+              832,
+              640,
+              64,
+              64
+            ],
+            "right_breathe": [
+              896,
+              640,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              768,
+              704,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              800,
+              704,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              832,
+              704,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              864,
+              704,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              768,
+              736,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              800,
+              736,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              832,
+              736,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              864,
+              736,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              768,
+              768,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              800,
+              768,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              832,
+              768,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              864,
+              768,
+              32,
+              32
+            ],
+            "right_strike": [
+              896,
+              704,
               64,
               64
             ]
@@ -953,18 +5825,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
+              960,
               640,
-              256,
               64,
               64
             ],
             "left_idle": [
+              1024,
+              640,
+              64,
+              64
+            ],
+            "right_breathe": [
+              1088,
+              640,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              960,
               704,
-              256,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              992,
+              704,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              1024,
+              704,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              1056,
+              704,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              960,
+              736,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              992,
+              736,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              1024,
+              736,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              1056,
+              736,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              960,
+              768,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              992,
+              768,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              1024,
+              768,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              1056,
+              768,
+              32,
+              32
+            ],
+            "right_strike": [
+              1088,
+              704,
               64,
               64
             ]
@@ -985,18 +6025,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
               0,
-              320,
+              800,
               64,
               64
             ],
             "left_idle": [
               64,
-              320,
+              800,
+              64,
+              64
+            ],
+            "right_breathe": [
+              128,
+              800,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              864,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              864,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              864,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              864,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              896,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              896,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              896,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              896,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              928,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              928,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              928,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              928,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              864,
               64,
               64
             ]
@@ -1017,18 +6225,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              128,
-              320,
+              192,
+              800,
               64,
               64
             ],
             "left_idle": [
-              192,
+              256,
+              800,
+              64,
+              64
+            ],
+            "right_breathe": [
               320,
+              800,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              192,
+              864,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              224,
+              864,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              256,
+              864,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              288,
+              864,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              192,
+              896,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              224,
+              896,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              256,
+              896,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              288,
+              896,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              192,
+              928,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              224,
+              928,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              256,
+              928,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              288,
+              928,
+              32,
+              32
+            ],
+            "right_strike": [
+              320,
+              864,
               64,
               64
             ]
@@ -1049,18 +6425,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              256,
-              320,
+              384,
+              800,
               64,
               64
             ],
             "left_idle": [
-              320,
-              320,
+              448,
+              800,
+              64,
+              64
+            ],
+            "right_breathe": [
+              512,
+              800,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              384,
+              864,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              416,
+              864,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              448,
+              864,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              480,
+              864,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              384,
+              896,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              416,
+              896,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              448,
+              896,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              480,
+              896,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              384,
+              928,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              416,
+              928,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              448,
+              928,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              480,
+              928,
+              32,
+              32
+            ],
+            "right_strike": [
+              512,
+              864,
               64,
               64
             ]
@@ -1081,18 +6625,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              384,
-              320,
+              576,
+              800,
               64,
               64
             ],
             "left_idle": [
-              448,
-              320,
+              640,
+              800,
+              64,
+              64
+            ],
+            "right_breathe": [
+              704,
+              800,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              576,
+              864,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              608,
+              864,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              640,
+              864,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              672,
+              864,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              576,
+              896,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              608,
+              896,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              640,
+              896,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              672,
+              896,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              576,
+              928,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              608,
+              928,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              640,
+              928,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              672,
+              928,
+              32,
+              32
+            ],
+            "right_strike": [
+              704,
+              864,
               64,
               64
             ]
@@ -1113,18 +6825,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              512,
-              320,
+              768,
+              800,
               64,
               64
             ],
             "left_idle": [
-              576,
-              320,
+              832,
+              800,
+              64,
+              64
+            ],
+            "right_breathe": [
+              896,
+              800,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              768,
+              864,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              800,
+              864,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              832,
+              864,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              864,
+              864,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              768,
+              896,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              800,
+              896,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              832,
+              896,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              864,
+              896,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              768,
+              928,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              800,
+              928,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              832,
+              928,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              864,
+              928,
+              32,
+              32
+            ],
+            "right_strike": [
+              896,
+              864,
               64,
               64
             ]
@@ -1145,18 +7025,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              640,
-              320,
+              960,
+              800,
               64,
               64
             ],
             "left_idle": [
-              704,
-              320,
+              1024,
+              800,
+              64,
+              64
+            ],
+            "right_breathe": [
+              1088,
+              800,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              960,
+              864,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              992,
+              864,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              1024,
+              864,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              1056,
+              864,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              960,
+              896,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              992,
+              896,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              1024,
+              896,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              1056,
+              896,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              960,
+              928,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              992,
+              928,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              1024,
+              928,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              1056,
+              928,
+              32,
+              32
+            ],
+            "right_strike": [
+              1088,
+              864,
               64,
               64
             ]
@@ -1177,18 +7225,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
               0,
-              384,
+              960,
               64,
               64
             ],
             "left_idle": [
               64,
-              384,
+              960,
+              64,
+              64
+            ],
+            "right_breathe": [
+              128,
+              960,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              1024,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              1024,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              1024,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              1024,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              1056,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              1056,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              1056,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              1056,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              1088,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              1088,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              1088,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              1088,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              1024,
               64,
               64
             ]
@@ -1209,18 +7425,186 @@
               0,
               64,
               64
+            ],
+            "right_breathe": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "field_down_idle": [
+              0,
+              64,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              32,
+              64,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              64,
+              64,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              96,
+              64,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              0,
+              96,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              32,
+              96,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              64,
+              96,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              96,
+              96,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              0,
+              128,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              32,
+              128,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              64,
+              128,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              96,
+              128,
+              32,
+              32
+            ],
+            "right_strike": [
+              128,
+              64,
+              64,
+              64
             ]
           },
           "atlas_frames": {
             "right_idle": [
-              128,
-              384,
+              192,
+              960,
               64,
               64
             ],
             "left_idle": [
+              256,
+              960,
+              64,
+              64
+            ],
+            "right_breathe": [
+              320,
+              960,
+              64,
+              64
+            ],
+            "field_down_idle": [
               192,
-              384,
+              1024,
+              32,
+              32
+            ],
+            "field_up_idle": [
+              224,
+              1024,
+              32,
+              32
+            ],
+            "field_right_idle": [
+              256,
+              1024,
+              32,
+              32
+            ],
+            "field_left_idle": [
+              288,
+              1024,
+              32,
+              32
+            ],
+            "field_down_step_1": [
+              192,
+              1056,
+              32,
+              32
+            ],
+            "field_up_step_1": [
+              224,
+              1056,
+              32,
+              32
+            ],
+            "field_right_step_1": [
+              256,
+              1056,
+              32,
+              32
+            ],
+            "field_left_step_1": [
+              288,
+              1056,
+              32,
+              32
+            ],
+            "field_down_step_2": [
+              192,
+              1088,
+              32,
+              32
+            ],
+            "field_up_step_2": [
+              224,
+              1088,
+              32,
+              32
+            ],
+            "field_right_step_2": [
+              256,
+              1088,
+              32,
+              32
+            ],
+            "field_left_step_2": [
+              288,
+              1088,
+              32,
+              32
+            ],
+            "right_strike": [
+              320,
+              1024,
               64,
               64
             ]

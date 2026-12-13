@@ -763,7 +763,7 @@ class BattleState(State):
                 self.msg(f"Gotcha! {foe.name} was bonded!", on_show=lambda: audio.sfx("catch"))
                 dest = self.party.add(foe)
                 if dest == "reserve":
-                    self.msg(f"Your team is full - {foe.name} waits in reserve.")
+                    self.msg(f"Team full. Find {foe.name} at the Sanctuary in Vale Clinic.")
                 self._award_char_xp(foe.level * 3 + 5)
                 self.app.save.dex_bond(foe.species_id)
                 self._quest_bond(foe)
@@ -1021,6 +1021,9 @@ class BattleState(State):
 
     def _finish(self):
         self._done = True
+        if self.outcome == 'win':
+            for member in self._living_players():
+                member.befriend('win')
         # poison/stage changes never persist outside battle
         for a in self.party.members:
             a.reset_battle()
@@ -1640,7 +1643,8 @@ class BattleState(State):
                 continue
             ldx, ldy = self._lunge(fx["lunge"], 0.32, -21, 12)
             draw_creature(surf, foe.species_id, ex + ldx + coff, ey + ldy, 40,
-                          face=-1, bob=bob, flash=fx["flash"])
+                          face=-1, bob=bob, flash=fx["flash"],
+                          pose=2 if fx['lunge'] > 0 else int(self.bob_t*3+slot)%2)
             self._status_fx(surf, ex + ldx + coff, ey + ldy, 40, foe.status)
             # target cursor over the aimed-at foe (only when more than one)
             if self.phase in ("fight_target", "bond_target") and n > 1 and foe is aimed and not foe.fainted:
@@ -1658,7 +1662,8 @@ class BattleState(State):
             flash = fx["flash"] if self.field_size > 1 else self.flash_p
             pdx, pdy = self._lunge(lunge, 0.32, 21, -12)
             draw_creature(surf, member.species_id, x + pdx, y + pdy, size,
-                          face=1, bob=-bob, flash=flash)
+                          face=1, bob=-bob, flash=flash,
+                          pose=2 if lunge > 0 else int(self.bob_t*3+1)%2)
             self._status_fx(surf, x + pdx, y + pdy, size, member.status)
         self._draw_weather(surf)
         if self._victory_t is not None and self._victory_t < 0.8:

@@ -104,6 +104,11 @@ COAST_MAPS = {
         ],
         "fixtures": [
             {"x": 17, "y": 7, "art": "tablet", "name": "Play Signal Corner", "signal_game": True},
+            {"x": 24, "y": 13, "art": "cache", "name": "Striped shell", "companion": True,
+             "need_quest": "shell_song", "flag": "heard_shell", "friendship": 5,
+             "lines": ["A striped shell. Someone has scratched a little musical note into its side."],
+             "success": "You hold the shell up to {name}. Together you hum the two notes from Vale. The sea answers with a third.",
+             "after": ["A three-note melody drifts up from the sand."]},
             {"x": 31, "y": 8, "art": "fish", "name": "Cast a line",
              "lines": ["Borrow a line from Tavi before you try the fishing spot."], "need_quest": "tavi_shoalfin",
              "encounters": [("shoalfin", 65, 5, 5), ("finnow", 25, 5, 6), ("brineback", 10, 5, 6)]},

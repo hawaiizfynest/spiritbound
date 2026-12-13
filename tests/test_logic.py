@@ -2962,6 +2962,287 @@ def test_atlas_catalog_guides_bonding_evolution_and_turn_in():
 
 
 # ---------------------------------------------------------------------------
+# Companion update
+# ---------------------------------------------------------------------------
+def test_recovery_keeps_previous_valid_slot_and_never_writes_on_preview():
+    from tempfile import TemporaryDirectory
+    from pathlib import Path
+    from unittest.mock import Mock
+    from game.save_slots import slot_path, backup_path, preview_slot, load_slot
+    from game.menus import TitleState, SaveSlotState
+    with TemporaryDirectory() as root:
+        base = Path(root) / 'spiritbound_save.json'
+        path = slot_path(base, 2)
+        save = _save_with([('cindle', 7)])
+        save.save_to_file(path)
+        previous = path.read_bytes()
+        save.money += 10
+        save.save_to_file(path)
+        bak = backup_path(path)
+        assert bak.read_bytes() == previous and not backup_path(base).exists()
+        assert preview_slot(path)[0].money == 510
+        path.write_bytes(b'{bad')
+        app = _StubApp(save)
+        app.first_save_path = base
+        title = Mock()
+        slots = SaveSlotState(app, title, new=False)
+        assert 'Backup' in slots.menu.items[1].right
+        slots.menu.index = 1
+        slots.update(_menu_input(action='confirm'), 0)
+        target, recovered = title._continue.call_args.args
+        assert target == path and recovered.money == 500 and path.read_bytes() == b'{bad'
+        recovered.money = 864
+        recovered.save_to_file(target)
+        assert load_slot(path).money == 864 and bak.read_bytes() == previous
+        path.unlink()
+        assert TitleState(app)._save_exists() and preview_slot(path)[1]
+        bak.write_bytes(b'{}')
+        assert preview_slot(path) == (None, False)
+
+
+def test_sanctuary_transfers_exact_duplicates_without_losing_charms():
+    party = _save_with([('cindle', 6)]*8).party
+    first, other = party.members[0], party.reserve[1]
+    other.nickname, other.held_item = 'Gold', 'moss_charm'
+    assert not party.transfer(incoming=other)
+    assert party.transfer(first, other) and party.members[0] is other and party.reserve[1] is first
+    assert party.transfer(other) and other in party.reserve
+    assert party.transfer(incoming=other) and other.held_item == 'moss_charm'
+    for a in party.members[:-1] + party.reserve:
+        a.hp = 0
+    assert not party.transfer(other) and not party.transfer(other, first)
+    assert party.lead is other and len(set(party.members + party.reserve)) == 8
+
+
+def test_sanctuary_clinic_input_search_paging_and_cancel():
+    from game.companions import SanctuaryState
+    save = _save_with([('sprigit', 5)]*12 + [('cindle', 6)])
+    world = _world_at(save, 'clinic_in', 2, 4, 'up')
+    assert world._interact()
+    box = world.app.stack[-1]
+    assert isinstance(box, SanctuaryState)
+    member = save.party.reserve[-1]
+    member.nickname, member.favorite = 'Mango', True
+    box.update(_menu_input(action='menu'), 0)
+    assert box.index[1] == 6
+    box.update(_menu_input(action='confirm'), 0)
+    box.update(_menu_input(action='cancel'), 0)
+    assert box.pending is None and member in save.party.reserve
+    box.update(_menu_input(action='start'), 0)
+    box.draw(pygame.Surface((800,576)))
+    box.update(_menu_input('down'), 0)
+    box.update(_menu_input('right'), 0)
+    box.update(_menu_input('down'), 0)
+    for _ in range(6):
+        box.update(_menu_input('right'), 0)
+    box.update(_menu_input('down'), 0)
+    box.update(_menu_input(action='confirm'), 0)
+    box.update(_menu_input(action='cancel'), 0)
+    box._search('ang')
+    assert box.results() == [member]
+    box._search('cind')
+    assert box.results() == [member]
+    box.update(_menu_input(action='confirm'), 0)
+    box.update(_menu_input(action='confirm'), 0)
+    box.draw(pygame.Surface((800,576)))
+    assert save.party.members[0] is member and not box.results()
+
+
+def test_companion_traits_persist_in_stash_and_migrate_from_old_saves():
+    save = _save_with([('sprigit', 5), ('cindle', 7)])
+    old = save.serialize()
+    for a in old['party']['members']:
+        for key in ('favorite', 'personality', 'steps', 'friendship'):
+            del a[key]
+    del old['show_follower']
+    first, second = GameData.from_dict(old), GameData.from_dict(old)
+    a = first.party.members[1]
+    assert first.show_follower and a.personality == second.party.members[1].personality
+    assert not a.favorite and a.friendship == a.steps == 0
+    a.favorite, a.nickname, a.steps, a.friendship = True, 'Berry', 101, 43
+    assert not first.release(a)
+    first.rob('thief')
+    restored = GameData.from_dict(first.serialize())
+    assert restored.recover_stash('thief') and restored.party.members[1].serialize() == a.serialize()
+
+
+def test_profile_nickname_favorite_and_treat_from_party():
+    from game.menus import PauseMenuState
+    from game.companions import ProfileState
+    save = _save_with([('cindle', 15), ('finnow', 10)], trail_treat=2)
+    app = _StubApp(save)
+    menu = PauseMenuState(app)
+    app.push(menu)
+    menu._build_party()
+    screen = pygame.Surface((800,576))
+    menu.draw(screen)
+    menu.update(_menu_input(action='map'), 0)
+    profile = app.stack[-1]
+    assert isinstance(profile, ProfileState)
+    profile.update(_menu_input(action='confirm'), 0)
+    keyboard = app.stack[-1]
+    keyboard.draw(screen)
+    for action in ('confirm', 'confirm', 'run', 'start'):
+        keyboard.update(_menu_input(action=action), 0)
+    lead = save.party.lead
+    assert lead.nickname == 'A' and app.stack[-1] is profile
+    profile.update(_menu_input(action='menu'), 0)
+    profile.update(_menu_input(action='run'), 0)
+    profile.draw(screen)
+    assert lead.favorite and lead.friendship == 3 and save.inventory.count('trail_treat') == 1
+    lead.befriend('quest')
+    for _ in range(100):
+        lead.befriend('walk')
+    profile.update(_menu_input(action='run'), 0)
+    assert lead.friendship == 100 and save.inventory.count('trail_treat') == 1
+    profile.update(_menu_input(action='cancel'), 0)
+    menu.update(_menu_input(action='run'), 0)
+    assert app.stack[-1] is menu and 'protected' in menu.msg
+    lead.gain_xp(xp_for_level(16)-lead.xp)
+    assert lead.species_id == 'pyrachs' and lead.name == 'A' and lead.favorite
+    assert GameData.from_dict(save.serialize()).party.lead.friendship == 100
+
+
+def test_companion_friendship_walk_care_win_and_follower_option():
+    from game.menus import PauseMenuState
+    save = _save_with([('sprigit', 7), ('finnow', 5)])
+    a, b = save.party.members
+    a.personality = 'Brave'
+    for _ in range(32):
+        a.walk_step()
+    assert a.friendship == 1 and b.friendship == 0
+    a.take_damage(4)
+    save.party.heal_all()
+    save.party.heal_all()
+    assert a.friendship == 2
+    app = _StubApp(save)
+    battle = BattleState(app, [Aether('finnow', 4)])
+    app.push(battle)
+    battle.outcome = 'win'
+    battle._finish()
+    assert a.friendship == 5 and b.friendship == 0
+    menu = PauseMenuState(app)
+    menu._build_settings()
+    menu.menu.index = 3
+    menu.update(_menu_input(action='confirm'), 0)
+    assert not GameData.from_dict(save.serialize()).show_follower
+
+
+def test_companion_quests_actual_interactions_gates_rewards_and_routes():
+    from game import navigation as nav
+    save = GameData()
+    assert 'pond_echo' not in nav.missions(save)
+    save.party.add(Aether('cindle', 8))
+    save.party.add(Aether('finnow', 5))
+    save.started = True
+    assert 'pond_echo' in nav.missions(save) and 'shell_song' not in nav.missions(save)
+
+    def interact(mid, x, y, face):
+        world = _world_at(save, mid, x, y, face)
+        assert world._interact()
+        assert _dismiss_world_dialogue(world) is world
+
+    interact('vale', 12, 8, 'right')
+    assert not save.has_flag('heard_pond')
+    interact('clinic_in', 9, 5, 'right')
+    assert nav.objective(save, 'pond_echo').tile == (13,8)
+    save.tracked_quest = 'pond_echo'
+    interact('vale', 12, 8, 'right')
+    interact('vale', 12, 8, 'right')
+    assert save.party.lead.friendship == 5 and nav.objective(save, 'pond_echo').area == 'clinic_in'
+    interact('clinic_in', 9, 5, 'right')
+    assert Q.is_done(save, 'pond_echo') and save.tracked_quest is None and save.inventory.count('trail_treat') == 2
+    assert 'shell_song' in nav.missions(save)
+    interact('house_in', 4, 5, 'left')
+    assert nav.objective(save, 'shell_song').tile == (24,13)
+    save.party.members.reverse()
+    interact('saltwind', 24, 12, 'down')
+    assert not save.has_flag('heard_shell')
+    save.party.members.reverse()
+    save.show_follower = False
+    interact('saltwind', 24, 12, 'down')
+    save = GameData.from_dict(save.serialize())
+    assert nav.objective(save, 'shell_song').area == 'house_in'
+    interact('house_in', 4, 5, 'left')
+    interact('house_in', 4, 5, 'left')
+    assert Q.is_done(save, 'shell_song') and save.inventory.count('sigil_shard') == 1
+    assert save.party.lead.friendship == 10 and save.money == 920
+
+
+def test_companion_tracks_steps_turns_warps_and_party_swaps():
+    from types import SimpleNamespace
+    save = _save_with([('driblet', 8), ('cindle', 5)])
+    world = _world_at(save, 'vale', 8, 8, 'right')
+    assert world.companion_tile == (7,8) and not world._blocked(7,8)
+    inp = SimpleNamespace(pressed=lambda key: False, down=lambda key: False)
+    for x,y,run in ((9,8,False), (9,9,True), (9,8,True), (8,8,False)):
+        origin = world.px, world.py
+        world._begin_move(x, y, run)
+        world.update(inp, world.move_dur / 2)
+        assert world._follower()[-1][1] in (1,2)
+        world.draw(pygame.Surface((800,576)))
+        world.update(inp, world.move_dur)
+        assert world.companion_tile == origin and (world.px,world.py) == (x,y)
+    assert save.party.lead.steps == 4
+    world.facing = 'right'
+    assert world._front_interaction()[0] == 'companion' and world._interact()
+    _dismiss_world_dialogue(world)
+    save.party.members[0].hp = 0
+    assert world._follower()[3] is save.party.members[1]
+    save.show_follower = False
+    assert not world._follower() and not world._front_interaction()
+    save.show_follower = True
+    for area in M.MAP_DEFS.values():
+        for w in area['warps'].values():
+            world._start_warp(w['to'], w['tx'], w['ty'], w.get('face', 'up'))
+            world._do_warp()
+            if world.companion_tile:
+                assert not world._blocked(*world.companion_tile) and world.companion_tile not in world.map.warps
+                assert world._follower()
+    assert save.party.lead.steps == 0
+
+
+def test_companion_frames_distinct_and_inside_canvas():
+    from game.companion_art import field_pose, battle_pose
+    for sid in SPECIES:
+        for direction in ('down','up','left','right'):
+            frames = [field_pose(sid, direction, i) for i in range(3)]
+            assert all(pygame.Rect(1,1,30,30).contains(f.get_bounding_rect()) for f in frames), (sid,direction)
+            assert len({pygame.image.tobytes(f, 'RGBA') for f in frames}) == 3, (sid,direction)
+        assert len({pygame.image.tobytes(battle_pose(sid, i), 'RGBA') for i in range(3)}) == 3, sid
+
+
+def test_companion_catalog_points_to_stored_evolution_and_back():
+    from game.navigation import objective
+    save = _save_with([('sprigit', 6)]*6 + [('cindle', 8)])
+    save.dex_bonded = set(D.bondable_species()) - {'pyrachs'}
+    Q.start(save, 'catalog_reward')
+    pin = objective(save, 'catalog_reward')
+    assert pin.area == 'clinic_in' and M.get_map(pin.area).fixtures[pin.tile]['sanctuary']
+    assert save.party.transfer(save.party.members[0], save.party.reserve[0])
+    assert objective(save, 'catalog_reward').area == 'whisper'
+
+
+def test_backup_failure_preserves_primary_and_removes_temporary_files():
+    from tempfile import TemporaryDirectory
+    from pathlib import Path
+    from unittest.mock import patch
+    with TemporaryDirectory() as root:
+        path = Path(root) / 'spiritbound_save.json'
+        save = GameData()
+        save.save_to_file(path)
+        old = path.read_bytes()
+        save.money += 15
+        with patch('game.save_slots.os.replace', side_effect=OSError('disk full')):
+            try:
+                save.save_to_file(path)
+            except OSError:
+                pass
+            else:
+                raise AssertionError('save should have failed')
+        assert path.read_bytes() == old and not list(path.parent.glob('*.tmp'))
+
+
 # Direct runner
 # ---------------------------------------------------------------------------
 def _run_all():

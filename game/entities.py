@@ -23,6 +23,7 @@ DEFAULT_TEXT_SPEED = "normal"
 
 MAX_LEVEL = 50
 MAX_MOVES = 4
+PERSONALITIES = ('Brave', 'Timid', 'Curious', 'Loyal', 'Playful', 'Stubborn', 'Gentle')
 _STAT_IDX = {"hp": 0, "atk": 1, "def": 2, "spd": 3}
 
 
@@ -109,8 +110,16 @@ class Aether:
         self.level = max(1, min(MAX_LEVEL, level))
         self.nickname = nickname
         self.held_item = None
+        self.iv = iv or {k: random.randint(0, 3) for k in _STAT_IDX}
+        # A reproducible temperament even for pre-companion saves. Do not roll
+        # the encounter RNG again when reading a slot or previewing a backup.
+        seed = sum(map(ord, species_id)) + sum(i * self.iv.get(k, 0)
+                                                for i, k in enumerate(_STAT_IDX, 1))
+        self.personality = PERSONALITIES[seed % len(PERSONALITIES)]
+        self.friendship = 0
+        self.steps = 0
+        self.favorite = False
         self.xp = xp_for_level(self.level)
-        self.iv = iv or {k: random.randint(0, 3) for k in ("hp", "atk", "def", "spd")}
         self.moves = []
         self.status = None                       # None | "poison" | "burn" | "paralysis" | "sleep"
         self.status_turns = 0                     # battle only (sleep countdown); never saved
@@ -131,6 +140,17 @@ class Aether:
     @property
     def type(self):
         return self.species["type"]
+
+    def befriend(self, reason):
+        amount = {'walk': 1, 'win': 2, 'care': 1, 'quest': 5, 'treat': 3}[reason]
+        if (self.personality, reason) in {('Brave', 'win'), ('Loyal', 'walk'), ('Gentle', 'care')}:
+            amount += 1
+        self.friendship = min(100, self.friendship + amount)
+
+    def walk_step(self):
+        self.steps += 1
+        if self.steps % 32 == 0:
+            self.befriend('walk')
 
     def held_bonus(self, key, default=0):
         return ITEMS.get(self.held_item, {}).get("held", {}).get(key, default)
@@ -288,6 +308,8 @@ class Aether:
     # --- serialization ---
     def serialize(self):
         return {"species_id": self.species_id, "nickname": self.nickname,
+                "personality": self.personality, "friendship": self.friendship,
+                "steps": self.steps, "favorite": self.favorite,
                 "level": self.level, "xp": self.xp, "iv": self.iv,
                 "moves": list(self.moves), "hp": self.hp, "mp": self.mp,
                 "status": self.status, "held_item": self.held_item}
@@ -295,6 +317,11 @@ class Aether:
     @classmethod
     def from_dict(cls, d):
         a = cls(d["species_id"], d["level"], d.get("nickname"), d.get("iv"))
+        if d.get('personality') in PERSONALITIES:
+            a.personality = d['personality']
+        a.friendship = max(0, min(100, int(d.get('friendship', 0))))
+        a.steps = max(0, int(d.get('steps', 0)))
+        a.favorite = bool(d.get('favorite', False))
         a.xp = d.get("xp", a.xp)
         a.moves = d.get("moves", a.moves) or a.moves
         a.hp = d.get("hp", a.max_hp)
@@ -327,6 +354,34 @@ class Party:
         self.reserve.append(aether)
         return "reserve"
 
+    @property
+    def lead(self):
+        return next((a for a in self.members if not a.fainted), None)
+
+    def transfer(self, outgoing=None, incoming=None):
+        """Deposit, withdraw or exchange the exact individuals (not species IDs)."""
+        if outgoing is None and incoming is None:
+            return False
+        if outgoing is not None and outgoing not in self.members:
+            return False
+        if incoming is not None and incoming not in self.reserve:
+            return False
+        if outgoing is None and len(self.members) >= self.MAX_ACTIVE:
+            return False
+        if not any(not a.fainted for a in self.members if a is not outgoing):
+            if incoming is None or incoming.fainted:
+                return False
+        if incoming is None:
+            self.members.remove(outgoing)
+            self.reserve.append(outgoing)
+        elif outgoing is None:
+            self.reserve.remove(incoming)
+            self.members.append(incoming)
+        else:
+            self.members[self.members.index(outgoing)] = incoming
+            self.reserve[self.reserve.index(incoming)] = outgoing
+        return True
+
     def first_healthy_index(self):
         for i, a in enumerate(self.members):
             if not a.fainted:
@@ -338,6 +393,8 @@ class Party:
 
     def heal_all(self):
         for a in self.members:
+            if a.hp < a.max_hp or a.status:
+                a.befriend('care')
             a.full_restore()
         for a in self.reserve:
             a.full_restore()
@@ -430,6 +487,7 @@ class GameData:
         # A key with no coordinates is a known visit from an older save.
         self.explored = {}
         self.tracked_quest = None
+        self.show_follower = True
         # iDentifi: species the player has encountered / bonded (bonded subset of seen)
         self.dex_seen = set()
         self.dex_bonded = set()
@@ -458,7 +516,7 @@ class GameData:
         return True
 
     def release(self, aether):
-        if aether not in self.party.members or len(self.party.members) < 2:
+        if aether not in self.party.members or aether.favorite or len(self.party.members) < 2:
             return False
         if not any(other is not aether and not other.fainted for other in self.party.members):
             return False
@@ -592,6 +650,7 @@ class GameData:
             "explored": {mid: [list(pos) for pos in sorted(tiles)]
                          for mid, tiles in self.explored.items()},
             "tracked_quest": self.tracked_quest,
+            "show_follower": self.show_follower,
             "dex_seen": sorted(self.dex_seen),
             "dex_bonded": sorted(self.dex_bonded),
             "kindness": self.kindness,
@@ -632,6 +691,7 @@ class GameData:
         g.explored = {mid: {tuple(pos) for pos in tiles}
                       for mid, tiles in (d.get('explored') or {}).items()}
         g.tracked_quest = d.get('tracked_quest')
+        g.show_follower = bool(d.get('show_follower', True))
         g.dex_seen = set(d.get("dex_seen", []))
         g.dex_bonded = set(d.get("dex_bonded", []))
         g.kindness = int(d.get("kindness", 0))
@@ -669,6 +729,9 @@ class GameData:
                 json.dump(self.serialize(), f, indent=2)
                 f.flush()
                 os.fsync(f.fileno())
+            if os.path.isfile(path):
+                from .save_slots import backup_slot
+                backup_slot(path)
             os.replace(pending, path)
             pending = None
         finally:

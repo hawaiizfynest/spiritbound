@@ -424,6 +424,16 @@ def prop(kind, active=False, frame=0):
             _diamond(s, '#ace0bd' if active else '#aa8674', x, 17, 2, 2)
         if active:
             _rect(s, '#bad4c0', 9, 22, 14, 1)
+    elif kind == 'sanctuary':
+        _rect(s, INK, 4, 15, 24, 12)
+        _rect(s, '#37637a', 6, 17, 20, 8)
+        _rect(s, BRASS, 5, 23, 22, 2)
+        _diamond(s, INK, 16, 11, 10, 11)
+        _diamond(s, '#4df2cc', 16, 11, 8, 9)
+        _diamond(s, '#187386', 16, 11, 5, 6)
+        _diamond(s, CREAM, 16, 10, 2, 3 + frame % 2)
+        for x in (5, 27):
+            _diamond(s, BRASS, x, 9 + frame % 2, 1, 2)
     elif kind == 'tablet':
         _poly(s, INK, (6,26),(6,9),(10,5),(22,5),(26,9),(26,26))
         _rect(s, '#74808c', 8, 9, 16, 14)

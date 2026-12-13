@@ -14,7 +14,7 @@ import random
 
 import pygame
 
-from . import config as C, terrain_art, world_art
+from . import config as C, terrain_art, world_art, echo
 from .coast import COAST_MAPS
 from .highlands import HIGHLAND_MAPS
 
@@ -121,7 +121,7 @@ WHISPER_GRID = [
     "T.\"\"\"\"\"\"\"=..........=........T",
     "T........=..........=..~~~~~.T",
     "T........============..~~~~~.T",
-    "T................RRR...~~~~~.T",
+    "T................R.R...~~~~~.T",
     "T................RRR...~~~~~.T",
     "T............................T",
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
@@ -137,7 +137,7 @@ GROVE_GRID = [
     "TRRRffffffffffffffffffffffRRRT",
     "TRRRffffffffffffffffffffffRRRT",
     "TRRRffffffffffffffffffffffRRRT",
-    "TRRRRRRRRRRRffffffRRRRRRRRRRRT",
+    "TRRRRRRRRRRRffffffRRRRRfRRRRRT",
     "T...........ffffff...........T",
     "T...........ffffff....~~~~~~.T",
     "T........\"\"\"\"f==f\"\"\"\".~~~~~~.T",
@@ -401,6 +401,7 @@ MAP_DEFS = {
     "whisper": {
         "name": "Whisper Route",
         "grid": WHISPER_GRID,
+        "fixtures": [echo.cracked(18, 18, echo.ENTRY)],
         'weather_favorites': {'sun': ('mawbug', 'thornkin'), 'rain': ('sparrk', 'voltkit')},
         "encounters": [
             ("thornkin", 26, 3, 6),
@@ -417,6 +418,7 @@ MAP_DEFS = {
             (14, 0):  {"to": "grove", "tx": 14, "ty": 22, "face": "up"},
             (15, 0):  {"to": "grove", "tx": 15, "ty": 22, "face": "up"},
             (29, 10): {"to": "saltwind", "tx": 1, "ty": 8, "face": "right"},
+            (18, 18): echo.passage('echo_cut', 8, 10, 'up', echo.ENTRY),
         },
         "npcs": [
             {"x": 9, "y": 12, "face": "down", "pal": "rival", "name": "Rival Kade",
@@ -470,7 +472,8 @@ MAP_DEFS = {
                  "You actually beat me. Don't let it go to your head.",
              ]},
             {"x": 22, "y": 9, "sign": True, "name": "Trail marker",
-             "lines": ["East: Saltwind Harbor. North: Hollow Grove. West: Vale Village."]},
+             "lines": ["East: Saltwind Harbor. North: Hollow Grove. West: Vale Village.",
+                       "Old ranger trail: follow the road south to the split rock west of the pond."]},
             {"x": 2, "y": 16, "face": "down", "sign": True, "name": "Sign",
              "lines": ["WHISPER ROUTE. Wild Aethers stir in the tall grass. Lower their HP to improve your odds.",
                        "Found a Sigil Shard? Take it and a Bond Card to Mentor Wren in Vale."]},
@@ -484,6 +487,7 @@ MAP_DEFS = {
     "grove": {
         "name": "Hollow Grove",
         "grid": GROVE_GRID,
+        "fixtures": [echo.arch(23, 9, 'Echo Cut')],
         "weather": "sandstorm",
         "double_chance": 0.22,
         "encounters": [
@@ -503,6 +507,7 @@ MAP_DEFS = {
         ],
         "warps": {
             (14, 23): {"to": "whisper", "tx": 14, "ty": 1, "face": "down"},
+            (23, 9): echo.passage('echo_cut', 3, 3, 'down'),
             (15, 23): {"to": "whisper", "tx": 15, "ty": 1, "face": "down"},
             (4, 1): {"to": "frostmere", "tx": 12, "ty": 16, "face": "up",
                      "need_flag": "bellreign_calmed", "locked": "Calm the Tidevault guardian to reopen the mountain trail."},
@@ -526,6 +531,13 @@ MAP_DEFS = {
              "win_lines": [
                  "Good. Your Aethers trust you - they'll need to, up at the Spring.",
                  "The Key was lost somewhere in this grove. Search the far corners.",
+                 "I'll teach you Stonebreak. Any rested partner can split a gold-veined rock. Face it and press Z or A.",
+                 "Our old trail collapsed west of the south pond on Whisper Route. Can you get the crystals singing again?",
+             ],
+             "offers": ["echo_trail"],
+             "report": [
+                 "I can hear the sea through the stone again. Now we can bring supplies straight up from the Breakwater!",
+                 "Step into the arch beside me. The far arch in Echo Cut leads to the coast.",
              ]},
             {"x": 8, "y": 16, "face": "down", "sign": True, "name": "Sign",
              "lines": ["HOLLOW GROVE  -  The sealed gate north leads to the Spring. The Key was lost in the grove long ago."]},
@@ -565,6 +577,7 @@ MAP_DEFS = {
     },
     **COAST_MAPS,
     **HIGHLAND_MAPS,
+    'echo_cut': echo.ECHO_CUT,
 }
 
 

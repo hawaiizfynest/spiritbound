@@ -19,7 +19,7 @@ from .entities import Aether, make_starter
 from .battle import BattleState
 from .menus import (ChoiceState, DialogueState, StarterState, ShopState, CardUpgradeState,
                     GameOverState, PauseMenuState, EndingState)
-from . import dex, quests, world_art, navigation, forecast, routines
+from . import dex, quests, world_art, navigation, forecast, routines, echo
 from .atlas import AtlasState, draw_report
 from .activities import FishingState, SignalGame
 from .companions import SanctuaryState, greeting
@@ -59,6 +59,7 @@ class OverworldState(State):
         self._entered_area()
 
     def _entered_area(self):
+        self._shatter = None
         self.residents = routines.seed(self.map, self.save)
         # Start behind the player when possible; never place a partner in a wall.
         dx, dy = _DIRV[self.save.facing]
@@ -161,6 +162,8 @@ class OverworldState(State):
                        or ((x, y) == puzzle["gate"] and not self.save.has_flag(puzzle["flag"]))):
             return True
         fixture = self.map.fixtures.get((x, y), {})
+        if echo.sealed(self.save, fixture):
+            return True
         if fixture.get("block") and not (fixture.get("unlock") and self.save.has_flag(fixture["flag"])):
             return True
         # NPCs and signs block; opened chests do not, closed chests do.
@@ -319,9 +322,18 @@ class OverworldState(State):
         if npc and self._npc_visible(npc):
             return "npc", npc, npc["name"]
         fixture = self.map.fixtures.get((x, y))
-        if fixture:
-            return "fixture", fixture, fixture["name"]
         warp = self.map.warp_at(x, y)
+        if fixture and 'barrier' in fixture and not echo.sealed(self.save, fixture):
+            if warp:
+                label = 'Echo Cut' if fixture.get('stonebreak') else fixture['name']
+                return 'door', warp, 'Enter ' + label
+        elif fixture:
+            label = fixture['name']
+            if fixture.get('stonebreak') and self.save.has_flag(echo.STONEBREAK):
+                label = 'Use Stonebreak'
+            elif 'crystal' in fixture and not self.save.has_flag(echo.LINK):
+                label = 'Strike ' + label
+            return 'fixture', fixture, label
         if warp and self.map.char_at(x, y) in ("d", "e"):
             return "door", warp, "Enter" if self.map.char_at(x, y) == "d" else "Leave"
         lead = self.save.party.lead
@@ -368,6 +380,36 @@ class OverworldState(State):
         return self._use_fixture(obj)
 
     def _use_fixture(self, fixture):
+        if fixture.get('relay_hint'):
+            def read(lines):
+                self.app.push(DialogueState(self.app, lines, speaker=fixture['name']))
+            if self.save.has_flag(echo.LINK):
+                read([echo.hint(self.save)])
+            else:
+                self.app.push(ChoiceState(self.app, fixture['name'], [
+                    ('Read the inscription', lambda: read(fixture['lines'])),
+                    ('Ask for one hint', lambda: read([echo.hint(self.save)])),
+                    ('Leave', lambda: None)]))
+            return True
+        if fixture.get('stonebreak'):
+            lines = echo.stonebreak(self.save, fixture)
+            if lines and self.save.has_flag(fixture['flag']):
+                audio.sfx('hit')
+                self._shatter = (fixture['x'], fixture['y'], pygame.time.get_ticks())
+            if lines:
+                self.app.push(DialogueState(self.app, lines, speaker='Stonebreak'))
+            return True
+        if 'crystal' in fixture:
+            solved = self.save.has_flag(echo.LINK)
+            lines = echo.strike(self.save, fixture['crystal'])
+            if lines and not solved:
+                for note in echo.LIGHTS:
+                    audio.sfx(note)
+            else:
+                audio.sfx(fixture['lit_flag'])
+            if lines:
+                self.app.push(DialogueState(self.app, lines, speaker='Echo Cut'))
+            return True
         if fixture.get('derby'):
             self.app.push(forecast.PierBoard(self.app, self._refresh_conditions))
             return True
@@ -594,7 +636,8 @@ class OverworldState(State):
             lines = ["I’m keeping to my side of our bargain. The route stays open."]
         if npc.get('report'):
             qid = npc['offers'][0]
-            if quests.is_done(save, qid) or quests.step_index(save, qid) > 0:
+            objective = quests.current_objective(save, qid) or {}
+            if quests.is_done(save, qid) or objective.get('who') == name:
                 lines = list(npc['report'])
             elif not quests.can_offer(save, qid):
                 lines = ['Do you have a partner yet? Ask Mentor Wren in Vale.' if not save.party.lead
@@ -661,7 +704,8 @@ class OverworldState(State):
         hunters, closed chests, and the player's own tile all block."""
         if not self.map.tile_walkable(x, y):
             return True
-        if self.map.npc_at(x, y) is not None or self.map.fixtures.get((x, y), {}).get("block"):
+        if (self.map.warp_at(x, y) or self.map.npc_at(x, y) is not None
+                or self.map.fixtures.get((x, y), {}).get("block")):
             return True
         ch = self.map.chest_at(x, y)
         if ch is not None and not self.save.has_flag(ch["flag"]):
@@ -848,6 +892,8 @@ class OverworldState(State):
         ppx, ppy = self._player_pixel()
         cam_x, cam_y = self._camera(ppx, ppy)
         self.map.draw(world, cam_x, cam_y)
+        if self.map.id == 'echo_cut':
+            world_art.relay_inlay(world, cam_x, cam_y, echo.lights(self.save), self.anim_t)
 
         dest, trail, _ = self._tracked_route()
         for tx, ty in trail[1:]:
@@ -875,6 +921,8 @@ class OverworldState(State):
             world.blit(world_art.prop("plate", self.save.has_flag(puzzle["flag"])),
                        (sx * tile - cam_x, sy * tile - cam_y))
         for ch in self.map.chests:
+            if ch.get('hidden_until') and not self.save.has_flag(ch['hidden_until']):
+                continue
             x, y = ch["x"] * tile, ch["y"] * tile
             if visible.collidepoint(x, y):
                 drawables.append((y, x, "chest", ch, None))
@@ -882,6 +930,8 @@ class OverworldState(State):
         for (tx, ty), fixture in self.map.fixtures.items():
             x, y = tx * tile, ty * tile
             if fixture.get("art") and visible.collidepoint(x, y):
+                if 'barrier' in fixture and not echo.sealed(self.save, fixture) and (tx, ty) not in self.map.warps:
+                    continue
                 drawables.append((y, x, "fixture", fixture, None))
         for n in self.map.npcs:
             if not self._npc_visible(n):
@@ -917,7 +967,8 @@ class OverworldState(State):
                 world.blit(world_art.prop(obj, active), (sx - tile // 2, sy - tile // 2))
             elif kind == "fixture":
                 lit = self.save.has_flag(obj.get("lit_flag", obj.get("flag", "")))
-                world.blit(world_art.prop(obj["art"], lit, frame), (sx - tile // 2, sy - tile // 2))
+                art = 'arch' if lit and obj.get('stonebreak') else obj['art']
+                world.blit(world_art.prop(art, lit, frame), (sx - tile // 2, sy - tile // 2))
             else:  # npc / sign / creature
                 n = obj
                 resident = self.residents.get(id(n))
@@ -949,11 +1000,18 @@ class OverworldState(State):
                 self._night_layer.set_alpha(round(97 * shade))
                 world.blit(self._night_layer, (0, 0))
 
+        if self._shatter:
+            tx, ty, start = self._shatter
+            elapsed = (pygame.time.get_ticks() - start) / 520
+            if elapsed < 1:
+                world_art.stoneburst(world, tx*tile + tile//2 - cam_x, ty*tile + tile//2 - cam_y, elapsed)
+            else:
+                self._shatter = None
         forecast.draw_sky(world, self.sky, self.anim_t, cam_x, cam_y)
         # Camera-anchored flurries and drifting night motes, above the dusk tint.
         if self.map.theme not in world_art.ROOMS:
             snow = self.map.biome == 'snow'
-            sparks = self.map.biome in ('spring', 'vault') or self.save.night
+            sparks = self.map.biome in ('spring', 'vault', 'echo') or self.save.night
             if snow or sparks:
                 for i in range(36 if snow else 16):
                     x = (73*i + int(self.anim_t*(5+i%7)) - cam_x) % C.VIEW_W_PX
@@ -966,13 +1024,17 @@ class OverworldState(State):
         if dest and dest[1]*tile-cam_y >= 0:
             cx = dest[0]*tile + tile//2 - cam_x
             cy = max(7, dest[1]*tile - cam_y - 13 + bob)
+            if dest == (self.px, self.py + 1):
+                # Don't draw the marker over the trainer when facing south.
+                cx += tile//2 + 2
+                cy += tile//2 + 6
             world_art._diamond(world, C.NEAR_BLACK, cx, cy, 6, 7)
             world_art._diamond(world, C.GOLD, cx, cy, 4, 5)
             world_art._diamond(world, C.WHITE, cx, cy, 2, 2)
 
         # upscale the world (chunky GBA pixels), then draw UI crisp on top
         pygame.transform.scale(world, (C.SCREEN_W, C.SCREEN_H), screen)
-        if not any(isinstance(state, (ShopState, forecast.PierBoard, FishingState))
+        if not any(isinstance(state, (ShopState, forecast.PierBoard, FishingState, ChoiceState))
                    for state in getattr(self.app, 'stack', ())):
             self._draw_hud(screen)
 
@@ -992,6 +1054,8 @@ class OverworldState(State):
                 label += f' · Derby {self.save.derby_count % forecast.DERBY_GOAL}/{forecast.DERBY_GOAL}'
         if self.map.night_encounters:
             label += " · Night" if self.save.night else " · Day"
+        if self.map.id == 'echo_cut':
+            label += ' · Passage open' if self.save.has_flag(echo.LINK) else f' · Crystals {sum(echo.lights(self.save))}/3'
         w = text_width(label, 22) + 30
         draw_panel(screen, pygame.Rect(12, 12, w, 34),
                    fill=C.NEAR_BLACK, border=C.ACCENT, width=2, radius=8)

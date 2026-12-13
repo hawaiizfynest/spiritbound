@@ -2,11 +2,30 @@
 
 import argparse
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import time
+from pathlib import Path
+
+EXPECTED_AUDIO = {
+    'overworld', 'battle', 'title', 'ending', 'hit', 'levelup', 'catch', 'select',
+    'back', 'faint', 'heal', 'echo_west', 'echo_heart', 'echo_east',
+}
+
+
+def check_audio(status):
+    if 'mixer enabled: True' not in status:
+        raise RuntimeError('The packaged audio mixer did not start')
+    # The log pads short labels, but a full-width label has only one space before OK.
+    found = set()
+    for line in status.splitlines():
+        fields = line.split(maxsplit=2)
+        if len(fields) == 3 and fields[1] == 'OK' and Path(fields[2]).name == fields[0] + '.wav':
+            found.add(fields[0])
+    missing = EXPECTED_AUDIO - found
+    if missing:
+        raise RuntimeError('Missing bundled audio: ' + ', '.join(sorted(missing)))
 
 
 def smoke(executable):
@@ -25,12 +44,11 @@ def smoke(executable):
                 if log.exists():
                     status = log.read_text(encoding="utf-8")
                     if "Read me:" in status:
-                        if "mixer enabled: True" not in status or status.count("  OK  ") != 11:
-                            raise RuntimeError("The mixer or bundled WAV files failed validation")
+                        check_audio(status)
                         time.sleep(1)
                         if process.poll() is not None:
                             raise RuntimeError("Game stopped after startup")
-                        print("Packaged game started and found all 11 WAV files.")
+                        print(f"Packaged game started and found all {len(EXPECTED_AUDIO)} WAV files.")
                         return
                 time.sleep(0.1)
             raise RuntimeError("The game did not reach startup logging")

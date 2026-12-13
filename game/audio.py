@@ -70,7 +70,8 @@ def status():
     music = {n: _find(music_dir, n, _MUSIC_EXTS)
              for n in ("overworld", "battle", "title", "ending")}
     sfx_files = {n: _find(sfx_dir, n, _SFX_EXTS)
-                 for n in ("hit", "levelup", "catch", "select", "back", "faint", "heal")}
+                 for n in ("hit", "levelup", "catch", "select", "back", "faint", "heal",
+                           "echo_west", "echo_heart", "echo_east")}
     try:
         mixer_init = pygame.mixer.get_init()
     except Exception:

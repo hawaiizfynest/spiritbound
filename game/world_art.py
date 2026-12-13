@@ -381,7 +381,52 @@ def vault_tile(kind, col, row):
     return s
 
 
-@lru_cache(maxsize=52)
+@lru_cache(maxsize=4)
+def _crystal_glow(frame):
+    s = pygame.Surface((96, 96), pygame.SRCALPHA)
+    for r in range(46, 5, -3):
+        pygame.draw.circle(s, (53, 244, 211, (48-r)**2//22), (48, 48), r+(0,1,2,1)[frame])
+    return s
+
+
+def relay_inlay(s, cam_x, cam_y, lights, t):
+    """Recessed brass rails with a moving pulse from each powered crystal."""
+    y = 6*TILE + 22 - cam_y
+    for i, lit in enumerate(lights):
+        x = (4+i*4)*TILE + TILE//2 - cam_x
+        if lit:
+            s.blit(_crystal_glow(int(t*5)%4), (x-48, y-57))
+        for direction in (-1, 1):
+            if not 0 <= i + direction < len(lights):
+                continue
+            end = x + 2*TILE*direction
+            start = min(x, end)
+            _rect(s, INK, start, y-3, TILE*2, 7)
+            _rect(s, '#bd905a', start, y-2, TILE*2, 5)
+            _rect(s, '#287d88' if lit else '#433859', start, y-1, TILE*2, 3)
+            if lit:
+                _rect(s, '#77dfbe', start, y, TILE*2, 1)
+                _diamond(s, '#e6ffe2', x+direction*int(t*48 % (2*TILE)), y, 4, 1)
+            _diamond(s, INK, end, y, 6, 5)
+            _diamond(s, BRASS, end, y, 4, 3)
+            _diamond(s, '#fffbc9' if lit and lights[i+direction] else INK, end, y, 2, 2)
+
+
+def stoneburst(s, x, y, t):
+    """Scatter broken chips and a ring of sparks in native world pixels."""
+    if t < .6:
+        r = round(8 + 42*t)
+        pygame.draw.ellipse(s, '#ffea9d', (x-r, y-r//2, 2*r, r), 1)
+    for i, dx in enumerate((-29, -21, -15, -8, 3, 11, 19, 28)):
+        u = x + round(dx*(.26+t))
+        v = y + round(6 + 22*t*t - (24+i%3*12)*4*t*(1-t))
+        r = round((2+i%3)*(1-t))
+        if r:
+            _diamond(s, INK, u, v, r+1, r+1)
+            _diamond(s, '#b09a8b' if i%2 else '#ffe477', u, v-1, r, r)
+
+
+@lru_cache(maxsize=96)
 def prop(kind, active=False, frame=0):
     s = pygame.Surface((32, 32), pygame.SRCALPHA)
     if kind in ('block','sign','tablet','seal','plate','well'):
@@ -424,6 +469,63 @@ def prop(kind, active=False, frame=0):
             _diamond(s, '#ace0bd' if active else '#aa8674', x, 17, 2, 2)
         if active:
             _rect(s, '#bad4c0', 9, 22, 14, 1)
+    elif kind == 'cracked':
+        pygame.draw.ellipse(s, '#1d223f80', (0,20,32,11))
+        _poly(s, INK, (0,17),(4,9),(11,3),(23,4),(30,13),(31,23),(24,29),(5,28),(1,24))
+        _poly(s, '#595064', (2,17),(6,10),(22,6),(28,14),(29,22),(23,27),(6,26),(3,23))
+        _poly(s, '#93787b', (3,16),(11,6),(21,6),(24,13),(18,18),(13,21),(4,20))
+        _poly(s, '#c5a187', (4,15),(12,5),(21,6),(24,10),(14,9),(10,14))
+        _line(s, '#796574', (20,24),(25,20),(27,15), width=2)
+        fissure = ((18,5),(13,13),(19,13),(12,24))
+        _line(s, '#723532', *fissure, width=4)
+        _line(s, '#ffb544', *fissure, width=2)
+        _line(s, '#fff8ba', *fissure)
+        _line(s, '#ffdc7b', (17,17),(22,19),(25,18))
+        _diamond(s, '#fffab9', 7, 8, 1+frame%2, 2+frame%2)
+        _diamond(s, '#ffdf75', 25, 11, 2-frame%2, 3-frame%2)
+    elif kind == 'arch':
+        _poly(s, INK, (0,29),(0,10),(8,2),(24,2),(31,10),(31,29))
+        _poly(s, '#536178', (2,27),(2,11),(9,4),(23,4),(29,11),(29,27))
+        _poly(s, '#191b34', (6,27),(6,13),(12,8),(20,8),(25,13),(25,27))
+        for x in (1, 25):
+            for y in (12,19,26):
+                _rect(s, INK, x, y, 6, 4)
+                _rect(s, '#a8adad', x, y, 6, 1)
+                _rect(s, '#818291', x, y+1, 5, 2)
+        _line(s, '#b6bcc0', (2,10),(9,3),(23,3),(29,10))
+        _diamond(s, INK, 16, 6, 6, 6)
+        _diamond(s, '#71ffe1' if active else '#ec9266', 16, 6, 4, 4)
+        _diamond(s, '#ffffcf', 16, 5, 1, 2)
+        if active:
+            for i in range(3):
+                _rect(s, '#414766', 9-i, 19+i*4, 14+i*2, 4)
+                _rect(s, '#78bfb6', 9-i, 19+i*4, 14+i*2, 1)
+            _diamond(s, '#a3ffef', 13, 17-frame, 1, 2)
+            _rect(s, '#85ccdc', 20, 13+frame, 1, 2)
+        else:
+            for x in (9,15,21):
+                _rect(s, '#906666', x, 12, 2, 16)
+            _rect(s, '#c28b70', 6, 19, 20, 2)
+            _diamond(s, INK, 16, 20, 4, 5)
+            _diamond(s, '#ffac65', 16, 20, 2, 3)
+    elif kind == 'relay':
+        pygame.draw.ellipse(s, '#1d223f88', (1,18,30,13))
+        _diamond(s, INK, 16, 23, 14, 8)
+        _diamond(s, '#657288', 16, 22, 12, 6)
+        _diamond(s, '#243049', 16, 22, 9, 4)
+        bright, mid, dark = ('#fffdd2','#6bf2cf','#1b939f') if active else ('#b5a7cd','#786e9b','#45436b')
+        for x in (6, 24):
+            _rect(s, BRASS, x, 20, 2, 5)
+        _diamond(s, INK, 16, 12, 10, 13)
+        _diamond(s, dark, 16, 12, 8, 11)
+        _poly(s, mid, (9,12),(16,2),(15,12),(16,22))
+        _poly(s, bright, (9,12),(16,2),(13,10))
+        _line(s, mid, (16,2),(23,12),(16,21))
+        _diamond(s, bright, 16, 12, 3 if active else 1, 5 if active else 2)
+        if active:
+            _diamond(s, bright, 5, 11-frame, 1, 2)
+            _diamond(s, mid, 27, 5+frame, 1, 2)
+            _line(s, mid, (9,24),(16,27),(23,24))
     elif kind == 'derby':
         _rect(s, INK, 12, 15, 8, 15)
         _rect(s, PALE_WOOD, 14, 19, 4, 10)

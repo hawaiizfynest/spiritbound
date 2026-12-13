@@ -212,7 +212,48 @@ def main():
         board.draw(screen)
         sunny.app.stack.pop()
 
+    def echo_scene(mid, x, y, face, step):
+        data = GameData()
+        data.map_id, data.px, data.py, data.facing = mid, x, y, face
+        data.started = True
+        data.party.add(Aether('cindle', 15))
+        data.outfit = ('Lagoon', 'Ivory', 'Chestnut', 'Bronze', 'Trail cap')
+        data.flags.update(('ranger1_beaten', 'hiker1_beaten'))
+        data.quests['echo_trail'], data.quest_step['echo_trail'] = 'active', step
+        data.tracked_quest = 'echo_trail'
+        if step:
+            data.flags.update(('echo_entry', 'echo_heart'))
+            data.explored['whisper'] = {(18, 17)}
+            data.explored['grove'] = {(23, 10)}
+            data.explored['echo_cut'] = {(8, j) for j in range(7, 12)} | {(i, 7) for i in range(4, 13)}
+        if step == 2:
+            data.flags.update(('echo_link', 'echo_east', 'echo_west'))
+        view = SimpleNamespace(save=data, stack=[])
+        view.push = view.stack.append
+        cut = OverworldState(view)
+        view.stack.append(cut)
+        cut.anim_t, cut.report_time = 1.6, 0
+        return cut
+
+    rock = echo_scene('whisper', 18, 17, 'down', 0)
+    relay = echo_scene('echo_cut', 8, 7, 'up', 1)
+    tablet = echo_scene('echo_cut', 6, 10, 'up', 1)
+    tablet._interact()
+    open_cut = echo_scene('echo_cut', 8, 5, 'up', 2)
+    at_arch = echo_scene('echo_cut', 3, 3, 'up', 2)
+    cache = echo_scene('echo_cut', 4, 10, 'left', 1)
+    atlas_cut = AtlasState(relay.app, 'echo_trail')
+    atlas_link = AtlasState(open_cut.app)
+
     workloads = (
+        ('stonebreak', rock.draw),
+        ('echo-relay', relay.draw),
+        ('echo-open', open_cut.draw),
+        ('echo-tablet', lambda s: (tablet.draw(s), tablet.app.stack[-1].draw(s))),
+        ('echo-arch', at_arch.draw),
+        ('echo-cache', cache.draw),
+        ('echo-atlas', atlas_cut.draw),
+        ('echo-shortcut', atlas_link.draw),
         ('wardrobe', wardrobe.draw),
         ('derby-board', draw_board),
         ('derby-fishing', lambda s: (pier_view.draw(s),fishing.draw(s))),

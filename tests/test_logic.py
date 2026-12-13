@@ -2778,6 +2778,8 @@ def test_atlas_offers_follow_story_locks_and_prerequisites():
     save.quests['luma_survey'] = Q.DONE
     assert 'luma_night' in nav.missions(save) and 'luma_survey' not in nav.missions(save)
     save.set_flag('frost_badge')
+    assert set(nav.routes('vale', save)) == set(M.MAP_DEFS) - {'echo_cut'}
+    save.set_flag('echo_entry')
     assert set(nav.routes('vale', save)) == set(M.MAP_DEFS)
 
 
@@ -3482,6 +3484,283 @@ def test_living_world_all_routine_stops_are_safe_and_offers_are_reachable():
                     pin = navigation.objective(save,qid,world.live_positions())
                     assert pin.tile == routines.destination(npc['name'],clock)
                     assert navigation.guidance(world,pin)[1], (clock,qid,pin)
+
+
+# Adventure Mechanics
+# ---------------------------------------------------------------------------
+def _cut_start():
+    from game import echo
+    save = _save_with([('driblet', 8)])
+    save.started = True
+    save.set_flag(echo.STONEBREAK)
+    save.tracked_quest = 'echo_trail'
+    world = _world_at(save, 'whisper', 18, 17, 'down')
+    assert world._interact() and save.has_flag(echo.ENTRY)
+    _dismiss_world_dialogue(world)
+    assert world._front_interaction()[0] == 'door' and world._interact()
+    world._do_warp()
+    assert save.map_id == 'echo_cut' and echo.lights(save) == (False, True, False)
+    return world
+
+
+def _cut_walk(world, target, warp=False):
+    """Walk each step of a real guidance path, then face the target or take the exit."""
+    from game import navigation as nav
+    pin = nav.Pin(world.map.id, target, 'Test route', walk=warp)
+    dest, path, _ = nav.guidance(world, pin)
+    assert dest == target and path, (world.map.id, target)
+    for x, y in path[1:]:
+        assert not world._blocked(x, y) and world._fade_warp is None
+        world.facing = AI.facing_toward(world.px, world.py, x, y)
+        world._begin_move(x, y, False)
+        world.moving = False
+        world._on_arrive(None)
+    if warp:
+        assert world._fade_warp
+        world._do_warp()
+        assert not world._blocked(world.px, world.py)
+        assert (world.px, world.py) not in world.map.warps
+    else:
+        world.facing = AI.facing_toward(world.px, world.py, *target)
+        world._sync_save()
+        assert world._front_tile() == target
+
+
+def test_stonebreak_story_unlock_only_after_sela_win():
+    from game import echo, navigation as nav
+    save = _save_with([('sprigit', 16), ('voltkit', 14)])
+    assert 'echo_trail' not in nav.missions(save)
+    world = _world_at(save, 'whisper', 18, 17, 'down')
+    assert world._blocked(18, 18) and world._interact()
+    assert 'Ranger Sela' in world.app.stack[-1].lines[0]
+    assert not save.has_flag(echo.ENTRY) and 'echo_cut' not in nav.routes('vale', save)
+    grove = _world_at(save, 'grove', 23, 10, 'left')
+    assert grove._interact()
+    battle = _dismiss_world_dialogue(grove)
+    assert isinstance(battle, BattleState) and not save.has_flag(echo.STONEBREAK)
+    battle.outcome = 'win'
+    battle._finish()
+    assert save.has_flag(echo.STONEBREAK) and Q.is_active(save, 'echo_trail')
+    assert any('Stonebreak' in line for line in grove.app.stack[-1].lines)
+    assert nav.objective(save, 'echo_trail').tile == (18, 18)
+    assert not save.has_flag(echo.ENTRY) and grove._blocked(23, 9)
+
+
+def test_stonebreak_legacy_party_independence_and_entrance_collision():
+    from copy import deepcopy
+    from game import echo, navigation as nav
+    original = deepcopy(M.MAP_DEFS)
+    for sid in ('cindle', 'sprigit', 'driblet', 'breezel', 'pebblit', 'voltkit'):
+        old = _save_with([(sid, 7)]).serialize()
+        old.update(flags=['ranger1_beaten'], show_follower=False, started=True)
+        save = GameData.from_dict(old)
+        world = _world_at(save, 'whisper', 18, 17, 'down')
+        assert 'echo_trail' in nav.missions(save) and 'echo_cut' not in save.explored
+        save.tracked_quest = 'echo_trail'
+        assert world._tracked_route()[:2] == ((18, 18), [(18, 17)])
+        partner = save.party.lead
+        partner.hp = 0
+        assert world._interact() and world._blocked(18, 18)
+        assert not save.has_flag(echo.ENTRY) and 'echo_trail' not in save.quests
+        _dismiss_world_dialogue(world)
+        partner.hp = 1
+        before = partner.serialize()
+        world.update(_menu_input(action='confirm'), .01)
+        assert partner.serialize() == before and not world._blocked(18, 18)
+        assert world._hunter_move_blocked(None, 18, 18)
+        assert Q.step_index(save, 'echo_trail') == 1 and world._tracked_route()[1][-1] == (18, 18)
+        assert echo.stonebreak(save, world.map.fixtures[18, 18]) == []
+        assert _world_at(GameData(), 'whisper', 18, 17, 'down')._blocked(18, 18)
+    assert M.MAP_DEFS == original
+
+
+def test_echo_shortcut_opens_both_ways_without_bypassing_story_gates():
+    from game import echo, navigation as nav
+    world = _cut_start()
+    save = world.save
+    long_way = ['grove', 'whisper', 'saltwind', 'breakwater']
+    assert nav.routes('grove', save)['breakwater'] == long_way
+    for pos in ((3, 2), (13, 2), (8, 3), (3, 10)):
+        assert world._blocked(*pos)
+        _cut_walk(world, pos)
+        assert world._front_interaction()[0] == 'fixture'
+        if pos != (3, 10):
+            assert world._interact() and not world._fade_warp
+            _dismiss_world_dialogue(world)
+    for target in ((8, 1), (1, 10)):
+        assert not nav.guidance(world, nav.Pin('echo_cut', target, 'Sealed'))[1]
+    _cut_walk(world, (8, 12), warp=True)
+    assert save.map_id == 'whisper' and world._tracked_route()[0] == (18, 18)
+    _cut_walk(world, (18, 18), warp=True)
+    for x in (4, 12):
+        _cut_walk(world, (x, 6))
+        assert world._interact()
+    assert save.has_flag(echo.LINK) and Q.step_index(save, 'echo_trail') == 2
+    _dismiss_world_dialogue(world)
+    assert world._tracked_route()[0] == (3, 2)
+    assert nav.routes('grove', save)['breakwater'] == ['grove', 'echo_cut', 'breakwater']
+    assert nav.routes('breakwater', save)['grove'] == ['breakwater', 'echo_cut', 'grove']
+    assert not {'spring', 'frostmere', 'tidevault', 'starwell'}.intersection(nav.routes('echo_cut', save))
+    for pos, dest in (((13, 2), 'breakwater'), ((8, 9), 'echo_cut'),
+                      ((3, 2), 'grove'), ((23, 9), 'echo_cut'), ((3, 2), 'grove')):
+        _cut_walk(world, pos, warp=True)
+        assert world.map.id == dest
+    assert world._tracked_route()[0] == (22, 10)
+    _cut_walk(world, (22, 10))
+    before = save.money
+    assert world._interact() and Q.is_done(save, 'echo_trail') and not save.tracked_quest
+    assert save.money == before + 350 and any('60 Trainer EXP' in line for line in world.app.stack[-1].lines)
+    _dismiss_world_dialogue(world)
+    assert world._interact() and save.money == before + 350
+
+
+def test_echo_hints_are_optional_and_solve_every_pattern():
+    from game import echo
+    from game.menus import ChoiceState
+    world = _cut_start()
+    save = world.save
+    assert world._tracked_route()[0] == (6, 9)
+    _cut_walk(world, (6, 9))
+    for action in ('cancel', 'confirm'):
+        assert world._interact() and isinstance(world.app.stack[-1], ChoiceState)
+        world.app.stack[-1].update(_menu_input(action=action), .01)
+        _dismiss_world_dialogue(world)
+        assert not save.has_flag('echo_hint') and echo.lights(save) == (False, True, False)
+    assert world._interact()
+    world.app.stack[-1].update(_menu_input('down'), .01)
+    world.app.stack[-1].update(_menu_input(action='confirm'), .01)
+    _dismiss_world_dialogue(world)
+    assert world._tracked_route()[0] == (4, 6)
+    _cut_walk(world, (8, 6))  # Not the suggested move: the hint must expire anyway.
+    assert world._interact() and not save.has_flag('echo_hint')
+    assert world._tracked_route()[0] == (6, 9) and '2/3' in world._tracked_route()[2]
+    for mask in range(8):
+        state = GameData()
+        state.flags.update(flag for i, flag in enumerate(echo.LIGHTS) if mask & (1 << i))
+        if mask == 7:
+            state.set_flag(echo.LINK)
+        for _ in range(3):
+            if state.has_flag(echo.LINK):
+                break
+            move = echo.next_move(state)
+            assert move is not None and echo.NAMES[move] in echo.hint(state)
+            echo.strike(state, move)
+        assert all(echo.lights(state)) and state.has_flag(echo.LINK)
+        assert echo.next_move(state) is None and 'Breakwater' in echo.hint(state)
+        for i in range(3):
+            echo.strike(state, i)
+            assert all(echo.lights(state)) and state.has_flag(echo.LINK)
+
+
+def test_echo_mid_puzzle_save_backup_and_isolated_slots():
+    from tempfile import TemporaryDirectory
+    from game import echo
+    from game.save_slots import preview_slot, slot_path, load_slot
+    from game.overworld import OverworldState
+    world = _cut_start()
+    _cut_walk(world, (4, 6))
+    assert world._interact() and echo.lights(world.save) == (True, False, False)
+    echo.hint(world.save)
+    with TemporaryDirectory() as tmp:
+        first = os.path.join(tmp, C.SAVE_FILE)
+        other = slot_path(first, 2)
+        GameData().save_to_file(other)
+        world.save.save_to_file(first)
+        world = OverworldState(_StubApp(load_slot(first)))
+        world.app.stack[:] = [world]
+        assert world._tracked_route()[0] == (12, 6) and not world._blocked(world.px, world.py)
+        _cut_walk(world, (12, 6))
+        assert world._interact() and world.save.has_flag(echo.LINK)
+        world.save.save_to_file(first)
+        assert all(echo.lights(load_slot(first))) and load_slot(first).has_flag(echo.LINK)
+        assert not load_slot(other).has_flag(echo.ENTRY) and 'echo_cut' not in load_slot(other).explored
+        with open(first, 'w', encoding='utf-8') as f:
+            f.write('{')
+        recovered, backup = preview_slot(first)
+        assert backup and recovered.map_id == 'echo_cut' and not recovered.has_flag(echo.LINK)
+        assert echo.lights(recovered) == (True, False, False) and recovered.has_flag('echo_hint')
+        _cut_walk(OverworldState(_StubApp(recovered)), (8, 12), warp=True)
+        assert recovered.map_id == 'whisper'
+
+
+def test_echo_cache_and_treasury_pay_only_once_and_stay_open():
+    from game import echo
+    world = _cut_start()
+    _cut_walk(world, (3, 10))
+    assert world._interact() and world.save.has_flag(echo.CACHE)
+    _dismiss_world_dialogue(world)
+    assert not world._blocked(3, 10) and not world._front_interaction()
+    _cut_walk(world, (1, 10))
+    assert world._interact() and world.save.inventory.count('sigil_shard') == 2
+    _dismiss_world_dialogue(world)
+    for x in (12, 4):
+        _cut_walk(world, (x, 6))
+        assert world._interact()
+    _dismiss_world_dialogue(world)
+    _cut_walk(world, (8, 1))
+    assert world._interact() and world.save.inventory.count('prime_crystal') == 2
+    _dismiss_world_dialogue(world)
+    save = GameData.from_dict(world.save.serialize())
+    world = _world_at(save, save.map_id, save.px, save.py, save.facing)
+    for p in ((8, 1), (8, 3), (1, 10), (3, 10)):
+        assert not world._blocked(*p)
+        _cut_walk(world, p)
+        assert not world._front_interaction() or world._front_interaction()[0] == 'companion'
+    assert save.inventory.count('prime_crystal') == save.inventory.count('sigil_shard') == 2
+    _cut_walk(world, (8, 12), warp=True)
+
+
+def test_echo_art_atlas_and_crystal_chimes():
+    from pathlib import Path
+    from unittest.mock import patch
+    from game import audio, echo, world_art
+    from game.atlas import AtlasState
+    screen = pygame.Surface((C.SCREEN_W, C.SCREEN_H))
+    world = _cut_start()
+    before = world.save.serialize()
+    for local in (True, False):
+        atlas = AtlasState(world.app)
+        atlas.local = local
+        atlas.draw(screen)
+        assert atlas.pins['echo_trail'].tile == (6, 9)
+    world.draw(screen)
+    assert before == world.save.serialize()
+    for key in ('arch', 'relay'):
+        assert pygame.image.tobytes(world_art.prop(key), 'RGBA') != pygame.image.tobytes(world_art.prop(key, True), 'RGBA')
+    _cut_walk(world, (3, 10))
+    assert world._interact()
+    with patch('pygame.time.get_ticks', return_value=world._shatter[2]+170):
+        world.draw(screen)
+    _dismiss_world_dialogue(world)
+    paths = audio.status()['sfx']
+    assert len({Path(paths[name]).read_bytes() for name in echo.LIGHTS}) == 3
+    with patch.object(audio, 'sfx') as sound:
+        for x in (4, 12):
+            _cut_walk(world, (x, 6))
+            assert world._interact()
+        assert [c.args[0] for c in sound.call_args_list] == ['echo_west', *echo.LIGHTS]
+    world.draw(screen)
+
+
+def test_packaged_audio_check_handles_full_width_chime_names_and_missing_files():
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from unittest.mock import patch
+    from game import audio
+    from tools.smoke_exe import check_audio
+    with TemporaryDirectory() as tmp, patch.object(audio, '_enabled', True):
+        path = Path(tmp) / 'audio_status.txt'
+        audio.write_status_log(path)
+        log = path.read_text(encoding='utf-8')
+    check_audio(log)
+    for broken, reason in ((log.replace('echo_heart.wav', 'other.wav'), 'echo_heart'),
+                           (log.replace('mixer enabled: True', 'mixer enabled: False'), 'mixer')):
+        try:
+            check_audio(broken)
+        except RuntimeError as error:
+            assert reason in str(error)
+        else:
+            raise AssertionError(f'Audio check missed {reason}')
 
 
 # Direct runner

@@ -7,7 +7,7 @@ from random import Random
 
 import pygame
 
-from . import audio, config as C, navigation as nav, quests, forecast
+from . import audio, config as C, navigation as nav, quests, forecast, echo
 from .core import State, draw_panel, draw_text, text_width, wrap_text
 from .data import SPECIES
 from .maps import MAP_DEFS, get_map
@@ -22,6 +22,7 @@ LANDMARKS = {
     'frost_lodge': (57, 127, 'Lodge'), 'starwell': (73, 76, 'Starwell'),
     'saltwind': (387, 317, 'Saltwind'), 'chandlery_in': (420, 238, 'Chandlery'),
     'breakwater': (364, 403, 'Breakwater'), 'tidevault': (454, 376, 'Tidevault'),
+    'echo_cut': (300, 251, 'Echo Cut'),
 }
 
 
@@ -109,6 +110,10 @@ def _world(s, save, area, pins, selected):
     for mid, data in MAP_DEFS.items():
         for dest in {w['to'] for w in data['warps'].values()}:
             if mid < dest:
+                if 'echo_cut' in (mid, dest):
+                    flag = echo.ENTRY if 'whisper' in (mid, dest) else echo.LINK
+                    if not save.has_flag(flag):
+                        continue
                 _road(s, mid, dest, '#253950', 6)
                 col = '#e1cf9f' if mid in save.explored and dest in save.explored else '#718597'
                 _road(s, mid, dest, col, 2)
@@ -118,6 +123,8 @@ def _world(s, save, area, pins, selected):
             _road(s, a, b, C.GOLD, 4)
     for mid, (x, y, label) in LANDMARKS.items():
         known = mid in save.explored
+        if mid == 'echo_cut' and not known and not save.has_flag(echo.ENTRY):
+            label = '???'
         if mid == area:
             pygame.draw.circle(s, C.WHITE, (x,y), 16, 2)
         if mid == save.map_id:
@@ -179,7 +186,7 @@ def _local(s, save, m, pins, selected, dest, path):
             elif m.is_tall(x,y):
                 col = '#399165'
             else:
-                col = {'snow':'#c6e0df','vault':'#9390ad','coast':'#d1b384',
+                col = {'snow':'#c6e0df','vault':'#9390ad','echo':'#648297','coast':'#d1b384',
                        'spring':'#8789aa'}.get(m.biome, '#c49570' if ch == 'F' else '#8aba76')
             s.fill(col, rect)
             cx,cy = center((x,y))
@@ -193,6 +200,13 @@ def _local(s, save, m, pins, selected, dest, path):
                 pygame.draw.circle(s, '#234948', (cx,cy), 3)
                 pygame.draw.circle(s, C.WHITE, (cx,cy), 2)
     for p, fixture in m.fixtures.items():
+        if p in seen and 'crystal' in fixture:
+            cx, cy = center(p)
+            _diamond(s, cx, cy, 8, C.NEAR_BLACK)
+            _diamond(s, cx, cy, 6, C.ACCENT if save.has_flag(fixture['lit_flag']) else C.DIM)
+        if p in seen and 'barrier' in fixture and p not in m.warps and echo.sealed(save, fixture):
+            cx, cy = center(p)
+            s.fill(C.RED, (cx-6,cy-3,12,6))
         if fixture.get('derby') and p in seen:
             cx, cy = center(p)
             pygame.draw.rect(s, C.NEAR_BLACK, (cx-7,cy-6,15,13), border_radius=2)
@@ -213,6 +227,8 @@ def _local(s, save, m, pins, selected, dest, path):
         pygame.draw.lines(s, C.NEAR_BLACK, False, line, 6)
         pygame.draw.lines(s, C.GOLD, False, line, 3)
     for p, warp in m.warps.items():
+        if warp['to'] == 'echo_cut' and p not in seen and not nav.unlocked(save, warp):
+            continue
         cx,cy = center(p)
         pygame.draw.rect(s, C.NEAR_BLACK, (cx-5,cy-6,11,13))
         s.fill(C.WHITE if nav.unlocked(save, warp) else C.RED, (cx-3,cy-4,7,10))
@@ -327,8 +343,9 @@ class AtlasState(State):
         else:
             draw_text(s, 'No open missions.', 538, 96, 22, C.WHITE)
         draw_panel(s, (522,299,264,217))
-        draw_text(s, m.name, 538, 313, 22, C.WHITE, bold=True)
         known = self.area in save.explored
+        hidden = self.area == 'echo_cut' and not known and not save.has_flag(echo.ENTRY)
+        draw_text(s, '???' if hidden else m.name, 538, 313, 22, C.WHITE, bold=True)
         sky, after, seconds = forecast.outlook(m.id, save.world_clock)
         entries = wildlife(m, save.night, sky) if known else []
         fishing = [row for f in m.fixtures.values() if f.get('encounters')
@@ -357,6 +374,15 @@ class AtlasState(State):
             if kind == 'Fishing' and sky == 'rain':
                 hint = f'Rainbell Derby   {save.derby_count % forecast.DERBY_GOAL}/{forecast.DERBY_GOAL}     Shift / X'
             draw_text(s, hint, 538, 484, 18, C.GREY)
+        elif known and m.id == 'echo_cut':
+            draw_text(s, 'Crystal relay', 538, 372, 20, C.GOLD, bold=True)
+            for i, (name, lit) in enumerate(zip(echo.NAMES, echo.lights(save))):
+                x = 573 + 77*i
+                _diamond(s, x, 415, 10, C.NEAR_BLACK)
+                _diamond(s, x, 415, 7, C.ACCENT if lit else C.DIM)
+                draw_text(s, name, x, 440, 18, center=True)
+            label = 'Grove and coast open' if save.has_flag(echo.LINK) else 'Read the tablet for a hint.'
+            draw_text(s, label, 538, 477, 19, C.ACCENT)
         else:
             draw_text(s, 'No wild encounters.' if known else 'Wildlife not surveyed.', 538, 383, 19, C.GREY)
         _here(s, (29,460))

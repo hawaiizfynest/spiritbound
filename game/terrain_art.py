@@ -355,7 +355,34 @@ def variant_at(x, y):
     return (key ^ (key >> 16)) % 12
 
 
+@lru_cache(maxsize=32)
+def echo_floor(seed, marked):
+    """Blue slate with pale mineral flecks and inset copper waystones."""
+    rng = Random(seed)
+    s = _canvas('#263244')
+    for x, y in ((0,0), (16,0), (0,16), (16,16)):
+        main = rng.choice(('#364861', '#3e5069', '#3a4d65', '#394c67'))
+        _poly(s, main, (x,y+3),(x+3,y),(x+13,y),(x+15,y+2),
+              (x+15,y+13),(x+13,y+15),(x+1,y+15),(x,y+13))
+        _line(s, '#516479', (x+1,y+3),(x+3,y+1),(x+12,y+1))
+        _line(s, '#303d55', (x+2,y+14),(x+12,y+14),(x+14,y+12))
+        if rng.randrange(5) == 0:
+            _line(s, '#28384e', (x+6,y),(x+8,y+5),(x+5,y+7),(x+6,y+10))
+            _rect(s, '#567b82', x+8, y+6, 2, 1)
+        for _ in range(3):
+            _rect(s, '#4b5c72', x+rng.randrange(2,12), y+rng.randrange(3,12), 2, 1)
+    if marked:
+        for r, col in ((12, '#25334a'), (10, '#a48868'), (9, '#374561'), (5, '#2d6270'), (3, '#64acaa')):
+            _diamond(s, col, 16, 16, r, r-1)
+    return s
+
+
 def static_tile(kind, biome, seed, edge_mask=0):
+    if biome == 'echo':
+        if kind in ('cfloor', 'path'):
+            return echo_floor(seed, kind == 'path')
+        if kind == 'exit':
+            return vault_tile(kind, seed%2, seed//2%2)
     if biome == 'snow' and kind == 'water':
         s = _canvas('#82b4c6')
         for dy in (6, 15, 24):

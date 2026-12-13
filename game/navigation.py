@@ -5,7 +5,7 @@ Written by LJ "HawaiizFynest" Eblacas
 from collections import deque
 from dataclasses import dataclass
 
-from . import dex, quests, forecast, routines
+from . import dex, quests, forecast, routines, echo
 from .data import SPECIES
 from .maps import MAP_DEFS, get_map
 
@@ -166,6 +166,11 @@ def objective(save, qid, hunters=None):
     if not obj:
         if quests.status(save, qid) != quests.NOT_STARTED:
             return None
+        if qid == 'echo_trail' and save.has_flag(echo.STONEBREAK) and save.map_id != 'grove':
+            # Sela's pre-update students can start at the rock without backtracking.
+            obj = q['objectives'][0]
+            rock = next(f for f in MAP_DEFS['whisper']['fixtures'] if f.get('flag') == echo.ENTRY)
+            return Pin('whisper', _xy(rock), obj['text'])
         name = q['giver']
         verb = 'Challenge' if qid in ('kade_starter_lesson', 'starwell_main') else 'Speak to'
         return _person(name, f'{verb} {name}.', hunters)
@@ -198,6 +203,15 @@ def objective(save, qid, hunters=None):
             mid, spot = next((m, f) for m, f in _objects('fixtures') if f.get('encounters'))
             return Pin(mid, _xy(spot), f"Fish at the pier. {text}")
         return _habitat(save, obj['species'], routes(save.map_id, save))
+    if flag == echo.LINK:
+        fixtures = echo.ECHO_CUT['fixtures']
+        if save.has_flag('echo_hint'):
+            index = echo.next_move(save)
+            if index is not None:
+                crystal = next(f for f in fixtures if f.get('crystal') == index)
+                return Pin('echo_cut', _xy(crystal), f"Tablet hint: strike the {crystal['name']}.")
+        tablet = next(f for f in fixtures if f.get('relay_hint'))
+        return Pin('echo_cut', _xy(tablet), f'Light all three crystals ({sum(echo.lights(save))}/3). Tablet: rules or hint.')
     if flag == 'rainbell_won':
         raining = forecast.outlook('saltwind', save.world_clock)[0] == 'rain'
         key = 'encounters' if raining else 'derby'

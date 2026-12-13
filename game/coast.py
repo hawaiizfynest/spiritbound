@@ -1,5 +1,7 @@
 """Authored maps for the Saltwind Coast. IDs and story flags are save keys."""
 
+from . import echo
+
 HARBOR_GRID = [
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTZZZZ",
     "T..*.....TT......*..........ZZZZ",
@@ -32,7 +34,7 @@ BREAKWATER_GRID = [
     "T....=...ssPsssszzzzsssssDzzZZZZ",
     "T....=..sssssszzzZZzzssssDzzZZZZ",
     "T....=sssssszzzZZZZZzzsssDDDDZZZ",
-    "T....==sBsszzZZZZZZZzzssssssDZZZ",
+    "T....==sssszzZZZZZZZzzssssssDZZZ",
     "T.....=sszzZZZZZZZZZZzzsssssDDZZ",
     "T..*..==zzZZZZZZZZZZZZzzssszDZZZ",
     "T....ssDDDDDDDDDDDDDDDDDDDDDDZZZ",
@@ -147,6 +149,7 @@ COAST_MAPS = {
         "name": "Saltwind Breakwater", "grid": BREAKWATER_GRID, "theme": "coast",
         "warps": {
             (20, 0): {"to": "saltwind", "tx": 20, "ty": 17, "face": "up"},
+            (8, 9): echo.passage('echo_cut', 13, 3, 'down'),
             (28, 8): {"to": "tidevault", "tx": 11, "ty": 12, "face": "up",
                       "need_flag": "coast_lantern_sea",
                       "locked": "The Tidevault door is sealed. Three lanterns stand dark along the Breakwater."},
@@ -163,6 +166,7 @@ COAST_MAPS = {
              "win_lines": ["Well held. See the tracks below the boardwalk? Try them if you're looking for a Kelpup."]},
         ],
         "fixtures": [
+            echo.arch(8, 9, 'Echo Cut'),
             {"x": 12, "y": 5, "art": "lantern", "name": "Dune Lantern", "block": True,
              "need_quest": "coast_main", "flag": "coast_lantern_dune",
              "lines": ["The dune lantern is cold. Keeper Fen handles the Breakwater lights."],

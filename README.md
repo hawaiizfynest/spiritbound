@@ -6,6 +6,7 @@
   <strong><a href="https://github.com/hawaiizfynest/spiritbound/releases/latest">Download for Windows</a></strong> ·
   <a href="#update-history">Update history</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="#stonebreak-and-echo-cut">Stonebreak</a> ·
   <a href="#companions-and-sanctuary">Companions</a> ·
   <a href="#controls">Controls</a> ·
   <a href="#field-atlas">Field Atlas</a> ·
@@ -16,7 +17,7 @@ The Aether Spring has fallen silent. In Vale Village, Mentor Wren has three comp
 
 **Spiritbound: Legends of Aetheria** is a single-player, GBA-style RPG with top-down exploration and turn-based battles. Raise a team of six, follow lanterns across the Saltwind coast, and search the snowy reeds of Frostmere after dark. The people you help and the Aethers you set free can change how the first story ends.
 
-<p align="center"><strong>38 Aethers</strong> · 36 to bond with &nbsp; | &nbsp; <strong>14 areas</strong> including interiors &nbsp; | &nbsp; <strong>3 story quests</strong> · 12 side quests</p>
+<p align="center"><strong>38 Aethers</strong> · 36 to bond with &nbsp; | &nbsp; <strong>15 areas</strong> including interiors &nbsp; | &nbsp; <strong>3 story quests</strong> · 13 side quests</p>
 
 | Vale Village | Saltwind Harbor |
 |:---:|:---:|
@@ -46,9 +47,21 @@ You can bond with all three in one journey. Look for the other two on Frostmere 
 
 ## Update history
 
-### v1.4.0 · The Living World Update
+### v1.5.0 · The Adventure Mechanics Update
 
 **December 13, 2026 · Build notes** · [Check published builds](https://github.com/hawaiizfynest/spiritbound/releases)
+
+- **Learn Stonebreak from Ranger Sela.** Any healthy lead can break gold-veined rocks. No new move slot, MP cost, or party reshuffle required. [Find the entrance](#stonebreak-and-echo-cut)
+- **Explore Echo Cut.** Follow **The Singing Cut** beneath Whisper Route. Each of the three crystals has its own chime. Light them together to open the treasury and a two-way shortcut between Hollow Grove and Saltwind Breakwater.
+- **Ask for a hint, or solve it yourself.** The Field Atlas shows the lights and routes around closed gates. Ask the ranger tablet for a single move to mark the suggested crystal while tracking the quest. Save partway through and pick up with the same lights.
+
+| Stonebreak on Whisper Route | The crystal relay in Echo Cut |
+|:---:|:---:|
+| ![A gold seam marks the split rock west of the pond](.github/images/stonebreak.png) | ![Three crystals linked by copper rails, with the middle crystal lit](.github/images/echo-relay.png) |
+
+### [v1.4.0](https://github.com/hawaiizfynest/spiritbound/releases/tag/v1.4.0) · The Living World Update
+
+**December 13, 2026**
 
 - **Follow the weather.** Vale Village and Whisper Route share a forecast. Saltwind Harbor and the Breakwater share a separate coastal forecast with gale storms. Skies change as you explore, affect wild encounters and set the opening weather in battles.
 - **Meet people on the move.** Fisher Pell, Tavi, the village kid and a villager follow daily routes with new walk animations. The Field Atlas follows moving quest givers and shows the next change of weather in visited areas.
@@ -105,7 +118,8 @@ You can bond with all three in one journey. Look for the other two on Frostmere 
 See the [development plan and playtest timeline](ROADMAP.md). The following are ideas to explore, not scheduled releases.
 
 - **A new trail beyond Frostmere.** What if the Starwell beacon revealed a hidden valley with its own Aethers, evolutions, and a new guardian?
-- **Return trips to Saltwind.** Challenge familiar trainers to rematches with new teams, or use field abilities to explore a hidden coastal path.
+- **More field abilities.** Try crossing marked water with Tidewalk, lighting old torches with Emberlight, or helping a Bolt Aether power ancient machinery.
+- **Return trips to Saltwind.** Challenge familiar trainers to rematches with new teams.
 - **More ways to build a team.** Experiment with dual elements, new charms, or moves that let one partner set up the other in double battles.
 - **A better field journal.** Mark new iDentifi entries and show a short notification when a quest advances.
 
@@ -123,6 +137,20 @@ See the [development plan and playtest timeline](ROADMAP.md). The following are 
 | Pause or manage a charm in Party | P | Start |
 | Run or open the release prompt in Party | Shift | X |
 | Toggle fullscreen / mute | F11 / M | — |
+
+## Stonebreak and Echo Cut
+
+1. Beat **Ranger Sela** in Hollow Grove. Already won on an older save? You know Stonebreak. You can go straight to the rock without a rematch.
+2. On **Whisper Route**, follow the southern road east toward the pond. Face the rock with a gold crack just below the road and press **Z / Xbox A**. Walk into the opening or confirm again. **The Singing Cut** is optional and never replaces your tracked mission automatically.
+3. Read the tablet near the entrance. Striking a crystal toggles it and its immediate neighbors. Light all three together. The tablet’s **Ask for one hint** option works with any arrangement; the next strike clears the hint. The south stairs always lead back to Whisper Route.
+4. Search for another split rock, check the treasury and take the west arch back to Sela. The east arch goes to **Saltwind Breakwater**. Neither bypasses a story gate. **Pause → Save** preserves the puzzle, opened chests and shortcut in your current slot.
+
+<details>
+<summary><strong>Solution from the starting lights and rewards</strong></summary>
+
+With only the middle crystal lit, strike **West** and **East** once each, in either order. The north chest holds two Prime Cards. The hidden storeroom in the southwest holds two Sigil Shards. Tell Ranger Sela the trail is open for 350 coin and 60 Trainer EXP.
+
+</details>
 
 ## Rainbell Derby and Wardrobe
 
@@ -203,7 +231,7 @@ python tools/make_sprite_sheets.py --check
 <details>
 <summary><strong>Build the Windows executable</strong></summary>
 
-On Windows, use [Spiritbound.spec](Spiritbound.spec) so PyInstaller bundles the full `assets/` folder. The smoke test starts a temporary copy of `dist/Spiritbound.exe` and checks the audio files without using your save slots.
+On Windows, use [Spiritbound.spec](Spiritbound.spec) so PyInstaller bundles the full `assets/` folder. The smoke test starts a temporary copy of `dist/Spiritbound.exe` and checks the mixer and all 14 WAV files without using your save slots.
 
 ```sh
 python -m pip install pyinstaller==6.19.0

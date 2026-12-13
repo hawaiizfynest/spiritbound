@@ -137,6 +137,16 @@ def sfx_faint():
     return sweep_square(440, 110, n, duty=0.5) * np.linspace(1, 0, n) ** 1.5 * 0.3
 
 
+def crystal(pitch):
+    """Glass chime, with a quick overtone and one softer reflection."""
+    t = np.arange(int(SR * .46)) / SR
+    phase = 2 * np.pi * note(pitch) * t
+    sound = (.31 * np.sin(phase) * np.exp(-7*t)
+             + .15 * triangle(note(pitch)*2, len(t)) * np.exp(-13*t)
+             + .08 * np.sin(phase*3.01) * np.exp(-21*t)) * env(len(t), .003, .08)
+    return _mix(sound, np.pad(sound * .23, (int(SR*.115), 0)))
+
+
 def sfx_heal():
     return _seq([("E5", .07), ("G5", .07), ("C6", .07), ("E6", .14)],
                 osc="triangle", vol=0.34)
@@ -215,6 +225,8 @@ def music_ending():
 SFX = {
     "hit": sfx_hit, "levelup": sfx_levelup, "catch": sfx_catch,
     "select": sfx_select, "back": sfx_back, "faint": sfx_faint, "heal": sfx_heal,
+    "echo_west": lambda: crystal('C5'), "echo_heart": lambda: crystal('E5'),
+    "echo_east": lambda: crystal('G5'),
 }
 MUSIC = {
     "title": music_title, "overworld": music_overworld,

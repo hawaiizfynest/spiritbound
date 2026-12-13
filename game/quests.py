@@ -115,6 +115,12 @@ QUESTS = {
         rewards={"coin": 1600, "items": [("aether_crystal", 3)]}),
 
     # ---- side quests -----------------------------------------------------
+    'echo_trail': {**_q(
+        'echo_trail', 'The Singing Cut', 'Ranger Sela wants to reopen the old supply trail from the grove to the coast.',
+        'Ranger Sela', [_o('flag', 'Use Stonebreak west of the south pond on Whisper Route.', flag='echo_entry'),
+                        _o('flag', 'Light all three crystals in Echo Cut together.', flag='echo_link'),
+                        _o('talk', 'Report to Ranger Sela in Hollow Grove.', who='Ranger Sela')],
+        rewards={'coin': 350, 'char_xp': 60}), 'requires_flag': 'ranger1_beaten'},
     "pond_echo": {**_q(
         "pond_echo", "Two Little Taps", "A patient at Vale Clinic needs help putting a restless Pebblit to sleep.",
         "Patient", [_o("flag", "Listen at Vale pond with your lead Aether.", flag="heard_pond"),
@@ -214,6 +220,7 @@ def current_objective(save, qid):
 def can_offer(save, qid):
     quest = QUESTS[qid]
     return ((not quest.get('partner') or save.party.lead is not None)
+            and (not quest.get('requires_flag') or save.has_flag(quest['requires_flag']))
             and all(is_done(save, req) for req in quest.get('requires', ())))
 
 

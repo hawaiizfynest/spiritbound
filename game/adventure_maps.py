@@ -89,7 +89,7 @@ ADVENTURE_MAPS = {
              'offers': ['mill_reedpip'], 'lines': ['One ring holds a partner. The thread between you is the key - not a weapon.'],
              'bridge_lines': ['The first bell drained the millrace. The east bond ring is in the upper-right yard, above the water.']},
             {'x': 9, 'y': 6, 'face': 'right', 'creature': 'reedpip', 'wild': True,
-             'id': 'mill_reedpip', 'need_flag': adventure.MILL_BRIDGE, 'name': 'Reedpip',
+             'id': 'mill_reedpip', 'need_flag': adventure.MILL_BRIDGE, 'name': 'Reedpip', 'levels': (10, 12),
              'lines': ['The Reedpip chirps from the drained reeds. It may join you if you can bond it.']},
             {'x': 10, 'y': 12, 'sign': True, 'name': 'Mill trail marker',
              'lines': ['South: Whisper Route. Northeast: Verdant Hollow. The gate opens when the wheel turns.']},

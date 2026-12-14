@@ -16,11 +16,11 @@ from .core import State, draw_text, draw_panel, text_width
 from .ui import draw_player, draw_npc, draw_creature, NPC_PALETTES
 from .maps import MAP_DEFS, get_map
 from .entities import Aether, make_starter, MAX_LEVEL
-from .data import MOVES
+from .data import ITEMS, MOVES
 from .battle import BattleState
 from .menus import (ChoiceState, DialogueState, StarterState, ShopState, CardUpgradeState,
                     GameOverState, PauseMenuState, EndingState)
-from . import dex, quests, world_art, navigation, forecast, routines, echo, adventure, fieldwork
+from . import dex, quests, world_art, navigation, forecast, routines, echo, adventure, fieldwork, living
 from .atlas import AtlasState, draw_report
 from .activities import FishingState, SignalGame
 from .companions import SanctuaryState, greeting
@@ -62,10 +62,13 @@ class OverworldState(State):
     def _entered_area(self):
         self._shatter = None
         self.residents = routines.seed(self.map, self.save)
+        self.companion_tile = None
+        self._refresh_conditions()
         # A pre-expansion save can be standing on a new sign or unopened passage.
         pos = self.save.px, self.save.py
         fixture = self.map.fixtures.get(pos, {})
-        if (fixture.get('field_tool') or fixture.get('practice') or self._block_tile() == pos) and self._blocked(*pos):
+        if (fixture.get('field_tool') or fixture.get('practice') or fixture.get('vane')
+                or self._block_tile() == pos) and self._blocked(*pos):
             for dx, dy in _DIRV.values():
                 tile = pos[0]+dx, pos[1]+dy
                 if tile not in self.map.warps and not self._blocked(*tile):
@@ -81,12 +84,12 @@ class OverworldState(State):
         for npc in self.map.npcs:
             if npc.get('boss'):
                 adventure.guardian_team(self.save, npc)
-        self._refresh_conditions()
 
     def _refresh_conditions(self):
         self.sky = forecast.outlook(self.map.id, self.save.world_clock)[0]
         self.report_time = 4.5 if self.map.wild_table(self.save.night, self.sky, self.save.flags) else 0.0
         self._last_night = self.save.night
+        routines.refresh_visitors(self)
         self._guide_key = None
 
     def live_positions(self):
@@ -94,10 +97,10 @@ class OverworldState(State):
 
     def _town_at(self, x, y, include_target=False):
         for r in self.residents.values():
-            if (x,y) == (r['x'],r['y']) or (include_target and (x,y) == r['target']):
+            if ((x,y) == (r['x'],r['y']) or (include_target and (x,y) == r['target'])) and self._npc_visible(r['npc']):
                 return r['npc']
         n = self.map.npc_at(x, y)
-        return n if n and id(n) not in self.residents and id(n) not in self._hunters else None
+        return n if n and id(n) not in self.residents and id(n) not in self._hunters and self._npc_visible(n) else None
 
     def _tracked_route(self):
         save = self.save
@@ -192,7 +195,7 @@ class OverworldState(State):
         # A hunting NPC is excluded here (its live tile is handled by
         # _hunter_at) so its vacated home tile doesn't stay phantom-blocked.
         n = self._town_at(x, y, include_target=True)
-        if n is not None and self._npc_visible(n):
+        if n is not None:
             return True
         if self._hunter_at(x, y) is not None:   # a roaming hunter blocks too
             return True
@@ -276,6 +279,9 @@ class OverworldState(State):
         lead = self.save.party.lead
         if lead:
             lead.walk_step()
+            calm = living.calm_steps(self.save)
+            if calm:
+                self.save.adventure['play_wait'] = calm - 1
         self.px, self.py = self.move_to
         self._sync_save()
         navigation.record_position(self.save)
@@ -340,6 +346,15 @@ class OverworldState(State):
                                   on_win=(on_win or self._derby_finish) if derby else on_win,
                                   on_lose=self._blackout))
 
+    def _first_prize(self, flag, item, count, title):
+        if self.save.has_flag(flag):
+            return
+        self.save.set_flag(flag)
+        self.save.inventory.add(item, count)
+        lines = [f"{title}! Received {ITEMS[item]['name']} x{count}."]
+        lines += quests.notify(self.save, 'collect', item=item)
+        self.app.push(DialogueState(self.app, lines))
+
     def _derby_finish(self, outcome):
         lines = forecast.derby_result(self.save, outcome)
         if lines and self.save.has_flag('rainbell_won') and quests.is_active(self.save, 'rainbell'):
@@ -375,10 +390,10 @@ class OverworldState(State):
     # Interaction
     # =====================================================================
     def _npc_visible(self, npc):
-        return not ((npc.get('need_flag') and not self.save.has_flag(npc['need_flag']))
-                    or (npc.get('boss') and not npc.get('stays')
-                        and self.save.has_flag(npc.get('defeat_flag', '')))
-                    or (npc.get('wild') and self.save.has_flag(adventure.visible_key(npc))))
+        if npc.get('boss') and not npc.get('stays') and self.save.has_flag(npc.get('defeat_flag', '')):
+            return False
+        return (not self.residents.get(id(npc), {}).get('hidden')
+                and living.available(self.save, npc, self.sky))
 
     def _exit_label(self, warp):
         prefix = 'To ' if navigation.unlocked(self.save, warp) else 'Locked: '
@@ -410,9 +425,17 @@ class OverworldState(State):
             return "chest", chest, "Open chest"
         hunter = self._hunter_at(x, y)
         npc = hunter['npc'] if hunter else self._town_at(x, y, include_target=True)
-        if npc and self._npc_visible(npc):
-            return "npc", npc, npc["name"]
+        if npc:
+            label = npc['name']
+            if npc.get('name') in living.REMATCHES and self.save.has_flag(npc['defeat_flag']):
+                label += '   /   Rematch'
+            if npc.get('wild'):
+                low, high = npc['levels']
+                label += f'   Lv {low}-{high}' + ('   Rare' if npc.get('rare') else '')
+            return 'npc', npc, label
         fixture = self.map.fixtures.get((x, y))
+        if fixture and fixture.get('encounters') and not living.available(self.save, fixture, self.sky):
+            fixture = None
         warp = self.map.warp_at(x, y)
         if warp and (not fixture or navigation.unlocked(self.save, warp)):
             return 'door', warp, self._exit_label(warp)
@@ -436,7 +459,8 @@ class OverworldState(State):
                 label = 'Strike ' + label
             return 'fixture', fixture, label
         lead = self.save.party.lead
-        if self.save.show_follower and lead and self.companion_tile == (x, y):
+        if (self.save.show_follower and lead and self.companion_tile == (x, y)
+                and not adventure.anchored(self.save, self.map.id)):
             return 'companion', lead, f'Check on {lead.name}'
         return None
 
@@ -446,13 +470,10 @@ class OverworldState(State):
             return False
         kind, obj, label = target
         if kind == 'companion':
-            self.app.push(DialogueState(self.app, [greeting(obj, self.save.night),
-                          f'{obj.personality}   /   Friendship {obj.friendship} of 100   /   {obj.steps} steps together'],
-                          speaker=obj.name))
+            self._companion(obj)
             return True
         if kind == "chest":
             chest = obj
-            from .data import ITEMS
             self.save.inventory.add(chest["item"], chest["qty"])
             self.save.set_flag(chest["flag"])
             name = ITEMS[chest["item"]]["name"]
@@ -477,6 +498,53 @@ class OverworldState(State):
         if kind == "block":
             return self._push_block()
         return self._use_fixture(obj)
+
+    def _companion(self, lead):
+        def speak(lines):
+            self.app.push(DialogueState(self.app, lines, speaker=lead.name))
+
+        def scout():
+            lines = []
+            for r in self.residents.values():
+                npc = r['npc']
+                if npc.get('wild') and self._npc_visible(npc):
+                    direction = self._ai.facing_toward(self.px, self.py, r['x'], r['y'])
+                    where = {'up': 'north', 'down': 'south', 'right': 'east', 'left': 'west'}[direction]
+                    hint = 'Walk slowly.' if npc.get('behavior') == 'shy' else 'Try standing nearby.'
+                    lines.append(f"{lead.name} hears {npc['name']} to the {where}. {hint}")
+            speak(lines or [f'{lead.name} hears no roaming Aethers here right now. Try a different sky or time of day.'])
+
+        def greet():
+            speak([greeting(lead, self.save.night),
+                   f'{lead.personality}   /   Friendship {lead.friendship} of 100   /   {lead.steps} steps together'])
+
+        calm = living.calm_steps(self.save)
+        play = f'Calm trail   /   {calm} steps left' if calm else 'Play together   /   Calm shy Aethers'
+        self.app.push(ChoiceState(self.app, lead.name + '   /   Trail partner', [
+            ('Check in', greet), ('Scout for roaming Aethers', scout),
+            (play, lambda: speak(living.play(self.save))), ('Leave', lambda: None)]))
+
+    def _vane(self, fixture):
+        def listen():
+            known = self.save.has_flag(fixture['flag'])
+            lines = living.listen(self.save, fixture, self.sky, forecast.name(fixture['vane']))
+            if not known and self.save.has_flag(fixture['flag']):
+                audio.sfx({'rain': 'echo_west', 'sun': 'echo_heart', 'storm': 'echo_east'}[fixture['vane']])
+            self.app.push(DialogueState(self.app, lines, speaker=fixture['name']))
+
+        def wait(clock):
+            self.save.world_clock = clock
+            self._refresh_conditions()
+
+        choices = [('Listen with your partner', listen)]
+        skies = dict.fromkeys(sky for _, sky in forecast.SKIES[self.map.id] if sky)
+        for sky in skies:
+            tick = forecast.next_phase(self.map.id, self.save.world_clock, sky)
+            choices.append(('Wait for ' + forecast.name(sky), lambda t=tick: wait(t)))
+        choices += [('Wait for nightfall', lambda: wait(140)), ('Wait for dawn', lambda: wait(0)),
+                    ('Leave', lambda: None)]
+        title = f"{fixture['name']}  /  {forecast.name(self.sky)} now  /  Needs {forecast.name(fixture['vane'])}"
+        self.app.push(ChoiceState(self.app, title, choices))
 
     def _practice(self, fixture):
         def rest():
@@ -503,6 +571,9 @@ class OverworldState(State):
         self.app.push(ChoiceState(self.app, 'Practice doubles  /  EXP only, no bonding', choices))
 
     def _use_fixture(self, fixture):
+        if fixture.get('vane'):
+            self._vane(fixture)
+            return True
         if fixture.get('practice'):
             self._practice(fixture)
             return True
@@ -609,8 +680,12 @@ class OverworldState(State):
             else:
                 table = self.map.fishing_table(fixture, self.sky)
                 derby = self.map.id == 'saltwind' and self.sky == 'rain'
+                def landed(outcome):
+                    if outcome == 'caught':
+                        self._first_prize(*fixture['catch_prize'], 'First bond at ' + fixture['name'])
+                prize = landed if fixture.get('catch_prize') else None
                 self.app.push(FishingState(self.app, lambda: self._start_encounter(
-                    table, ["The line pulls taut. A wild Aether bites!"], derby), derby))
+                    table, ["The line pulls taut. A wild Aether bites!"], derby, prize), derby))
                 return True
         elif fixture.get("signal_game"):
             self.app.push(SignalGame(self.app))
@@ -644,6 +719,7 @@ class OverworldState(State):
             self.save.party.heal_all()
             if fixture.get("rest_at"):
                 self.save.world_clock = 145.0 if fixture["rest_at"] == "night" else 0.0
+                self._refresh_conditions()
         self.app.push(DialogueState(self.app, lines, speaker=fixture["name"]))
         return True
 
@@ -661,7 +737,6 @@ class OverworldState(State):
             lines = list(r.get("lines", []))
             gave = []
             if r.get("give"):
-                from .data import ITEMS
                 it, qty = r["give"]
                 save.inventory.add(it, qty)
                 gave.append(ITEMS[it]["name"] + (f" x{qty}" if qty > 1 else ""))
@@ -690,17 +765,47 @@ class OverworldState(State):
                     msgs += quests.notify(self.save, 'flag', flag=adventure.VERDANT_ENTRY)
         return msgs
 
+    def _rematch(self, npc):
+        name = npc['name']
+
+        def recover():
+            self.save.party.heal_all()
+            self.app.push(DialogueState(self.app, ['Good effort. Your team is rested. Try again anytime!'], speaker=name))
+
+        def fight(bout):
+            if not self.save.party.lead:
+                recover()
+                return
+            label, level, slots, species, prize = bout
+            def won(outcome):
+                if outcome == 'win':
+                    self._first_prize(living.clear_key(label), prize, 1, 'First win: ' + label)
+            self.app.push(BattleState(
+                self.app, [Aether(sid, level) for sid in species], kind='trainer', opponent_name=name,
+                trainer=npc['pal'], biome=self.map.biome, weather=self.map.weather or self.sky,
+                active_on_field=slots, player_on_field=slots, on_win=won, on_lose=recover))
+
+        choices = []
+        for bout in living.REMATCHES[name]:
+            label, level, slots, _, prize = bout
+            note = 'EXP' if self.save.has_flag(living.clear_key(label)) else ITEMS[prize]['name']
+            mode = 'Doubles' if slots == 2 else 'Singles'
+            choices.append((f'Lv {level}  {label} / {mode} / {note}', lambda b=bout: fight(b)))
+        choices.append(('Leave', lambda: None))
+        self.app.push(ChoiceState(self.app, name + '   /   Rematch  -  first win earns an item', choices))
+
     def _talk(self, npc):
         save = self.save
         name = npc.get("name", "")
 
         if npc.get('wild'):
+            if not self._npc_visible(npc):
+                return False
             if save.party.first_healthy_index() is None:
                 self.app.push(DialogueState(self.app, ['Your partner needs to be rested before you approach.'], speaker=name))
                 return True
             self._start_encounter(
-                [('reedpip', 18, 10, 12)],
-                ['The little Reedpip chirps a challenge!'],
+                [(npc['creature'], 1, *npc['levels'])], npc['lines'],
                 on_win=lambda outcome: self.save.set_flag(adventure.visible_key(npc))
                 if outcome == 'caught' else None,
             )
@@ -787,7 +892,7 @@ class OverworldState(State):
         if npc.get("shop"):
             def open_shop():
                 stock = npc["shop"]
-                self.app.push(ShopState(self.app, title=self.map.name,
+                self.app.push(ShopState(self.app, title=name if npc.get('trail') else self.map.name,
                                         stock=None if stock is True else stock))
             greet = self._react_lines(npc) or npc["lines"]
             self.app.push(DialogueState(self.app, greet, speaker=name, on_done=open_shop))
@@ -862,12 +967,23 @@ class OverworldState(State):
             lines = ['If I catch a Voltkit, I can read under the covers without lighting a lamp!']
         elif name == 'Villager' and self.sky == 'sun':
             lines = ['Tomas keeps his shop cool in the midday sun. That is why I take the long way past it.']
+        story_lines = living.local_story(save, name)
+        if story_lines:
+            lines = story_lines + lines if name in ('Fisher Pell', 'Miller Apprentice') else story_lines
         # quest givers + talk objectives
         lines += self._offer_quests(npc)
         lines += quests.notify(save, "talk", who=name)
-        if name == 'Tavi' and quests.is_done(save, 'tavi_shoalfin') and 'rainbell' not in save.quests:
-            lines.append('Come talk to me again if you want to enter the Rainbell Derby!')
-        after = (lambda: self.app.push(CardUpgradeState(self.app))) if npc.get("card_upgrade") else None
+        if name == 'Tavi' and 'tavi_shoalfin' in save.quests:
+            lines.append('Try the rings north of the long Breakwater boardwalk, or the lily pool in Verdant Hollow after the pump runs.')
+            if quests.is_done(save, 'tavi_shoalfin') and 'rainbell' not in save.quests:
+                lines.append('Come talk to me again if you want to enter the Rainbell Derby!')
+        after = None
+        if npc.get('card_upgrade'):
+            def after():
+                self.app.push(CardUpgradeState(self.app))
+        elif name in living.REMATCHES and save.has_flag(npc['defeat_flag']):
+            def after():
+                self._rematch(npc)
         self.app.push(DialogueState(self.app, lines, speaker=name, on_done=after))
         return True
 
@@ -887,6 +1003,7 @@ class OverworldState(State):
                 "Take these Bond Cards. You can throw one at any HP, but a weakened Aether bonds more easily.",
                 "If you find a Sigil Shard, bring it and a Bond Card back to me. I'll refine it into a Prime Card.",
                 "Leave Vale to the east, then head north from Whisper Route. Open your atlas with G or View to follow the trail.",
+                "Turn toward your partner and press Z or A to scout for roaming Aethers. Walk slowly near shy ones.",
             ]
             # begin the main quest (its first objective, got-starter, is already
             # satisfied, so start() also advances past it). Surface its lines.
@@ -911,7 +1028,7 @@ class OverworldState(State):
         hunters, closed chests, and the player's own tile all block."""
         if not self.map.tile_walkable(x, y):
             return True
-        if (self.map.warp_at(x, y) or self.map.npc_at(x, y) is not None
+        if (self.map.warp_at(x, y) or self._town_at(x, y, include_target=True) is not None
                 or self.map.fixtures.get((x, y), {}).get("block")):
             return True
         ch = self.map.chest_at(x, y)
@@ -992,7 +1109,7 @@ class OverworldState(State):
         if self.fade > 0:
             self.fade = max(0.0, self.fade - dt * 6.0)
 
-        routines.advance(self, dt)
+        routines.advance(self, dt, self.moving and self.move_dur == C.RUN_FRAMES / C.FPS)
 
         # roaming/hunting trainers advance whether or not the player is moving;
         # skip while moving so a battle never triggers mid-tween
@@ -1189,6 +1306,8 @@ class OverworldState(State):
             if visible.collidepoint(x, y):
                 drawables.append((y, x, "chest", ch, None))
         for (tx, ty), fixture in self.map.fixtures.items():
+            if fixture.get('encounters') and not living.available(self.save, fixture, self.sky):
+                continue
             x, y = tx * tile, ty * tile
             if fixture.get("art") and visible.collidepoint(x, y):
                 if ('barrier' in fixture and not (echo.sealed(self.save, fixture)
@@ -1232,6 +1351,10 @@ class OverworldState(State):
                 lit = self.save.has_flag(obj.get("lit_flag", obj.get("flag", "")))
                 if obj.get('thread_anchor') and obj.get('need_flag'):
                     lit = self.save.has_flag(obj['need_flag'])
+                if obj.get('vane'):
+                    if lit:
+                        world_art._diamond(world, C.GOLD, sx, sy-18-bob, 3, 4)
+                    lit = self.sky == obj['vane']
                 art = 'practice' if obj.get('practice') else obj['art']
                 if lit and (obj.get('stonebreak') or obj.get('secret')):
                     art = 'arch'
@@ -1248,6 +1371,10 @@ class OverworldState(State):
                 elif n.get("creature"):
                     if n.get('wild'):
                         draw_follower(world, n['creature'], face, stride, sx, sy, self.anim_t, 0)
+                        if n.get('rare'):
+                            for dx, dy in ((-11, -12), (10, -16)):
+                                world_art._diamond(world, C.GOLD, sx+dx, sy+dy-bob, 2, 3)
+                                world.fill(C.WHITE, (sx+dx, sy+dy-bob, 1, 1))
                     else:
                         draw_creature(world, n['creature'], sx, sy - 2, 30, face=-1, bob=bob)
                 else:
@@ -1255,6 +1382,11 @@ class OverworldState(State):
                     pal = NPC_PALETTES.get(pal_name, NPC_PALETTES["villager"])
                     draw_npc(world, sx, sy, face, pal, step=bob * 6,
                              key=n.get("name"), role=pal_name, pose=stride)
+                    if n.get('shop') and n.get('trail'):
+                        coin = sx+13, sy-20-bob
+                        pygame.draw.circle(world, C.NEAR_BLACK, coin, 6)
+                        pygame.draw.circle(world, C.GOLD, coin, 4)
+                        world.fill(C.WHITE, (coin[0]-1, coin[1]-3, 2, 4))
                 # "!" alert bubble while this hunter is mid spotted-beat (#8)
                 if hunter and hunter["exclaim"] > 0:
                     self._draw_exclaim(world, sx, sy - 14)

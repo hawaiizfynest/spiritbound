@@ -32,6 +32,8 @@ DESIGNS = {
     "herbalist_fen":  ("b5ddd0 579f8b 315666 6e4c45 c88973 f0d58b", "fisher"),
     "canopy_child":   ("d9e889 87b15a 3e5b4d 69463d e6a879 f6d47e", "cap"),
     "miller_toma":    ("e4b36f a56c4e 5a3b40 69453f d19068 f1d17d", "apron"),
+    "trader_moss":     ("c6e580 54895b 355560 624247 b57554 f7bb50", "pack"),
+    "trader_suri":     ("ffbd90 cb5e62 6a425b 45304d c17f58 91ece2", "headwrap"),
     "miller_apprentice": ("c3d6c1 6e9b8d 3b5360 584641 d39a77 f0d38c", "headband"),
 }
 
@@ -261,6 +263,9 @@ def character(design, facing, pose=0):
             if outfit == 'ranger':
                 head(trim, (9,5),(4,2),(3,-2),(8,0),(10,3), outline=True)
                 r('ffefae', 6, head_y+1, 2)
+            elif design == DESIGNS['trader_moss']:
+                head('74c177', (11,3),(7,2),(5,-2),(10,-1),(12,2), outline=True)
+                r(trim, 10, head_y+2, 3, 3)
             elif design == DESIGNS['keeper_fen']:
                 r(trim, 15, head_y+1, 3, 4)
                 if not back:
@@ -289,6 +294,11 @@ def character(design, facing, pose=0):
     elif outfit == "mantle" and not back:
         head(hair, (10,9),(13,10),(15,9),(17,10),(20,9),(22,10),(19,13),(14,13),(11,11))
         r(hair_hi, 15, head_y+11, 3)
+    if design == DESIGNS['trader_suri']:
+        head(cloth, (10,6),(6,4),(4,6),(8,9),(5,16),(9,14),(11,8), outline=True)
+        head(trim, (7,5),(10,3),(12,6),(9,9), outline=True)
+        r('fff6dc', 9, head_y+5, 2)
+        r(trim, 10, head_y+12, 2, 3)
     if child and back:
         # A little cross-body pouch and contrasting clasp below the collar.
         for i in range(6):

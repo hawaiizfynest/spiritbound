@@ -6,6 +6,7 @@
   <strong><a href="https://github.com/hawaiizfynest/spiritbound/releases/latest">Download for Windows</a></strong> ·
   <a href="#update-history">Update history</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="#chasing-skies-and-roaming-aethers">Chasing Skies</a> ·
   <a href="#the-lantern-run">The Lantern Run</a> ·
   <a href="#stonebreak-and-echo-cut">Stonebreak</a> ·
   <a href="#companions-and-sanctuary">Companions</a> ·
@@ -18,7 +19,7 @@ The Aether Spring has fallen silent. In Vale Village, Mentor Wren has three comp
 
 **Spiritbound: Legends of Aetheria** is a single-player, GBA-style RPG with top-down exploration and turn-based battles. Raise a team of six, follow lanterns across the Saltwind coast, search the snowy reeds of Frostmere after dark, then use Bond Thread and Tidewalk to restore Hushwater Mill and Rootsong Sanctuary. The people you help and the Aethers you set free can change how the first story ends.
 
-<p align="center"><strong>100 Aethers</strong> · 98 to bond with &nbsp; | &nbsp; <strong>20 areas</strong> including interiors &nbsp; | &nbsp; <strong>3 main quests</strong> · 17 side quests</p>
+<p align="center"><strong>100 Aethers</strong> · 98 to bond with &nbsp; | &nbsp; <strong>20 areas</strong> including interiors &nbsp; | &nbsp; <strong>3 main quests</strong> · 18 side quests</p>
 
 | Vale Village | Saltwind Harbor |
 |:---:|:---:|
@@ -48,7 +49,17 @@ You can bond with all three in one journey. Look for the other two on Frostmere 
 
 ## Update history
 
-### v2.1.0 · The Adventure Expansion
+### v2.2.0 · The Living Aetheria Update
+
+**December 13, 2026 · Build notes** · [Check published builds](https://github.com/hawaiizfynest/spiritbound/releases)
+
+- **Follow a wind song.** Take [Chasing Skies](#chasing-skies-and-roaming-aethers) from Fisher Pell. Three animated weather vanes let you wait for local weather, nightfall or dawn. Each remembers the note your partner played.
+- **Meet 12 roaming Aethers** across six existing regions. Curious Aethers approach; shy ones retreat from runners. Six rare visitors have gold sparkles and appear under particular conditions. The original mill Reedpip still has its own progression.
+- **Ask your companion to scout or play.** Locate roamers or calm shy Aethers for 32 steps. No treats, cards or MP required.
+- **Meet the traveling shops.** Moss and Suri change locations and stock at night. Scholar Aldo, Guide Luma and the Canopy Child follow new walking routes. Locals remember completed quests. New character frames, sheets and Atlas markers accompany the update.
+- **Challenge four familiar trainers** in five repeatable bouts, including two ranger doubles. Cast at the Breakwater shoal and the restored lily pool. First wins and first bonds have separate prizes; existing saves, guardian locks and the 100-species roster carry over.
+
+### [v2.1.0](https://github.com/hawaiizfynest/spiritbound/releases/tag/v2.1.0) · The Adventure Expansion
 
 **December 13, 2026 · Build notes** · [Check published builds](https://github.com/hawaiizfynest/spiritbound/releases)
 
@@ -141,10 +152,9 @@ You can bond with all three in one journey. Look for the other two on Frostmere 
 
 ## What might come next
 
-See the [development plan and playtest timeline](ROADMAP.md). The following are proposals for future review and are not part of v2.1.0.
+See the [development plan and playtest timeline](ROADMAP.md). The following are proposals for future review and are not part of v2.2.0.
 
-- **More visible wildlife.** Explore ways for roaming Aethers to approach or avoid travelers.
-- **Return trips to Saltwind.** Challenge familiar trainers to rematches with new teams.
+- **Ancient ruins.** Explore multi-room dungeons, small keys, optional chambers and permanent shortcuts.
 - **More ways to build a team.** Experiment with dual elements, new charms, or moves that let one partner set up the other in double battles.
 - **A better field journal.** Mark new iDentifi entries and show a short notification when a quest advances.
 
@@ -162,6 +172,40 @@ See the [development plan and playtest timeline](ROADMAP.md). The following are 
 | Pause or manage a charm in Party | P | Start |
 | Run or open the release prompt in Party | Shift | X |
 | Toggle fullscreen / mute | F11 / M | — |
+
+## Chasing Skies and roaming Aethers
+
+Bring a healthy Aether to **Fisher Pell**, who walks east of the pond in Vale Village. Track **Chasing Skies** in the Atlas. Face a brass vane, select **Wait for** the required weather, then interact again and choose **Listen with your partner**. If the blades are already mint, just listen. A gold marker remains after you collect the note. The vanes also work as waiting spots before and after the quest.
+
+Face a roaming Aether and confirm to start a wild encounter. It won’t attack on contact. Walk instead of running near shy visitors. Turn toward your follower and confirm to **Scout** for visitors on the current map, or **Play together** for friendship and 32 steps of calm. Only a successful bond removes that individual. Running away or winning without bonding leaves it available when conditions match. Grass and fishing encounters remain repeatable.
+
+<details>
+<summary><strong>Wind song, visitors, fishing and rematch rewards</strong></summary>
+
+1. Hear the **Reed vane** in Rain north of Vale pond, the **Petal vane** in Harsh Sun northeast of Whisper’s practice sign, then the **Shell vane** in a Gale Storm southwest of the Breakwater practice sign. Each note grants the lead up to five friendship. Return to Pell for 450 coin, 65 Trainer EXP, three Prime Cards and two Trail Treats. A night visitor returns to Hollow Grove.
+2. Find **Trader Moss** south of Ranger Sela in Hollow Grove by day or south of Vale Clinic at night. **Trader Suri** walks west of Saltwind pier by day or west of the Verdant Hollow pond at night. Look for gold coin icons. Shop discounts still apply.
+3. Borrow a line from Tavi. Fish north from the long Breakwater boardwalk for a first-bond prize of two Prime Cards. Try Rain and Gale Storm for different catches. After restoring the pump, cast from the southeast bank of the lily pool in Verdant Hollow for a Bond Charm on your first bond there. Only the Saltwind pier counts toward the Rainbell Derby.
+
+| Region | Regular visitor | Rare visitor |
+|---|---|---|
+| Whisper Route | Breezel | Voltkit in Rain |
+| Hollow Grove | Puffcap | Glimmer east of the Spring gate at night after Chasing Skies |
+| Saltwind Harbor | Brineback | Kelpup in Rain |
+| Saltwind Breakwater | Saltoad | Coilume in a Gale Storm |
+| Verdant Hollow | Pipvine | Tuftlet at night after the pump starts |
+| Frostmere Trail | Rimehare | Noctisk at night |
+
+After the original win, talk to a trainer again and choose a bout or leave. Losses heal your team locally. Repeat wins give normal EXP but no more prizes or coin. These are trainer battles, so there’s no bonding or running once you accept.
+
+| Trainer | Challenge | First win |
+|---|---|---|
+| Rival Kade | Lv. 10 Ridge race, singles | Prime Card |
+| Hiker Bem | Lv. 11 Trail pair, doubles | Greater Salve |
+| Scout Neri | Lv. 14 Tide change, doubles | Revive |
+| Ranger Sela | Lv. 15 Grove patrol, doubles | Keen Charm |
+| Ranger Sela | Lv. 20 Ranger relay, doubles | Aether Card |
+
+</details>
 
 ## The Lantern Run
 
@@ -220,7 +264,9 @@ Press **G / View**, select **Pause → Field Atlas**, or confirm an active entry
 | Track or untrack | Confirm | Gold markers on the ground. To accept an offer, talk to the quest giver. |
 | Switch regional and local views | C / Tab / Xbox Y | White dots are your footsteps. Dark ground is unexplored. White doors are exits, red doors are sealed. |
 | Browse areas | Left / Right | Solid markers mean visited, hollow markers mean unvisited. Browsing won’t uncover terrain. |
-| Page through wildlife | Shift / Xbox X | Mint names mean already bonded. Saltwind’s last page lists fishing encounters. Previews don’t count as iDentifi sightings. |
+| Page through wildlife | Shift / Xbox X | Mint names mean already bonded. Fishing and current roamers have separate pages. Previews don’t count as iDentifi sightings. |
+
+**Local symbols:** W = visible wild Aether (gold for rare), M = traveling merchant, V = weather vane, F = fishing, P = practice. Live visitors appear on surveyed ground in your current area.
 
 **Returning from an older version?** The atlas can infer some past visits from your saved progress, but older saves never recorded footsteps. Walk through those areas again to reveal the terrain. Use **Pause → Save** to keep your new trail.
 

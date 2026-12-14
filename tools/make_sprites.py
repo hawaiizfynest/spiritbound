@@ -13,6 +13,7 @@ SPRITES = ROOT / "assets" / "sprites"
 sys.path.insert(0, str(ROOT))
 from game.data import SPECIES
 from game.routines import ROUTES
+from game.living import VISITORS
 from game.ui import _slug
 
 
@@ -52,6 +53,7 @@ def main():
         elif path.is_file():
             creatures.append((species["name"], pygame.image.load(path)))
     walkers = {'player'} | {_slug(name) for name in ROUTES}
+    walkers.update(_slug(n['name']) for group in VISITORS.values() for n in group if n.get('shop'))
     for name, design in DESIGNS.items():
         for facing in ("down", "up", "right"):
             sprite = character(design, facing)

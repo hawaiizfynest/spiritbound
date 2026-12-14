@@ -14,7 +14,7 @@ import random
 
 import pygame
 
-from . import config as C, terrain_art, world_art, echo, adventure, fieldwork
+from . import config as C, terrain_art, world_art, echo, adventure, fieldwork, living
 from .coast import COAST_MAPS
 from .highlands import HIGHLAND_MAPS
 from .adventure_maps import ADVENTURE_MAPS
@@ -268,7 +268,7 @@ MAP_DEFS = {
             {"x": 16, "y": 16, "face": "down", "pal": "kid", "name": "Kid",
              "lines": ["When I'm older I'm gonna bond a Voltkit! They stick to your head, you know."]},
             {"x": 17, "y": 7, "face": "left", "pal": "fisher", "name": "Fisher Pell",
-             "offers": ["pell_salves"],
+             "offers": ["pell_salves", "chasing_skies"],
              "reactions": [
                  {"stat": "luck", "min": 5, "once": "pell_gift",
                   "give": ("bond_crystal", 2),
@@ -594,6 +594,13 @@ MAP_DEFS = {
     **ADVENTURE_MAPS,
 }
 
+# Combine the itineraries once so the Atlas, renderer and collision system
+# all reference the same NPC identities, without editing the source regions.
+for _mid in living.VISITORS.keys() | living.STOPS.keys():
+    _area = MAP_DEFS[_mid]
+    MAP_DEFS[_mid] = {**_area, 'npcs': [*_area.get('npcs', ()), *living.VISITORS.get(_mid, ())],
+                      'fixtures': [*_area.get('fixtures', ()), *living.STOPS.get(_mid, ())]}
+
 
 # ===========================================================================
 # Map class
@@ -686,9 +693,7 @@ class Map:
 
     @staticmethod
     def fishing_table(spot, sky):
-        if sky == 'rain' and spot.get('rain_encounters'):
-            return spot['rain_encounters']
-        return spot['encounters']
+        return spot.get(f'{sky}_encounters', spot['encounters'])
 
     def roll_encounter(self, table=None):
         """Pick (species_id, level) from the map or an interactable's table."""

@@ -204,8 +204,8 @@ def objective(save, qid, hunters=None):
     if kind == 'bond':
         if obj['species'] in ('shoalfin', 'finnow') and (qid == 'tavi_shoalfin' or
                 (save.map_id == 'saltwind' and 'tavi_shoalfin' in save.quests)):
-            mid, spot = next((m, f) for m, f in _objects('fixtures') if f.get('encounters'))
-            return Pin(mid, _xy(spot), f"Fish at the pier. {text}")
+            spot = next(f for f in MAP_DEFS['saltwind']['fixtures'] if f.get('encounters'))
+            return Pin('saltwind', _xy(spot), f"Fish at the pier. {text}")
         return _habitat(save, obj['species'], routes(save.map_id, save))
     if flag == adventure.MILL_ENTRY and not save.has_flag(adventure.MILL_ENTRY):
         rock = next(f for f in MAP_DEFS['whisper']['fixtures'] if f.get('flag') == adventure.MILL_ENTRY)

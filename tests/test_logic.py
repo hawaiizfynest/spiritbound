@@ -4027,7 +4027,7 @@ def _lantern_save():
     return save
 
 
-def _follow_lantern(world):
+def _follow_objective(world, wait_for=None):
     """Follow the displayed path, including real arrivals, then use the marked object."""
     for _ in range(8):
         dest, path, hint = world._tracked_route()
@@ -4046,9 +4046,13 @@ def _follow_lantern(world):
         world.facing = AI.facing_toward(world.px, world.py, *dest)
         world._sync_save()
         assert world._front_tile() == dest and world._interact(), (world.map.id, dest, hint)
+        if wait_for:
+            _pick_field_option(world, 'Wait for ' + wait_for)
+            assert world._interact()
+            _pick_field_option(world, 'Listen')
         assert _dismiss_world_dialogue(world) is world
         return dest
-    raise AssertionError('The Lantern Run route loops between maps')
+    raise AssertionError(f'{world.save.tracked_quest} route loops between maps')
 
 
 def test_lantern_run_can_be_walked_from_offer_to_report_with_no_shortcuts():
@@ -4065,17 +4069,17 @@ def test_lantern_run_can_be_walked_from_offer_to_report_with_no_shortcuts():
     lead, other = save.party.members
     before, second, mp, money = lead.xp, other.xp, lead.mp, save.money
     with patch.object(C, 'ENCOUNTER_CHANCE', 0):
-        assert _follow_lantern(world) == (21, 10) and save.has_flag(fieldwork.VINECALL)
+        assert _follow_objective(world) == (21, 10) and save.has_flag(fieldwork.VINECALL)
         assert Q.is_active(save, 'lantern_run') and 'wickroot' not in save.explored
         for step, target in enumerate(((2,4), (6,11), (3,8), (13,8), (8,3), (8,1)), 1):
-            assert _follow_lantern(world) == target
+            assert _follow_objective(world) == target
             assert Q.step_index(save, 'lantern_run') == step
         assert set(fieldwork.ABILITIES) <= save.flags
         for pos in [(x,10) for x in range(6,12)] + [(11,9)]:
-            assert _follow_lantern(world) == pos
+            assert _follow_objective(world) == pos
         assert save.has_flag(fieldwork.PLATE) and world._block_tile() == (11,8)
-        assert _follow_lantern(world) == (9,3) and save.has_flag(fieldwork.PUMP)
-        assert _follow_lantern(world) == (21,10) and Q.is_done(save, 'lantern_run')
+        assert _follow_objective(world) == (9,3) and save.has_flag(fieldwork.PUMP)
+        assert _follow_objective(world) == (21,10) and Q.is_done(save, 'lantern_run')
     assert save.map_id == 'verdant_village' and not save.tracked_quest
     assert lead.xp == before + 920 and lead.mp == mp and other.xp == second
     assert save.adventure['challenge:root_guardian'] == 19
@@ -4342,6 +4346,393 @@ def test_packaged_audio_check_handles_full_width_chime_names_and_missing_files()
             assert reason in str(error)
         else:
             raise AssertionError(f'Audio check missed {reason}')
+
+
+# Living Aetheria
+# ---------------------------------------------------------------------------
+def _pick_field_option(world, prefix):
+    from game.menus import ChoiceState
+    choice = world.app.stack[-1]
+    assert isinstance(choice, ChoiceState), type(choice)
+    for _ in choice.menu.items:
+        if choice.menu.items[choice.menu.index].label.startswith(prefix):
+            choice.update(_menu_input(action='confirm'), 0)
+            return world.app.stack[-1]
+        choice.update(_menu_input('down'), 0)
+    raise AssertionError((prefix, [i.label for i in choice.menu.items]))
+
+
+def test_chasing_skies_full_walk_wait_reload_and_permanent_unlock():
+    from unittest.mock import patch
+    from game import navigation
+    save = _save_with([('cindle', 10)])
+    save.started = True
+    save.show_follower = False
+    save.tracked_quest = 'main'
+    save.quests['pell_salves'] = Q.DONE
+    world = _world_at(save, 'vale', 17, 8, 'up')
+    assert 'chasing_skies' in navigation.missions(save)
+    assert world._interact() and Q.is_active(save, 'chasing_skies')
+    assert save.tracked_quest == 'main' and _dismiss_world_dialogue(world) is world
+    save.tracked_quest = 'chasing_skies'
+    money, mp = save.money, save.party.lead.mp
+    with patch.object(C, 'ENCOUNTER_CHANCE', 0), patch('game.audio.sfx') as sfx:
+        for step, (target, sky, chime) in enumerate([((14,5),'Rain','echo_west'),
+                                                    ((8,7),'Harsh Sun','echo_heart'),
+                                                    ((15,4),'Gale Storm','echo_east')], 1):
+            assert _follow_objective(world, sky) == target
+            assert Q.step_index(save, 'chasing_skies') == step
+            assert any(call.args == (chime,) for call in sfx.call_args_list)
+            assert world._interact()
+            _pick_field_option(world, 'Listen')
+            assert _dismiss_world_dialogue(world) is world
+            assert sum(call.args == (chime,) for call in sfx.call_args_list) == 1
+            assert save.party.lead.friendship == 5*step + save.party.lead.steps//32 * (2 if save.party.lead.personality == 'Loyal' else 1)
+            save = GameData.from_dict(save.serialize())
+            world = _world_at(save, save.map_id, save.px, save.py, save.facing)
+        assert save.party.lead.mp == mp and save.money == money and save.night
+        _follow_objective(world)
+    assert Q.is_done(save, 'chasing_skies') and save.tracked_quest is None
+    assert save.money == money+450 and save.inventory.count('prime_crystal') == 3
+    assert save.inventory.count('trail_treat') == 2 and world._interact()
+    assert save.money == money+450 and 'Glimmer' in world.app.stack[-1].lines[0]
+    grove = _world_at(save, 'grove', 18, 6, 'up')
+    glimmer = next(n for n in grove.map.npcs if n.get('creature') == 'glimmer')
+    assert grove._npc_visible(glimmer)
+    save.world_clock = 0
+    grove._refresh_conditions()
+    assert not grove._npc_visible(glimmer)
+
+
+def test_vanes_reject_early_wrong_order_weather_and_exhaustion():
+    from game import forecast, navigation
+    save = GameData()
+    world = _world_at(save, 'vale', 14, 5, 'down')
+    assert not world._blocked(world.px, world.py) and (world.px, world.py) != (14,5)
+    assert 'chasing_skies' not in navigation.missions(save)
+    world.facing = AI.facing_toward(world.px, world.py, 14, 5)
+    assert world._interact()
+    assert 'Pell' in _pick_field_option(world, 'Listen').lines[0]
+    _dismiss_world_dialogue(world)
+    save.party.add(Aether('voltkit', 8))
+    Q.start(save, 'chasing_skies')
+    assert world._interact() and 'Rain' in _pick_field_option(world, 'Listen').lines[0]
+    _dismiss_world_dialogue(world)
+    assert world._interact()
+    world.app.stack[-1].update(_menu_input(action='cancel'), 0)
+    assert save.world_clock == 0 and world._interact()
+    _pick_field_option(world, 'Wait for Rain')
+    assert world.sky == 'rain' and save.world_clock == 100
+    save.party.lead.hp = 0
+    assert world._interact() and 'rested' in _pick_field_option(world, 'Listen').lines[0]
+    save.party.heal_all()
+    other = _world_at(save, 'whisper', 8, 8, 'up')
+    assert other._interact() and 'order' in _pick_field_option(other, 'Listen').lines[0]
+    assert not save.has_flag('vane_petal') and not save.has_flag('vane_reed')
+    assert forecast.next_phase('breakwater', 145, 'rain') == 180
+    assert forecast.next_phase('vale', 230, 'rain') == 100
+    assert forecast.next_phase('whisper', 70, 'sun') == 55
+
+
+def test_roaming_routes_and_scheduled_residents_leave_roads_open():
+    from game import living, routines, navigation
+    for mid in living.VISITORS:
+        m = M.get_map(mid)
+        stops = set()
+        for npc in m.npcs:
+            path = npc.get('trail') or routines.ROUTES.get(npc['name'], ((),))[0]
+            if not path:
+                continue
+            assert path[0] == (npc['x'], npc['y']) and len(path) == len(set(path))
+            assert not stops.intersection(path) and not set(path).intersection(_arrival_tiles(mid))
+            stops.update(path)
+            for a,b in zip(path,path[1:]):
+                assert abs(a[0]-b[0])+abs(a[1]-b[1]) == 1
+            for p in path:
+                assert m.tile_walkable(*p) and p not in m.warps and p not in m.fixtures
+                assert m.npc_at(*p) in (None,npc) and m.chest_at(*p) is None
+        save = _lantern_save()
+        save.flags.update(('bellreign_calmed','hollow_pump','echo_link','echo_entry','coast_lantern_sea'))
+        save.quests['chasing_skies'] = Q.DONE
+        for tick in (0, 55, 100, 140, 180, 220):
+            save.world_clock = tick
+            world = _world_at(save, mid, *_arrival_tiles(mid)[0], 'down')
+            for p in m.warps:
+                if navigation.unlocked(save, m.warps[p]):
+                    assert navigation._shortest_walk(world, {p}), (mid, tick, p)
+            for r in world.residents.values():
+                if world._npc_visible(r['npc']):
+                    pin = navigation.Pin(mid, (r['x'], r['y']), 'Talk')
+                    assert navigation.guidance(world, pin)[1], (mid, tick, r)
+
+
+def test_roamers_match_species_levels_retry_and_persist_only_on_bond():
+    from unittest.mock import patch
+    from game import living
+    keys = set()
+    for mid, visitors in living.VISITORS.items():
+        for npc in visitors:
+            if not npc.get('wild'):
+                continue
+            save = _save_with([('pyrachs',24)], bond_crystal=1)
+            save.char_level = 24
+            save.world_clock = 144 if npc.get('night') or npc.get('sky') == 'storm' else 108
+            save.quests['chasing_skies'] = Q.DONE
+            save.set_flag('hollow_pump')
+            key = adventure.visible_key(npc)
+            assert key not in keys and npc['creature'] in D.bondable_species()
+            keys.add(key)
+            world = _world_at(save, mid, *_arrival_tiles(mid)[0], 'down')
+            r = world.residents[id(npc)]
+            assert world._npc_visible(npc) and world._blocked(r['x'],r['y'])
+            for outcome in ('ran', 'win', 'caught'):
+                assert world._talk(npc)
+                battle = world.app.stack[-1]
+                assert battle.kind == 'wild' and len(battle.enemy_team) == 1
+                assert battle.enemy.species_id == npc['creature'] and battle.enemy.moves
+                assert npc['levels'][0] <= battle.enemy.level <= npc['levels'][1]
+                if outcome == 'caught':
+                    _drain(battle)
+                    with patch.object(battle,'_attempt_catch',return_value=(True,4)):
+                        assert battle.take_item('bond_crystal')
+                    _drain(battle)
+                else:
+                    battle.outcome = outcome
+                    battle._finish()
+                assert save.has_flag(key) == (outcome == 'caught')
+            assert not world._blocked(r['x'],r['y']) and not world._talk(npc)
+            save = GameData.from_dict(save.serialize())
+            assert npc['creature'] in save.dex_bonded and not save.has_flag('visible:mill_reedpip')
+            assert not _world_at(save, mid, save.px, save.py, 'up')._npc_visible(npc)
+    assert len(keys) == 12
+
+
+def test_roamers_approach_flee_and_reserve_targets_without_forcing_battles():
+    from game import routines, living
+    save = _save_with([('driblet', 7)])
+    world = _world_at(save, 'whisper', 6, 8, 'up')
+    bee = next(r for r in world.residents.values() if r['npc']['name'] == 'Breezel')
+    routines.advance(world, 0)
+    assert bee['target'] == (4,7) and world._blocked(4,7) and world._blocked(3,7)
+    for _ in range(7):
+        routines.advance(world, routines.STEP)
+    assert (bee['x'],bee['y']) == (6,7) and not world._blocked(3,7)
+    assert world.app.stack == [world] and not save.dex_seen
+    assert 'Lv 4-6' in world._front_interaction()[2]
+    save.world_clock = 144
+    storm = _world_at(save, 'breakwater', 18, 4, 'right')
+    shy = next(r for r in storm.residents.values() if r['npc']['name'] == 'Coilume')
+    routines.advance(storm, .1)
+    assert not shy['target']
+    routines.advance(storm, .1, running=True)
+    assert shy['target'] == (20,4) and storm._blocked(20,4)
+    save.world_clock = 180
+    storm._refresh_conditions()
+    assert not shy['target'] and not storm._blocked(20,4) and not storm._blocked(19,4)
+    save.world_clock = 144
+    storm._refresh_conditions()
+    living.play(save)
+    routines.advance(storm, .1, running=True)
+    assert not shy['target'] and 'Rare' in storm._front_interaction()[2]
+
+
+def test_weather_arrivals_do_not_land_on_player_follower_or_move_target():
+    from game import routines
+    save = _save_with([('finnow',10)])
+    save.world_clock = 139
+    world = _world_at(save, 'vale', 7, 10, 'right')
+    world._begin_move(8,10,True)
+    assert world.companion_tile == (6,10)
+    save.world_clock = 140
+    world._refresh_conditions()
+    trader = next(r for r in world.residents.values() if r['npc'].get('shop'))
+    assert not world._npc_visible(trader['npc']) and not world._blocked(8,10)
+    world.moving = False
+    world._on_arrive(None)
+    routines.advance(world, 0)
+    assert world._npc_visible(trader['npc']) and (trader['x'],trader['y']) == (6,10)
+    assert world._blocked(6,10) and not world._blocked(7,10) and not world._blocked(8,10)
+    save.world_clock = 0
+    world._refresh_conditions()
+    assert not world._blocked(6,10)
+
+
+def test_companion_scout_and_play_are_non_destructive_and_step_limited():
+    from game import living
+    save = _save_with([('driblet',8), ('cindle',8)])
+    world = _world_at(save, 'whisper', 3, 9, 'right')
+    world.facing = 'left'
+    assert world._interact()
+    lines = _pick_field_option(world, 'Scout').lines
+    assert len(lines) == 1 and 'Breezel' in lines[0] and not save.dex_seen
+    _dismiss_world_dialogue(world)
+    assert world._interact()
+    _pick_field_option(world, 'Play together')
+    before = save.party.lead.friendship
+    assert before in (1,2) and living.calm_steps(save) == 32
+    living.play(save)
+    assert save.party.lead.friendship == before
+    save = GameData.from_dict(save.serialize())
+    save.party.members.reverse()
+    world = _world_at(save, 'vale', 8, 8, 'right')
+    assert living.calm_steps(save) == 32
+    for i in range(32):
+        world._begin_move(9-i%2,8,True)
+        world.moving = False
+        world._on_arrive(None)
+        assert living.calm_steps(save) == 31-i
+    save.adventure['play_wait'] = 'bad'
+    assert not living.calm_steps(save)
+    living.play(save)
+    assert living.calm_steps(save) == 32
+
+
+def test_traders_rotate_stock_by_region_and_respect_shop_prices():
+    from game import living, ui
+    from game.menus import ShopState
+    save = _save_with([('cindle',7)])
+    save.money = 2000
+    save.charisma = 5
+    for tick, expected in [(0, {'grove','saltwind'}), (140, {'vale','verdant_village'})]:
+        save.world_clock = tick
+        visited = set()
+        for mid, group in living.VISITORS.items():
+            for trader in group:
+                if not trader.get('shop'):
+                    continue
+                world = _world_at(save, mid, *_arrival_tiles(mid)[0], 'right')
+                if not world._npc_visible(trader):
+                    assert mid not in expected
+                    continue
+                visited.add(mid)
+                assert world._talk(trader)
+                shop = _dismiss_world_dialogue(world)
+                assert isinstance(shop, ShopState) and shop.stock == trader['shop'] and shop.title == trader['name']
+                item = shop.menu.selected()
+                coin, count = save.money, save.inventory.count(item)
+                shop.update(_menu_input(action='confirm'),0)
+                assert save.money == coin-round(ITEMS[item]['price']*.85) and save.inventory.count(item) == count+1
+                for face in ('up','down','left','right'):
+                    frames = [ui._char_png_for(ui._slug(trader['name']),face,p) for p in range(3)]
+                    assert len({pygame.image.tobytes(f,'RGBA') for f in frames}) == 3
+        assert visited == expected
+
+
+def test_optional_rematches_first_wins_losses_and_repeat_exp_preserve_story():
+    from game import living
+    from game.menus import ChoiceState
+    from unittest.mock import patch
+    for name, bouts in living.REMATCHES.items():
+        mid, npc = next((m, n) for m in M.ALL_MAP_IDS for n in M.get_map(m).npcs if n['name'] == name)
+        for label, level, slots, team, prize in bouts:
+            save = _save_with([('pyrachs',42), ('tidewyrm',42)])
+            save.char_level = 43
+            save.flags.update((npc['defeat_flag'], 'bonded_wild_aether'))  # two owned partners, as on reload
+            save.quests.update(echo_trail=Q.DONE, kade_starter_lesson=Q.DONE)
+            save.adventure['challenge:root_guardian'] = 19
+            money, flags = save.money, set(save.flags)
+            for outcome in ('cancel','lose','win','win'):
+                world = _world_at(save, mid, *_arrival_tiles(mid)[0], 'up')
+                assert world._talk(npc)
+                choice = _dismiss_world_dialogue(world)
+                assert isinstance(choice, ChoiceState)
+                if outcome == 'cancel':
+                    choice.update(_menu_input(action='cancel'),0)
+                    assert world.app.stack == [world] and save.flags == flags
+                    continue
+                battle = _pick_field_option(world, f'Lv {level} ')
+                assert not battle.can_run and not battle.can_catch and not battle.reward
+                assert len(battle.enemies) == slots and tuple(a.species_id for a in battle.enemy_team) == team
+                if outcome == 'lose':
+                    for member in save.party.members:
+                        member.hp = 0
+                    battle.outcome = 'lose'
+                    battle._finish()
+                    assert all(m.hp == m.max_hp for m in save.party.members) and save.flags == flags
+                else:
+                    xp = save.party.lead.xp
+                    with patch('game.battle.random.random', return_value=.25):
+                        assert _autoplay(battle) == 'win'
+                    assert save.party.lead.xp > xp and save.inventory.count(prize) == 1
+                    assert save.flags == flags | {living.clear_key(label)}
+                assert _dismiss_world_dialogue(world) is world and save.money == money and save.map_id == mid
+                assert save.adventure == {'challenge:root_guardian':19}
+                save = GameData.from_dict(save.serialize())
+
+
+def test_new_fishing_spots_first_bond_only_and_no_pier_stamps():
+    from game.activities import FishingState
+    from unittest.mock import patch
+    save = _save_with([('cindle',20)], bond_crystal=8)
+    save.char_level = 21
+    pool = _world_at(save,'verdant_village',22,8,'up')
+    assert pool._front_interaction() is None
+    save.flags.update(('hollow_pump','tidewalk'))
+    assert not pool._blocked(22,7) and pool._interact()
+    assert 'Tavi' in pool.app.stack[-1].lines[0]
+    save.quests['tavi_shoalfin'] = Q.ACTIVE
+    for mid,x,y,tick,sid,prize,num in [('breakwater',15,12,0,'saltoad','prime_crystal',2),
+                                      ('breakwater',15,12,85,'kelpup','prime_crystal',2),
+                                      ('breakwater',15,12,142,'coilume','prime_crystal',2),
+                                      ('verdant_village',22,8,145,'mosaikoi','bond_charm',1)]:
+        save.world_clock = tick
+        for outcome in ('ran','win','caught','caught'):
+            world = _world_at(save,mid,x,y,'up')
+            assert world._interact()
+            fish = world.app.stack[-1]
+            assert isinstance(fish,FishingState) and not fish.derby
+            with patch('game.maps.random.uniform',return_value=1):
+                fish.update(_menu_input(action='confirm'),fish.bite+.05)
+            battle = world.app.stack[-1]
+            assert battle.enemy.species_id == sid
+            before = save.inventory.count(prize)
+            if outcome == 'caught':
+                _drain(battle)
+                with patch.object(battle, '_attempt_catch', return_value=(True,4)):
+                    assert battle.take_item('bond_crystal')
+                _drain(battle)
+                assert save.inventory.count(prize) == num
+            else:
+                battle.outcome = outcome
+                battle._finish()
+                assert save.inventory.count(prize) == before
+            assert not save.derby_count and _dismiss_world_dialogue(world) is world
+            save = GameData.from_dict(save.serialize())
+
+
+def test_roaming_atlas_only_previews_available_visitors_without_dex_credit():
+    from game.atlas import AtlasState
+    from unittest.mock import patch
+    save = _lantern_save()
+    save.world_clock = 144
+    world = _world_at(save,'breakwater',19,5,'up')
+    screen = pygame.Surface((800,576))
+    for captured, expected in [(False,['saltoad','coilume']), (True,['saltoad'])]:
+        if captured:
+            save.set_flag('visible:trail_coilume')
+        atlas = AtlasState(world.app)
+        atlas.local, atlas.page = True, 3
+        before = save.serialize()
+        with patch('game.atlas.draw_creature') as draw, patch('game.atlas._badge') as badge:
+            atlas.draw(screen)
+            assert [c.args[1] for c in draw.call_args_list] == expected
+            assert any(c.args[-1] == 'W' for c in badge.call_args_list) == (not captured)
+        assert before == save.serialize() and not save.dex_seen
+
+
+def test_living_dialogue_changes_with_lilies_and_follows_moving_child():
+    from game import routines
+    save = _lantern_save()
+    save.world_clock = 45
+    world = _world_at(save,'verdant_village',8,10,'down')
+    assert routines.destination('Canopy Child',45) == (8,11)
+    assert world._interact() and 'Tuftlet' not in world.app.stack[-1].lines[0]
+    _dismiss_world_dialogue(world)
+    save.set_flag('hollow_pump')
+    assert world._interact() and 'Herbalist Fen' in world.app.stack[-1].lines[0]
+    _dismiss_world_dialogue(world)
+    save.quests['lantern_run'] = Q.DONE
+    assert world._interact() and 'Tuftlet' in world.app.stack[-1].lines[0]
 
 
 # Direct runner

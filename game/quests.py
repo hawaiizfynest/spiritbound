@@ -214,6 +214,17 @@ QUESTS = {
         rewards={"coin": 200, "items": [("greater_salve", 2), ("sigil_shard", 1)]},
     ),
 
+    'chasing_skies': {**_q(
+        'chasing_skies', 'Chasing Skies',
+        'Fisher Pell remembers a song carried by three brass vanes. Wait at each for the right sky, then listen with a partner.',
+        'Fisher Pell', objectives=[
+            _o('flag', 'Listen in Rain north of Vale pond.', flag='vane_reed'),
+            _o('flag', 'Listen in Harsh Sun near Whisper practice.', flag='vane_petal'),
+            _o('flag', 'Listen in a Gale Storm west of Breakwater practice.', flag='vane_shell'),
+            _o('talk', 'Bring the wind song to Fisher Pell in Vale.', who='Fisher Pell')],
+        rewards={'coin': 450, 'char_xp': 65, 'items': [('prime_crystal', 3), ('trail_treat', 2)]}),
+        'partner': True},
+
     "pell_salves": _q(
         "pell_salves", "Stocking the Pack",
         "Fisher Pell says no bonder should head up the route empty-handed. "

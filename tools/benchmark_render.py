@@ -273,7 +273,46 @@ def main():
     abilities._open_time = .15
     abilities._build_abilities()
     abilities.menu.index = 4
+    def living_scene(mid, x, y, face, clock):
+        data = GameData()
+        data.map_id, data.px, data.py, data.facing = mid, x, y, face
+        data.started, data.world_clock = True, clock
+        data.party.add(Aether('pyrachs', 17))
+        data.quests.update(chasing_skies='active', tavi_shoalfin='done', echo_trail='done')
+        data.quest_step['chasing_skies'] = 2
+        data.flags.update(('vane_reed', 'vane_petal', 'hollow_pump', 'ranger1_beaten'))
+        view = SimpleNamespace(save=data, stack=[])
+        view.push = view.stack.append
+        room = OverworldState(view)
+        view.stack.append(room)
+        room.anim_t, room.report_time = 1.4, 0
+        return room
+
+    sky = living_scene('breakwater', 15, 3, 'down', 144)
+    sky.save.tracked_quest = 'chasing_skies'
+    sky._interact()
+    rare = living_scene('breakwater', 19, 5, 'up', 144)
+    rare.save.explored['breakwater'].update((x,4) for x in range(15,23))
+    visitors = AtlasState(rare.app, 'chasing_skies')
+    visitors.page = 3
+    moss = living_scene('grove', 21, 14, 'down', 18)
+    suri = living_scene('verdant_village', 10, 7, 'up', 144)
+    market = living_scene('verdant_village', 10, 7, 'up', 144)
+    market._interact()
+    market.app.stack.pop().on_done()
+    partner = living_scene('whisper', 4, 8, 'down', 0)
+    partner.facing = 'up'
+    partner._interact()
+    ranger = living_scene('grove', 21, 10, 'right', 38)
+    ranger._rematch(ranger._front_interaction()[1])
+    pool = living_scene('verdant_village', 22, 8, 'up', 150)
     workloads = (
+        ('storm-vane', lambda s: (sky.draw(s), sky.app.stack[-1].draw(s))),
+        ('rare-coilume', rare.draw), ('roaming-atlas', visitors.draw), ('trader-moss', moss.draw),
+        ('night-market', suri.draw), ('market-stock', lambda s: (market.draw(s), market.app.stack[-1].draw(s))),
+        ('companion-scout', lambda s: (partner.draw(s), partner.app.stack[-1].draw(s))),
+        ('ranger-relay', lambda s: (ranger.draw(s), ranger.app.stack[-1].draw(s))),
+        ('lily-fishing', pool.draw),
         ('mill-vines', vines.draw), ('wickroot-dark', cellar.draw), ('wickroot-lit', lit.draw),
         ('wickroot-torch', torch.draw), ('coilworks', coil.draw), ('lilies', pond.draw),
         ('field-abilities', lambda s: (lit.draw(s), abilities.draw(s))),

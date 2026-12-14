@@ -7,7 +7,7 @@ from random import Random
 
 import pygame
 
-from . import audio, config as C, navigation as nav, quests, forecast, echo, adventure
+from . import audio, config as C, navigation as nav, quests, forecast, echo, adventure, living
 from .core import State, draw_panel, draw_text, text_width, wrap_text
 from .data import SPECIES
 from .maps import MAP_DEFS, get_map
@@ -169,7 +169,7 @@ def _world(s, save, area, pins, selected):
     pygame.draw.polygon(s, C.GOLD, [(470,87),(461,110),(470,104),(479,110)])
 
 
-def _local(s, save, m, pins, selected, dest, path):
+def _local(s, save, m, pins, selected, dest, path, world):
     frame = pygame.Rect(19,51,488,382)
     s.fill(C.NEAR_BLACK, frame)
     if m.id not in save.explored:
@@ -231,6 +231,10 @@ def _local(s, save, m, pins, selected, dest, path):
         if p in seen and (fixture.get('field_tool') or fixture.get('learn')) and p not in m.warps:
             flag = fixture.get('flag') or fixture.get('learn')
             _diamond(s, *center(p), 5, C.GREEN if save.has_flag(flag) else C.GOLD)
+        if p in seen and fixture.get('vane'):
+            _badge(s, *center(p), C.ACCENT if save.has_flag(fixture['flag']) else C.GOLD, 'V')
+        if p in seen and fixture.get('encounters') and living.available(save, fixture, None):
+            _badge(s, *center(p), C.BLUE, 'F')
         if fixture.get('derby') and p in seen:
             cx, cy = center(p)
             pygame.draw.rect(s, C.NEAR_BLACK, (cx-7,cy-6,15,13), border_radius=2)
@@ -256,6 +260,14 @@ def _local(s, save, m, pins, selected, dest, path):
         cx,cy = center(p)
         pygame.draw.rect(s, C.NEAR_BLACK, (cx-5,cy-6,11,13))
         s.fill(C.WHITE if nav.unlocked(save, warp) else C.RED, (cx-3,cy-4,7,10))
+    if m.id == save.map_id:
+        for r in world.residents.values():
+            npc, tile = r['npc'], (r['x'], r['y'])
+            if tile in seen and world._npc_visible(npc):
+                if npc.get('wild'):
+                    _badge(s, *center(tile), C.GOLD if npc.get('rare') else C.GREEN, 'W')
+                elif npc.get('shop'):
+                    _badge(s, *center(tile), C.GOLD, 'M')
     for qid, pin in pins.items():
         if pin.area == m.id and pin.tile:
             active = quests.is_active(save, qid)
@@ -338,7 +350,7 @@ class AtlasState(State):
         draw_text(s, f'{count} / {len(LANDMARKS)} areas visited', 782, 16, 22, C.ACCENT, right=True)
         draw_panel(s, (14,46,498,392))
         if self.local:
-            _local(s, save, m, self.pins, pin, dest, path)
+            _local(s, save, m, self.pins, pin, dest, path, self.world)
         else:
             _world(s, save, self.area, self.pins, pin)
         draw_panel(s, (522,46,264,245))
@@ -374,8 +386,10 @@ class AtlasState(State):
         draw_text(s, '???' if hidden else m.name, 538, 313, 22, C.WHITE, bold=True)
         sky, after, seconds = forecast.outlook(m.id, save.world_clock)
         entries = wildlife(m, save.night, sky, save.flags) if known else []
-        fishing = [row for f in m.fixtures.values() if f.get('encounters')
+        fishing = [row for f in m.fixtures.values() if f.get('encounters') and living.available(save, f, sky)
                    for row in m.fishing_table(f, sky)] if known else []
+        roaming = [(n['creature'], 1, *n['levels']) for n in m.npcs if n.get('wild') and
+                   (self.world._npc_visible(n) if self.area == save.map_id else living.available(save, n, sky))] if known else []
         label = 'Here now' if self.area == save.map_id else 'Visited' if known else 'Unvisited'
         if known and seconds:
             forecast.symbol(s, sky, 757, 321)
@@ -384,8 +398,9 @@ class AtlasState(State):
         else:
             label += '  /  Night' if save.night else '  /  Day'
         draw_text(s, label, 538, 338, 17 if seconds else 18, C.ACCENT)
-        if entries or fishing:
-            pages = [(kind, table[i:i+3]) for kind, table in (('Wildlife', entries), ('Fishing', fishing))
+        if entries or fishing or roaming:
+            tables = (('Wildlife', entries), ('Fishing', fishing), ('Roaming', roaming))
+            pages = [(kind, table[i:i+3]) for kind, table in tables
                      for i in range(0, len(table), 3)]
             index = self.page % len(pages)
             kind, rows = pages[index]
@@ -397,7 +412,7 @@ class AtlasState(State):
                 level = f'Lv {lo}-{hi}' if hi != lo else f'Lv {lo}'
                 draw_text(s, level, 770, cy-6, 17, C.GREY, right=True)
             hint = f'Shift / X   {kind} {index+1}/{len(pages)}' if len(pages) > 1 else 'Wild Aethers'
-            if kind == 'Fishing' and sky == 'rain':
+            if kind == 'Fishing' and sky == 'rain' and m.id == 'saltwind':
                 hint = f'Rainbell Derby   {save.derby_count % forecast.DERBY_GOAL}/{forecast.DERBY_GOAL}     Shift / X'
             draw_text(s, hint, 538, 484, 18, C.GREY)
         elif known and m.dark_until:
@@ -430,7 +445,7 @@ class AtlasState(State):
         _diamond(s, 279,460,8,C.GOLD)
         draw_text(s, 'Destination', 294,453,18)
         if self.local:
-            key = 'Dots: footsteps    P: practice    White door: exit    Red: sealed'
+            key = 'W: wild    M: market    V: vane    F: fish    P: practice    Red: sealed'
         else:
             key = 'Solid: visited      Hollow: unvisited      Ring: selected area'
         draw_text(s, key, 20,484,18,C.GREY)

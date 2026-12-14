@@ -33,6 +33,17 @@ def name(sky):
     return WEATHER[sky]['name'] if sky else 'Clear'
 
 
+def next_phase(area, clock, wanted):
+    """Beginning of the next matching phase, including wraparound at dawn."""
+    start = 0
+    starts = []
+    for end, sky in SKIES[area]:
+        if sky == wanted:
+            starts.append(start)
+        start = end
+    return next((tick for tick in starts if tick > clock % 240), starts[0])
+
+
 def next_rain(clock):
     start = 0
     for end, sky in COAST:

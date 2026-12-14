@@ -1,8 +1,19 @@
 # Spiritbound development plan
 
-**Current milestone: v2.1.0 — The Adventure Expansion, local playtest build**
+**Current milestone: v2.2.0 — The Living Aetheria Update, local playtest build**
 
-## v2.1.0 implemented content
+## v2.2.0 implemented content
+
+- Chasing Skies: Fisher Pell’s optional weather quest, three musical vanes and a post-quest night visitor. Current totals: 20 areas, 3 main quests, 18 side quests, 100 Aethers and 6 field abilities.
+- Twelve new roaming encounters in six areas alongside the original mill Reedpip. The local Atlas and companion scout follow live visitors. Playing calms shy wildlife for 32 steps.
+- Two wandering merchants with different day and night stalls; three more scheduled residents; quest-aware conversations and original walking sprites.
+- Five optional rematch teams at four trainers, including Ranger Sela’s two doubles. Losses recover locally. Repeat wins keep normal EXP, not repeat prizes or story rewards.
+- Boardwalk and lily pool fishing with first-bond rewards. Rainbell stamps still require Rain at Saltwind pier.
+- Existing slots, guardian locks, adventure tools, progression gates and old quest outcomes carry forward.
+
+The release workflow runs when LJ pushes an unpublished version to `main` through GitHub Desktop. Local testing does not publish a release.
+
+## [v2.1.0 delivered content](https://github.com/hawaiizfynest/spiritbound/releases/tag/v2.1.0)
 
 - The Lantern Run, an optional side quest from Herbalist Fen after the Rootsong Guardian. The world now has 20 areas, three main quests and 17 side quests.
 - Vinecall, Emberlight and Volt Charge, plus a six-entry illustrated Field Abilities menu with sources and interaction instructions.
@@ -11,8 +22,6 @@
 - One-time lead Aether EXP at new and existing puzzle milestones, with normal evolution, move decisions and iDentifi updates. Existing solved puzzles remain solved without a second payout.
 - Practice and rest at Whisper Route, Saltwind Breakwater and Frostmere Trail. The Rootsong sign, authored encounters and guardian level rules are preserved.
 - Field Atlas quest guidance, practice markers and room progress. Existing slots use the same save format; puzzle positions, tools and one-time rewards persist per slot.
-
-The release workflow runs when LJ pushes an unpublished version to `main` through GitHub Desktop. Local testing does not publish a release.
 
 ## v2.0.0 delivered content
 
@@ -34,17 +43,26 @@ The release workflow runs when LJ pushes an unpublished version to `main` throug
 
 ## Automated release checks
 
-The current candidate has passed the following checks locally.
+Release verification checklist:
 
-- 210 gameplay and regression tests, including the complete guided Lantern Run, blocked shortcuts, field EXP, reset access, save recovery and regional practice.
+- Gameplay and regression tests, including guided Chasing Skies and Lantern Run walks, weather transitions during movement, roaming bonds, first-win prizes, shop rotation, older saves and guardian locks.
 - Python compilation for game, tools and tests.
 - Focused Ruff checks for F63, F7 and F82.
 - Git whitespace validation.
 - 100 Aether sprite export and non-empty image validation.
-- 130 individual sprite sheets, two atlases and frame metadata.
+- 132 individual sprite sheets, two atlases and frame metadata.
 - Coverage report, render benchmark and standalone Windows startup check with all 14 bundled audio files.
 
-## v2.1.0 hands-on playtest
+## v2.2.0 hands-on playtest
+
+1. On a copied slot, check your party, field abilities and old quest rewards. Meet Fisher Pell in Vale with a rested partner and track **Chasing Skies**. Verify a wrong-weather hint, then wait and listen. Save and reload between notes.
+2. Follow the vanes to Whisper Route and Saltwind Breakwater. Check the different chimes, return to Pell, and visit the east side of the Spring gate after dark. The quest pays once.
+3. Meet curious and shy Aethers. Walk, run, scout, play, flee and return. Confirm a successful bond removes only that visitor even after a reload. Check **G / View → C / Y** for local markers.
+4. Shop with both traders by day and night, follow the moving residents, and check the Canopy Child’s dialogue after The Lantern Run.
+5. With Tavi’s line, fish north of the long boardwalk and at the restored pond. Check first-bond prizes and ordinary rainy pier stamps separately.
+6. Return to Kade, Bem, Neri and Sela after their original wins. Cancel, try the new teams, lose locally and win twice. Check that only the first win gives the item and prior guardian levels remain fixed.
+
+## v2.1.0 regression sequence
 
 1. Continue a **copy** of a v2.0.0 slot. Check party, inventory, tracked mission and guardian progress. Browse locked and learned tools in **Pause → Field Abilities**.
 2. After the Rootsong Guardian, turn in any outstanding report to Keeper Aria. Talk to Herbalist Fen at the east pond and track **The Lantern Run**. Check that unrelated tracking stays intact until you switch it.
@@ -68,12 +86,12 @@ The current candidate has passed the following checks locally.
 
 ## Future proposals only
 
-These ideas are not included in v2.1.0 or scheduled for a particular release.
+These ideas are not included in v2.2.0 or scheduled for a particular release.
 
 | Candidate | Focus | First playable test before expanding scope |
 |---|---|---|
-| More visible wildlife | Aethers reacting to nearby travelers | Test one roaming encounter without blocking a route or losing a one-time bond. |
-| Saltwind rematches | Familiar trainers with revised teams | Test a separate post-story battle state that does not disturb existing defeat flags. |
+| Ancient ruins | Multi-room dungeons, keys and permanent shortcuts | Test a return path that stays open after saving inside a puzzle chamber. |
+| Aether mastery | Species traits and team tactics | Test a distinctive ability without changing the approved guardian levels. |
 | A larger field journal | Entry notifications, habitat notes and stronger quest history | Prototype the data shape against old saves before adding new interface pages. |
 | Replay options | Rare encounters and New Game Plus | Carry a completed save into a separate challenge slot without replacing the original. |
 

@@ -505,6 +505,22 @@ def prop(kind, active=False, frame=0):
             rx = 3 + 2*frame + i*6
             pygame.draw.ellipse(s, '#a2dedb', (16-rx, 17-rx//2, rx*2, rx), 1)
         _rect(s, CREAM, 15, 16, 2, 2)
+    elif kind == 'vane':
+        pygame.draw.ellipse(s, '#18224066', (6,24,20,6))
+        _rect(s, INK, 10, 23, 12, 5)
+        _rect(s, BRASS, 11, 24, 10, 2)
+        _rect(s, INK, 14, 7, 5, 17)
+        _rect(s, CREAM, 15, 8, 2, 16)
+        blade = '#79ffe3' if active else BRASS
+        for x, y in ((10,0),(0,10),(-10,0),(0,-10)):
+            if active and frame % 2:
+                x, y = (x-y)*7//10, (y+x)*7//10
+            _diamond(s, INK, 16+x, 12+y, 5, 4)
+            _diamond(s, blade, 16+x, 12+y, 4, 3)
+            _line(s, INK, (16,12), (16+x,12+y), width=2)
+        _diamond(s, INK, 16, 12, 6, 6)
+        _diamond(s, '#fff897' if active else '#d67d45', 16, 12, 4, 4)
+        _rect(s, '#ffffff', 15, 10, 2, 2)
     elif kind == 'vines':
         pygame.draw.ellipse(s, '#13243895', (0,20,32,11))
         for points in (((3,27),(6,12),(12,5),(25,9),(30,26)), ((4,6),(24,23),(29,16)),

@@ -18,14 +18,14 @@ from functools import lru_cache
 import pygame
 
 from . import config as C
-from .core import State, draw_text, draw_panel, draw_bar, get_font
+from .core import State, draw_text, draw_panel, draw_bar, get_font, wrap_text
 from .ui import (creature_silhouette, draw_creature, draw_type_badge, hp_color, draw_xp_bar,
                  Textbox, Menu, MenuItem)
 from .data import (SPECIES, ITEMS, MOVES, SHOP_STOCK, weaknesses, resistances,
                    RARE_STOCK, RARE_STOCK_RANK, STATUSES)
 from .entities import (GameData, make_starter, base_agility, base_spatk, base_spdef,
                        MAX_LEVEL, TEXT_SPEEDS, DEFAULT_TEXT_SPEED)
-from . import quests
+from . import quests, fieldwork, world_art
 from .atlas import AtlasState
 from .companions import ProfileState, draw_cards
 from .wardrobe import WardrobeState
@@ -201,8 +201,9 @@ class IntroState(State):
 class ChoiceState(State):
     opaque = False
 
-    def __init__(self, app, title, choices):
+    def __init__(self, app, title, choices, on_cancel=None):
         super().__init__(app)
+        self.on_cancel = on_cancel
         self.menu = Menu([MenuItem(label, callback) for label, callback in choices],
                          156, 219, width=488, size=23, title=title)
 
@@ -212,6 +213,8 @@ class ChoiceState(State):
             self.menu.move(direction)
         if inp.pressed("cancel"):
             self.app.pop()
+            if self.on_cancel:
+                self.on_cancel()
         elif inp.pressed("confirm"):
             callback = self.menu.selected()
             self.app.pop()
@@ -984,8 +987,15 @@ class PauseMenuState(State):
                  MenuItem("Trainer", "trainer"), MenuItem("Quests", "quests"),
                  MenuItem("iDentifi", "dex"), MenuItem("Field Atlas", "atlas"),
                  MenuItem("Settings", "settings"), MenuItem("Save", "save"),
-                 MenuItem('Wardrobe', 'wardrobe'), MenuItem("Close", "close")]
-        self.menu = Menu(items, C.SCREEN_W - 230, 60, width=200, visible=10, size=24, title="Pause")
+                 MenuItem('Wardrobe', 'wardrobe'), MenuItem('Field Abilities', 'abilities'),
+                 MenuItem("Close", "close")]
+        self.menu = Menu(items, C.SCREEN_W - 230, 60, width=200, visible=11, size=24, title="Pause")
+
+    def _build_abilities(self):
+        self.mode = 'abilities'
+        items = [MenuItem(name, flag, color=C.ACCENT if self.save.has_flag(flag) else C.GREY)
+                 for flag, (name, *_) in fieldwork.ABILITIES.items()]
+        self.menu = Menu(items, C.SCREEN_W - 230, 60, width=200, size=23, title='Field Abilities')
 
     def _build_settings(self):
         self.mode = "settings"
@@ -1194,6 +1204,10 @@ class PauseMenuState(State):
             self._update_party(inp)
         elif self.mode == "reorder":
             self._update_reorder(inp)
+        elif self.mode == 'abilities':
+            if inp.pressed('cancel') or inp.pressed('confirm'):
+                self._build_main()
+                self.menu.index = next(i for i, item in enumerate(self.menu.items) if item.value == 'abilities')
         elif self.mode == "trainer":
             self._update_trainer(inp)
         elif self.mode == "quests":
@@ -1256,6 +1270,8 @@ class PauseMenuState(State):
                 self._build_bag()
             elif c == 'wardrobe':
                 self.app.push(WardrobeState(self.app))
+            elif c == 'abilities':
+                self._build_abilities()
             elif c == "settings":
                 self._build_settings()
             elif c == "save":
@@ -1438,6 +1454,8 @@ class PauseMenuState(State):
         draw_panel(screen, panel, fill=C.PANEL, border=C.BORDER, width=2, radius=10)
         if self.mode == "reorder" and self.save.party.members:
             self._draw_member_detail(screen, panel, self.save.party.members[self.menu.index])
+        elif self.mode == 'abilities':
+            self._draw_abilities(screen, panel)
         elif self.mode == "trainer":
             self._draw_trainer(screen, panel)
         elif self.mode == "quests":
@@ -1460,10 +1478,32 @@ class PauseMenuState(State):
                       panel.x + 18, panel.y + 102, 20, C.ACCENT)
             draw_text(screen, 'Wardrobe - preview your look and change clothes.',
                       panel.x + 18, panel.y + 130, 20, C.ACCENT)
+            draw_text(screen, 'Field Abilities - check tools and where to learn them.',
+                      panel.x + 18, panel.y + 158, 20, C.ACCENT)
             draw_text(screen, f"Coin: {self.save.money}", panel.x + 18, panel.bottom - 40, 22, C.GOLD)
 
         if self.msg_t > 0:
             draw_text(screen, self.msg, C.SCREEN_W // 2, C.SCREEN_H - 22, 20, C.ACCENT, center=True)
+
+    def _draw_abilities(self, screen, panel):
+        flag = self.menu.selected()
+        name, art, source, usage = fieldwork.ABILITIES[flag]
+        known = self.save.has_flag(flag)
+        count = sum(self.save.has_flag(key) for key in fieldwork.ABILITIES)
+        x, y = panel.x + 22, panel.y + 20
+        draw_text(screen, 'FIELD ABILITIES', x, y, 23, C.GOLD, bold=True)
+        draw_text(screen, f'{count} / {len(fieldwork.ABILITIES)} learned', panel.right-22, y, 21, C.ACCENT, right=True)
+        draw_panel(screen, (x, y+37, 82, 82), fill=C.NEAR_BLACK, border=C.ACCENT if known else C.BORDER)
+        icon = world_art.prop(art, known)
+        screen.blit(pygame.transform.scale(icon, (64, 64)), (x+9, y+46))
+        draw_text(screen, name, x+102, y+51, 32, C.WHITE, bold=True)
+        draw_text(screen, 'Learned' if known else 'Not yet learned', x+102, y+87, 21, C.ACCENT if known else C.GREY)
+        for offset, label, note in ((146, 'WHERE TO LEARN', source), (233, 'ON THE TRAIL', usage)):
+            draw_text(screen, label, x, y+offset, 18, C.GOLD, bold=True)
+            for i, line in enumerate(wrap_text(note, 21, panel.w-44)):
+                draw_text(screen, line, x, y+offset+26+21*i, 21, C.WHITE)
+        draw_text(screen, 'Any rested partner can help. No move slot or MP needed.', x, y+346, 19, C.ACCENT)
+        draw_text(screen, 'Face an object: Z / A      Browse: Up / Down      Back: X / B', x, y+382, 19, C.GREY)
 
     def _draw_dex(self, screen, panel):
         # completion tallies across the top

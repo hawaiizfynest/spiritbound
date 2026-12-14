@@ -25,7 +25,8 @@ LANDMARKS = {
     'echo_cut': (300, 251, 'Echo Cut'),
     'hushwater': (310, 346, 'Hushwater Mill'),
     'verdant_village': (346, 205, 'Verdant Hollow'),
-    'verdant_sanctuary': (346, 126, 'Rootsong Sanctuary'),
+    'verdant_sanctuary': (380, 126, 'Rootsong Sanctuary'),
+    'wickroot': (236, 397, 'Wickroot'), 'coilworks': (190, 73, 'Coilworks'),
 }
 
 
@@ -110,11 +111,18 @@ def _road(s, a, b, color, width):
     pygame.draw.lines(s, color, False, [(x,y), ((x+u)//2+4,(y+v)//2-7),(u,v)], width)
 
 
+def _hidden(save, mid):
+    key = echo.ENTRY if mid == 'echo_cut' else MAP_DEFS[mid].get('secret')
+    return key and mid not in save.explored and not save.has_flag(key)
+
+
 def _world(s, save, area, pins, selected):
     s.blit(_coastline(), (19,51))
     for mid, data in MAP_DEFS.items():
         for dest in {w['to'] for w in data['warps'].values()}:
             if mid < dest:
+                if _hidden(save, mid) or _hidden(save, dest):
+                    continue
                 if 'echo_cut' in (mid, dest):
                     flag = echo.ENTRY if 'whisper' in (mid, dest) else echo.LINK
                     if not save.has_flag(flag):
@@ -134,7 +142,7 @@ def _world(s, save, area, pins, selected):
             _road(s, a, b, C.GOLD, 4)
     for mid, (x, y, label) in LANDMARKS.items():
         known = mid in save.explored
-        if mid == 'echo_cut' and not known and not save.has_flag(echo.ENTRY):
+        if _hidden(save, mid):
             label = '???'
         if mid == area:
             pygame.draw.circle(s, C.WHITE, (x,y), 16, 2)
@@ -218,6 +226,11 @@ def _local(s, save, m, pins, selected, dest, path):
         if p in seen and 'barrier' in fixture and p not in m.warps and echo.sealed(save, fixture):
             cx, cy = center(p)
             s.fill(C.RED, (cx-6,cy-3,12,6))
+        if p in seen and fixture.get('practice'):
+            _badge(s, *center(p), C.ACCENT, 'P')
+        if p in seen and (fixture.get('field_tool') or fixture.get('learn')) and p not in m.warps:
+            flag = fixture.get('flag') or fixture.get('learn')
+            _diamond(s, *center(p), 5, C.GREEN if save.has_flag(flag) else C.GOLD)
         if fixture.get('derby') and p in seen:
             cx, cy = center(p)
             pygame.draw.rect(s, C.NEAR_BLACK, (cx-7,cy-6,15,13), border_radius=2)
@@ -238,7 +251,7 @@ def _local(s, save, m, pins, selected, dest, path):
         pygame.draw.lines(s, C.NEAR_BLACK, False, line, 6)
         pygame.draw.lines(s, C.GOLD, False, line, 3)
     for p, warp in m.warps.items():
-        if warp['to'] == 'echo_cut' and p not in seen and not nav.unlocked(save, warp):
+        if _hidden(save, warp['to']) or (warp['to'] == 'echo_cut' and p not in seen and not nav.unlocked(save, warp)):
             continue
         cx,cy = center(p)
         pygame.draw.rect(s, C.NEAR_BLACK, (cx-5,cy-6,11,13))
@@ -357,7 +370,7 @@ class AtlasState(State):
             draw_text(s, 'No open missions.', 538, 96, 22, C.WHITE)
         draw_panel(s, (522,299,264,217))
         known = self.area in save.explored
-        hidden = self.area == 'echo_cut' and not known and not save.has_flag(echo.ENTRY)
+        hidden = _hidden(save, self.area)
         draw_text(s, '???' if hidden else m.name, 538, 313, 22, C.WHITE, bold=True)
         sky, after, seconds = forecast.outlook(m.id, save.world_clock)
         entries = wildlife(m, save.night, sky, save.flags) if known else []
@@ -387,6 +400,16 @@ class AtlasState(State):
             if kind == 'Fishing' and sky == 'rain':
                 hint = f'Rainbell Derby   {save.derby_count % forecast.DERBY_GOAL}/{forecast.DERBY_GOAL}     Shift / X'
             draw_text(s, hint, 538, 484, 18, C.GREY)
+        elif known and m.dark_until:
+            draw_text(s, 'Field notes', 538, 372, 20, C.GOLD, bold=True)
+            stages = [(f['name'], f.get('flag') or f.get('learn')) for f in m.fixtures.values()
+                      if f.get('field_tool') or f.get('learn')]
+            if m.block_puzzle:
+                stages.insert(0, ('Pressure plate', m.block_puzzle['flag']))
+            for i, (name, flag) in enumerate(stages):
+                draw_text(s, name, 538, 398+24*i, 19, C.WHITE)
+                done = save.has_flag(flag)
+                draw_text(s, 'Done' if done else 'Pending', 770, 398+24*i, 18, C.ACCENT if done else C.GREY, right=True)
         elif known and m.id == 'echo_cut':
             draw_text(s, 'Crystal relay', 538, 372, 20, C.GOLD, bold=True)
             for i, (name, lit) in enumerate(zip(echo.NAMES, echo.lights(save))):
@@ -407,7 +430,7 @@ class AtlasState(State):
         _diamond(s, 279,460,8,C.GOLD)
         draw_text(s, 'Destination', 294,453,18)
         if self.local:
-            key = 'Dots: footsteps    Dark: unexplored    White door: exit    Red: sealed'
+            key = 'Dots: footsteps    P: practice    White door: exit    Red: sealed'
         else:
             key = 'Solid: visited      Hollow: unvisited      Ring: selected area'
         draw_text(s, key, 20,484,18,C.GREY)

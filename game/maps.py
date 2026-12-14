@@ -14,7 +14,7 @@ import random
 
 import pygame
 
-from . import config as C, terrain_art, world_art, echo, adventure
+from . import config as C, terrain_art, world_art, echo, adventure, fieldwork
 from .coast import COAST_MAPS
 from .highlands import HIGHLAND_MAPS
 from .adventure_maps import ADVENTURE_MAPS
@@ -130,7 +130,7 @@ WHISPER_GRID = [
 
 GROVE_GRID = [
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TRRR=fRRRRRRRRggRRRRRRRRRRRRRT",
+    "TRRR=fRR=RRRRRggRRRRRRRRRRRRRT",
     "TRRRffffffffffffffffffffffRRRT",
     "TRRRffffffffffffffffffffffRRRT",
     "TRRRffffffffffffffffffffffRRRT",
@@ -403,7 +403,11 @@ MAP_DEFS = {
         "name": "Whisper Route",
         "grid": WHISPER_GRID,
         "fixtures": [echo.cracked(18, 18, echo.ENTRY),
-                     adventure.cracked(21, 17, adventure.MILL_ENTRY)],
+                     adventure.cracked(21, 17, adventure.MILL_ENTRY),
+                     fieldwork.practice(5, 8, 'Whisper', [(4, 'mawbug', 'pebblit'), (7, 'voltkit', 'breezel')],
+                                        'Put two partners up front in Party. Practice before taking on Kade.'),
+                     fieldwork.device(10, 3, 'Flowering vines', 'vines', fieldwork.VINECALL, 'whisper_bloom',
+                                      'A small chest rests beneath the blossoms.', passage=True)],
         'weather_favorites': {'sun': ('mawbug', 'thornkin'), 'rain': ('sparrk', 'voltkit')},
         "encounters": [
             ("thornkin", 26, 3, 6),
@@ -482,6 +486,8 @@ MAP_DEFS = {
                        "Found a Sigil Shard? Take it and a Bond Card to Mentor Wren in Vale."]},
         ],
         "chests": [
+            {'x': 10, 'y': 3, 'item': 'bond_charm', 'qty': 1, 'flag': 'chest_whisper_bloom',
+             'hidden_until': 'whisper_bloom'},
             {"x": 26, "y": 19, "item": "bond_crystal", "qty": 3, "flag": "chest_whisper_1"},
             {"x": 27, "y": 5, "item": "sigil_shard", "qty": 1, "flag": "chest_whisper_sigil"},
         ],
@@ -490,7 +496,9 @@ MAP_DEFS = {
     "grove": {
         "name": "Hollow Grove",
         "grid": GROVE_GRID,
-        "fixtures": [echo.arch(23, 9, 'Echo Cut')],
+        "fixtures": [echo.arch(23, 9, 'Echo Cut'),
+                     fieldwork.device(8, 1, 'Dormant lift', 'coil', fieldwork.VOLT_CHARGE, fieldwork.LIFT,
+                                      'The lift descends to the Grove Coilworks. Read the pump plans inside.', passage=True)],
         "weather": "sandstorm",
         "double_chance": 0.22,
         "encounters": [
@@ -511,6 +519,7 @@ MAP_DEFS = {
         "warps": {
             (14, 23): {"to": "whisper", "tx": 14, "ty": 1, "face": "down"},
             (23, 9): echo.passage('echo_cut', 3, 3, 'down'),
+            (8, 1): adventure.passage('coilworks', 9, 13, 'up', fieldwork.LIFT),
             (15, 23): {"to": "whisper", "tx": 15, "ty": 1, "face": "down"},
             (4, 1): {"to": "frostmere", "tx": 12, "ty": 16, "face": "up",
                      "need_flag": "bellreign_calmed", "locked": "Calm the Tidevault guardian to reopen the mountain trail."},
@@ -624,6 +633,7 @@ class Map:
             self.weather_encounters[sky] = [(sid, weight * (3 if sid in favorites else 1), lo, hi)
                                             for sid, weight, lo, hi in self.encounters]
         self.block_puzzle = d.get("block_puzzle")
+        self.dark_until = d.get('dark_until')
         self.buildings = d.get("buildings", [])
         self._dressing = None
         self.weather = d.get("weather")     # optional ambient battle weather id

@@ -1,6 +1,6 @@
 """Authored maps for the Saltwind Coast. IDs and story flags are save keys."""
 
-from . import echo
+from . import echo, fieldwork
 
 HARBOR_GRID = [
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTZZZZ",
@@ -167,6 +167,8 @@ COAST_MAPS = {
         ],
         "fixtures": [
             echo.arch(8, 9, 'Echo Cut'),
+            fieldwork.practice(17, 3, 'Breakwater', [(10, 'kelpup', 'shoalfin'), (14, 'coilume', 'brineback')],
+                               'Swap your team around to try different matchups before entering the Tidevault.'),
             {"x": 12, "y": 5, "art": "lantern", "name": "Dune Lantern", "block": True,
              "need_quest": "coast_main", "flag": "coast_lantern_dune",
              "lines": ["The dune lantern is cold. Keeper Fen handles the Breakwater lights."],

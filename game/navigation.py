@@ -5,7 +5,7 @@ Written by LJ "HawaiizFynest" Eblacas
 from collections import deque
 from dataclasses import dataclass
 
-from . import dex, quests, forecast, routines, echo, adventure
+from . import dex, quests, forecast, routines, echo, adventure, fieldwork
 from .data import SPECIES
 from .maps import MAP_DEFS, get_map
 
@@ -247,7 +247,12 @@ def objective(save, qid, hunters=None):
     if flag == 'catalog_complete':
         return _catalog(save, hunters)
     if flag == 'starwell_plate':
-        return _stone_target(save)
+        return _stone_target(save, 'starwell')
+    if flag == fieldwork.PLATE:
+        return _stone_target(save, 'coilworks')
+    if flag == fieldwork.EMBERLIGHT:
+        shrine = next(f for f in MAP_DEFS['wickroot']['fixtures'] if f.get('learn') == flag)
+        return Pin('wickroot', _xy(shrine), text)
     if flag == 'starwell_door' and not save.inventory.has('starwell_key'):
         return _item('starwell_key', 'Open the chest for the Starwell Key.')
     for mid, f in _objects('fixtures'):
@@ -265,10 +270,10 @@ def _mill_pin(save):
     return Pin('hushwater', bell, 'Stand on the far side and face the bell.', approach=stand)
 
 
-def _stone_target(save):
-    m = get_map('starwell')
+def _stone_target(save, area):
+    m = get_map(area)
     puzzle = m.block_puzzle
-    x, y = save.blocks.get(m.id, puzzle['start'])
+    x, y = fieldwork.stone_position(save, m)
     sx, sy = puzzle['plate']
     for dx,dy,direction in ((1,0,'east'),(-1,0,'west'),(0,1,'south'),(0,-1,'north')):
         if (sx-x)*dx + (sy-y)*dy <= 0:
@@ -278,7 +283,8 @@ def _stone_target(save):
                or (m.chest_at(*p) and not save.has_flag(m.chest_at(*p)['flag']))
                for p in (stand, target)):
             continue
-        if target not in m.fixtures and not m.fixtures.get(stand, {}).get('block'):
+        if (fieldwork.within_track(puzzle, target) and target not in m.fixtures
+                and not m.fixtures.get(stand, {}).get('block')):
             return Pin(m.id, (x,y), f'Push the stone {direction} toward the plate.', approach=stand)
     reset = next(p for p,f in m.fixtures.items() if f.get('reset_block'))
     return Pin(m.id, reset, 'Reset the stone, then push it east.')

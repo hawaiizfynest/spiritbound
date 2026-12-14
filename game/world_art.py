@@ -446,7 +446,44 @@ def trail_exit(direction):
     return pygame.transform.rotate(s, {'up': 0, 'left': 90, 'right': -90, 'down': 180}[direction])
 
 
-@lru_cache(maxsize=96)
+@lru_cache(maxsize=3)
+def _light_pool(radius):
+    # Only lower the darkness alpha. Overlapping pools never darken each other.
+    s = pygame.Surface((2*radius, 2*radius), pygame.SRCALPHA)
+    s.fill((255, 255, 255, 255))
+    for step in range(24, 0, -1):
+        alpha = max(0, step-10) * 14
+        pygame.draw.circle(s, (255, 255, 255, alpha), (radius, radius), radius*step//24)
+    return s
+
+
+def cave_light(world, shade, player, emberlight, lamps):
+    shade.fill((10, 12, 41, 188))
+    radius = 178 if emberlight else 78
+    shade.blit(_light_pool(radius), (player[0]-radius, player[1]-radius), special_flags=pygame.BLEND_RGBA_MIN)
+    for x, y in lamps:
+        shade.blit(_light_pool(112), (x-112, y-112), special_flags=pygame.BLEND_RGBA_MIN)
+    world.blit(shade, (0, 0))
+
+
+def conduit(s, cam_x, cam_y, points, active):
+    line = [(x*TILE+16-cam_x, y*TILE+16-cam_y) for x, y in points]
+    for width, color in ((8, INK), (6, '#c47d4b'), (4, '#643b40'), (2, '#8affda' if active else '#ffd16e')):
+        _line(s, color, *line, width=width)
+    for x, y in line:
+        _diamond(s, INK, x, y, 7, 6)
+        _diamond(s, BRASS, x, y, 5, 4)
+        _diamond(s, '#a4ffde' if active else INK, x, y, 3, 2)
+
+
+def _bloom(s, x, y):
+    for dx, dy in ((-3, 0), (3, 0), (0, -3), (0, 2)):
+        _diamond(s, '#b75371', x+dx, y+dy, 3, 3)
+        _diamond(s, '#ffb8c1', x+dx, y+dy-1, 2, 2)
+    _diamond(s, '#fff0a3', x, y, 2, 2)
+
+
+@lru_cache(maxsize=160)
 def prop(kind, active=False, frame=0):
     s = pygame.Surface((32, 32), pygame.SRCALPHA)
     if kind in ('block','sign','tablet','seal','plate','well'):
@@ -468,6 +505,80 @@ def prop(kind, active=False, frame=0):
             rx = 3 + 2*frame + i*6
             pygame.draw.ellipse(s, '#a2dedb', (16-rx, 17-rx//2, rx*2, rx), 1)
         _rect(s, CREAM, 15, 16, 2, 2)
+    elif kind == 'vines':
+        pygame.draw.ellipse(s, '#13243895', (0,20,32,11))
+        for points in (((3,27),(6,12),(12,5),(25,9),(30,26)), ((4,6),(24,23),(29,16)),
+                       ((26,4),(6,22),(12,28),(28,24))):
+            for width, color in ((7, '#193642'), (4, '#256350'), (2, '#85bf58')):
+                _line(s, color, *points, width=width)
+        for x, y in ((6,10),(22,6),(17,15),(26,20),(8,23),(19,26)):
+            _diamond(s, '#236749', x, y, 6, 4)
+            _diamond(s, '#8ddb63', x, y-1, 4, 2)
+        for x, y in ((6,17), (17,6), (23,22)):
+            _bloom(s, x, y+int(frame == 2))
+    elif kind == 'lily':
+        y = 17 + int(frame == 1)
+        pygame.draw.ellipse(s, '#275174', (3,y-3,26,13))
+        pygame.draw.ellipse(s, '#307a60', (4,y-5,24,12))
+        pygame.draw.ellipse(s, '#8acc69', (5,y-5,22,9))
+        _poly(s, '#307a60', (16,y),(26,y+3),(22,y+5))
+        _bloom(s, 14, y-5)
+    elif kind in ('torch', 'brazier', 'flame_shrine'):
+        wide = kind != 'torch'
+        w = 12 if wide else 7
+        pygame.draw.ellipse(s, '#0d19369c', (4,23,25,8))
+        _rect(s, INK, 11, 14, 10, 15)
+        _rect(s, '#8d5846', 13, 15, 6, 12)
+        _rect(s, BRASS, 13, 15, 2, 12)
+        if wide:
+            _rect(s, INK, 5, 22, 22, 7)
+            _rect(s, '#687386', 7, 23, 18, 4)
+            _rect(s, '#aec3b7', 7, 23, 18, 1)
+        _poly(s, INK, (15-w,11),(17+w,11),(20,21),(12,21))
+        _rect(s, '#b36342', 16-w, 12, 2*w, 4)
+        _rect(s, '#ffcf75', 16-w, 12, 2*w, 1)
+        _diamond(s, '#8cfbe2' if active else '#ff984c', 16, 17, 3, 2)
+        if active or kind == 'flame_shrine':
+            x = (16,14,17,18)[frame % 4]
+            _poly(s, '#f05b37', (10,11),(11,5),(14,8),(x,0),(20,7),(22,5),(21,11))
+            _poly(s, '#ffbf43', (12,11),(x,4),(20,11))
+            _diamond(s, '#fffbd2', 16, 10, 2, 3)
+            _diamond(s, '#ffcb7c', 8+frame, 7-frame, 1, 1)
+        if kind == 'flame_shrine':
+            _diamond(s, '#8cfff0', 16, 24, 5, 3)
+            _diamond(s, INK, 16, 24, 2, 1)
+    elif kind in ('coil', 'pump'):
+        pygame.draw.ellipse(s, '#15233888', (1,21,30,10))
+        _rect(s, INK, 2, 20, 28, 9)
+        _rect(s, '#58717b', 4, 22, 24, 5)
+        _rect(s, '#b1bcb5', 5, 22, 22, 1)
+        for x in (5, 23):
+            _rect(s, INK, x-2, 6, 8, 20)
+            for y in range(7, 22, 4):
+                _rect(s, '#ba6840', x-1, y, 6, 3)
+                _rect(s, '#ffd57f', x, y, 4, 1)
+        for r, color in ((11, INK), (9, BRASS), (8, '#396176'), (6, '#174558' if active else INK)):
+            pygame.draw.circle(s, color, (16, 13), r)
+        _poly(s, '#88fff0' if active else '#ffcf6d', (17,6),(11,14),(15,14),(14,20),(21,11),(17,11))
+        for i in range(3):
+            _rect(s, '#90ffe3' if active and i != frame else INK, 11+i*4, 25, 2, 2)
+        if kind == 'pump':
+            for x in (0, 27):
+                _rect(s, '#975c49', x, 16, 5, 6)
+                _rect(s, BRASS, x, 17, 5, 1)
+                if active:
+                    _line(s, '#91f6ff', (x+2,22),(x+2,25+frame),(x+1,27+frame))
+    elif kind == 'reset':
+        for r, color in ((13, INK), (11, BRASS), (9, '#385170')):
+            pygame.draw.circle(s, color, (16, 16), r)
+        _line(s, '#bcfff2', (10,16),(11,12),(15,10),(20,11),(22,16),(20,21),(14,22), width=2)
+        _poly(s, '#bcfff2', (7,13),(10,19),(15,14))
+    elif kind == 'practice':
+        s.blit(prop('sign'), (0,0))
+        _rect(s, INK, 6, 6, 20, 14)
+        _rect(s, '#22616c', 7, 7, 18, 12)
+        _rect(s, '#a0ffe0', 14, 8, 4, 10)
+        _rect(s, '#a0ffe0', 11, 11, 10, 4)
     elif kind == 'lantern':
         pygame.draw.ellipse(s, '#352b4360', (5, 24, 24, 7))
         _rect(s, INK, 13, 15, 6, 13)

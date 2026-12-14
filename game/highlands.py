@@ -1,6 +1,9 @@
 """Frostmere and the Starwell dungeon. Written by LJ "HawaiizFynest" Eblacas."""
 
 
+from . import fieldwork
+
+
 def _grid(width, height, wall, floor, patches):
     rows = [[wall if x in (0, width - 1) or y in (0, height - 1) else floor
              for x in range(width)] for y in range(height)]
@@ -43,11 +46,17 @@ HIGHLAND_MAPS = {
                        'Find my survey lens near the frozen pond and I can finish the map.']},
         ],
         'fixtures': [
+            fieldwork.practice(13, 5, 'Frostmere', [(17, 'rimehare', 'pebblit'), (20, 'noctisk', 'plumage')],
+                               'Train here before challenging Warden Isel or the Starwell Sentinel.'),
+            fieldwork.device(22, 4, 'Frost brazier', 'brazier', fieldwork.EMBERLIGHT, 'frost_brazier',
+                             'A chest emerges from the snow just east of the brazier.'),
             {'x': 17, 'y': 12, 'name': 'Search the pond bank', 'art': 'cache', 'find': 'survey_lens',
              'flag': 'found_survey_lens', 'min_luck': 0, 'success': 'You found Luma’s Survey Lens!'},
             {'x': 5, 'y': 4, 'name': 'Search the drift', 'art': 'cache', 'find': 'insight_tonic',
              'flag': 'found_frost_tonic', 'min_luck': 4, 'success': 'You found an Insight Tonic!'},
         ],
+        'chests': [{'x': 23, 'y': 4, 'item': 'max_revive', 'qty': 2, 'flag': 'chest_frost_brazier',
+                    'hidden_until': 'frost_brazier'}],
         'encounters': [('rimehare', 49, 17, 20), ('pebblit', 20, 16, 19), ('plumage', 22, 16, 19),
                        ('cindle', 3, 14, 16), ('sprigit', 3, 14, 16), ('driblet', 3, 14, 16)],
         'night_encounters': [('noctisk', 57, 17, 20), ('rimehare', 28, 17, 19), ('glimmer', 15, 16, 18)],

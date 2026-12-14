@@ -245,7 +245,39 @@ def main():
     atlas_cut = AtlasState(relay.app, 'echo_trail')
     atlas_link = AtlasState(open_cut.app)
 
+    def pump_scene(mid, x, y, face, step):
+        from game import quests
+        data = GameData()
+        data.map_id, data.px, data.py, data.facing = mid, x, y, face
+        data.started = True
+        data.party.add(Aether('pyrachs', 17))
+        data.flags.update(('ranger1_beaten', 'bond_thread', 'tidewalk', 'mill_entry', 'mill_bridge',
+                           'mill_restored', 'root_guardian', 'vinecall'))
+        for obj in quests.QUESTS['lantern_run']['objectives'][:step]:
+            data.set_flag(obj['flag'])
+        quests.start(data, 'lantern_run')
+        data.tracked_quest = 'lantern_run'
+        view = SimpleNamespace(save=data, stack=[])
+        room = OverworldState(view)
+        view.stack.append(room)
+        room.report_time = 0
+        return room
+
+    vines = pump_scene('hushwater', 2, 5, 'up', 0)
+    cellar = pump_scene('wickroot', 7, 11, 'left', 1)
+    lit = pump_scene('wickroot', 7, 11, 'left', 2)
+    torch = pump_scene('wickroot', 4, 8, 'left', 3)
+    coil = pump_scene('coilworks', 5, 10, 'right', 6)
+    pond = pump_scene('verdant_village', 20, 10, 'right', 8)
+    abilities = PauseMenuState(lit.app)
+    abilities._open_time = .15
+    abilities._build_abilities()
+    abilities.menu.index = 4
     workloads = (
+        ('mill-vines', vines.draw), ('wickroot-dark', cellar.draw), ('wickroot-lit', lit.draw),
+        ('wickroot-torch', torch.draw), ('coilworks', coil.draw), ('lilies', pond.draw),
+        ('field-abilities', lambda s: (lit.draw(s), abilities.draw(s))),
+        ('coilworks-atlas', AtlasState(coil.app, 'lantern_run').draw),
         ('stonebreak', rock.draw),
         ('echo-relay', relay.draw),
         ('echo-open', open_cut.draw),

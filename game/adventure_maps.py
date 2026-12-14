@@ -3,7 +3,7 @@
 Written by LJ "HawaiizFynest" Eblacas
 """
 
-from . import adventure
+from . import adventure, fieldwork
 
 
 def _grid(width, height, water=(), paths=()):
@@ -32,6 +32,7 @@ HUSHWATER[1] = 'O' + 'f' * 9 + 'OOO' + 'f' * 6 + '=O'
 # The upper mill is divided from the yard by a full millrace.
 HUSHWATER[7] = 'O' + '~' * 9 + '=' + '~' * 9 + 'O'
 HUSHWATER[3] = HUSHWATER[3][:9] + '=' + HUSHWATER[3][10:]
+HUSHWATER[4] = 'O*f*' + HUSHWATER[4][4:]
 HUSHWATER[6] = HUSHWATER[6][:3] + '"' * 5 + HUSHWATER[6][8:]
 HUSHWATER[10] = HUSHWATER[10][:14] + '"' * 4 + HUSHWATER[10][18:]
 
@@ -66,10 +67,12 @@ for y in range(10, 14):
 
 
 ADVENTURE_MAPS = {
+    **fieldwork.PUMP_HOUSES,
     'hushwater': {
         'name': 'Hushwater Mill', 'grid': HUSHWATER, 'theme': 'mill', 'biome': 'route',
         'bridges': {(10, 7): adventure.MILL_BRIDGE},
         'warps': {
+            (2, 4): adventure.passage('wickroot', 8, 12, 'up', fieldwork.CELLAR),
             (10, 13): {'to': 'whisper', 'tx': 22, 'ty': 17, 'face': 'up'},
             (19, 1): {'to': 'verdant_village', 'tx': 3, 'ty': 8, 'face': 'right',
                       'need_flag': adventure.MILL_RESTORED,
@@ -92,6 +95,8 @@ ADVENTURE_MAPS = {
              'lines': ['South: Whisper Route. Northeast: Verdant Hollow. The gate opens when the wheel turns.']},
         ],
         'fixtures': [
+            fieldwork.device(2, 4, 'Flowering vines', 'vines', fieldwork.VINECALL, fieldwork.CELLAR,
+                             'Stairs lead down to Wickroot Cellar. Read the flame shrine just left of the entrance.', passage=True),
             {'x': 5, 'y': 9, 'name': 'Thread shrine', 'art': 'tablet', 'learn': adventure.BOND_THREAD,
              'learn_name': 'Bond Thread', 'block': True,
              'lines': ['A ring carved into the millstone glows when your companion steps near.']},
@@ -136,8 +141,13 @@ ADVENTURE_MAPS = {
              'lines': ['The hollow used to sing through every root and stone.',
                        'Follow the main path south. The arch at the bottom leads to Rootsong Sanctuary.',
                        'Inside, the sign beside the grass lets you practice double battles or rest.'],
-             'win_lines': ['You returned the song to the roots. Verdant Hollow remembers your footsteps.']},
+             'report': ['You returned the song to the roots. Verdant Hollow remembers your footsteps.',
+                        'Herbalist Fen is by the east pond. Ask about the old water line.']},
             {'x': 21, 'y': 10, 'face': 'left', 'pal': 'villager', 'name': 'Herbalist Fen',
+             'offers': ['lantern_run'], 'teaches': fieldwork.VINECALL,
+             'lesson': ['The roots sing, but my water lilies still sleep. The old pump in Hollow Grove once fed this pond.',
+                        'Listen to the flowering vines, and they will part. Try it in the upper-left mill yard, just south of the chest.'],
+             'report': ['The lilies are open! Their roots carry cool water all the way to the village gardens.'],
              'lines': ['The pond is shallow, but the far bank is safer after the sanctuary teaches you Tidewalk.',
                        'A Reedpip call is supposed to bring the dusk flock home.']},
             {'x': 5, 'y': 12, 'face': 'down', 'pal': 'villager', 'name': 'Canopy Child',
@@ -149,6 +159,7 @@ ADVENTURE_MAPS = {
              'need_flag': 'root_song_started', 'barrier': adventure.VERDANT_ENTRY,
              'lines': ['Keeper Aria must open the first root gate.']},
             {'x': 20, 'y': 7, 'name': 'Hushwater pond', 'art': 'well', 'block': True,
+             'lit_flag': fieldwork.PUMP, 'after': ['The old pump runs again. Pink lilies drift on the current.'],
              'lines': ['The far bank is just out of reach. A current runs beneath the reeds.']},
         ],
         'chests': [
@@ -179,7 +190,8 @@ ADVENTURE_MAPS = {
              'boss': True, 'defeat_flag': adventure.ROOT_GUARDIAN, 'reward': 1500,
              'lines': ['The guardian lowers its flowering antlers. The roots tighten around the chamber.'],
              'win_lines': ['The roots loosen. A deep chord travels through the sanctuary and into the village.',
-                           'Stronger Aethers have returned to the grass (Lv 20-28). The practice sign still works.']},
+                           'Stronger Aethers have returned to the grass (Lv 20-28). The practice sign still works.',
+                           'Report to Keeper Aria, then visit Herbalist Fen by the east pond in Verdant Hollow.']},
         ],
         'fixtures': [
             {'x': 13, 'y': 12, 'name': 'Practice doubles / Rest', 'art': 'sign', 'block': True,

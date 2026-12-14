@@ -46,7 +46,7 @@ from game import quests as Q  # noqa: E402
 from game import dex as D  # noqa: E402
 from game import endings as E  # noqa: E402
 from game import ai as AI  # noqa: E402
-from game import adventure  # noqa: E402
+from game import adventure, fieldwork  # noqa: E402
 from game.ui import Menu, MenuItem  # noqa: E402
 
 
@@ -2787,10 +2787,10 @@ def test_atlas_offers_follow_story_locks_and_prerequisites():
     save.quests['luma_survey'] = Q.DONE
     assert 'luma_night' in nav.missions(save) and 'luma_survey' not in nav.missions(save)
     save.set_flag('frost_badge')
-    locked_v2 = {'echo_cut', 'hushwater', 'verdant_village', 'verdant_sanctuary'}
+    locked_v2 = {'echo_cut', 'hushwater', 'verdant_village', 'verdant_sanctuary', 'wickroot', 'coilworks'}
     assert set(nav.routes('vale', save)) == set(M.MAP_DEFS) - locked_v2
     save.set_flag('echo_entry')
-    assert set(nav.routes('vale', save)) == set(M.MAP_DEFS) - {'hushwater', 'verdant_village', 'verdant_sanctuary'}
+    assert set(nav.routes('vale', save)) == set(M.MAP_DEFS) - (locked_v2 - {'echo_cut'})
     save.set_flag('mill_entry')
     assert 'hushwater' in nav.routes('vale', save)
     assert 'verdant_village' not in nav.routes('vale', save)
@@ -2799,6 +2799,11 @@ def test_atlas_offers_follow_story_locks_and_prerequisites():
     assert 'verdant_sanctuary' not in nav.routes('vale', save)
     save.set_flag('verdant_entry')
     assert 'verdant_sanctuary' in nav.routes('vale', save)
+    assert set(M.MAP_DEFS) - nav.routes('vale', save).keys() == {'wickroot', 'coilworks'}
+    save.set_flag(fieldwork.CELLAR)
+    assert set(M.MAP_DEFS) - nav.routes('vale', save).keys() == {'coilworks'}
+    save.set_flag(fieldwork.LIFT)
+    assert set(nav.routes('vale', save)) == set(M.MAP_DEFS)
 
 
 def test_atlas_every_objective_has_a_reachable_target():
@@ -2813,6 +2818,10 @@ def test_atlas_every_objective_has_a_reachable_target():
             if i >= 3:
                 save.set_flag('starwell_door')
             save.inventory.add('spring_key')
+            if qid == 'lantern_run':
+                save.flags.update((adventure.MILL_BRIDGE, adventure.MILL_RESTORED, adventure.ROOT_GUARDIAN,
+                                   fieldwork.VINECALL))
+                save.flags.update(previous['flag'] for previous in quest['objectives'][:i])
             if qid == 'root_song' and i >= 2:
                 save.set_flag(adventure.ROOT_BRIDGE)
             if qid == 'root_song' and i >= 3:
@@ -4002,6 +4011,316 @@ def test_v2_visible_reedpip_is_a_one_time_discovery():
     battle._finish()
     assert save.has_flag(adventure.visible_key(reedpip))
     assert not world._npc_visible(reedpip)
+
+
+# Adventure Expansion
+# ---------------------------------------------------------------------------
+def _lantern_save():
+    save = _save_with([('breezel', 15), ('driblet', 12)])
+    save.started, save.show_follower = True, False
+    save.flags.update((adventure.STONEBREAK, adventure.MILL_ENTRY, adventure.MILL_BRIDGE,
+                       adventure.MILL_RESTORED, adventure.BOND_THREAD, adventure.VERDANT_ENTRY,
+                       adventure.ROOT_BRIDGE, adventure.TIDEWALK, adventure.ROOT_GUARDIAN,
+                       'hiker1_beaten', 'bandit_beaten'))
+    save.quests['hollow_beyond'] = Q.DONE
+    save.adventure['challenge:root_guardian'] = 19
+    return save
+
+
+def _follow_lantern(world):
+    """Follow the displayed path, including real arrivals, then use the marked object."""
+    for _ in range(8):
+        dest, path, hint = world._tracked_route()
+        assert dest and path, (world.map.id, dest, hint, world.save.quest_step)
+        for x, y in path[1:]:
+            assert not world._blocked(x, y) and abs(x-world.px)+abs(y-world.py) == 1
+            world.facing = AI.facing_toward(world.px, world.py, x, y)
+            world._begin_move(x, y, False)
+            world.moving = False
+            world._on_arrive(None)
+        if world._fade_warp:
+            world._do_warp()
+            assert not world._blocked(world.px, world.py)
+            assert (world.px, world.py) not in world.map.warps
+            continue
+        world.facing = AI.facing_toward(world.px, world.py, *dest)
+        world._sync_save()
+        assert world._front_tile() == dest and world._interact(), (world.map.id, dest, hint)
+        assert _dismiss_world_dialogue(world) is world
+        return dest
+    raise AssertionError('The Lantern Run route loops between maps')
+
+
+def test_lantern_run_can_be_walked_from_offer_to_report_with_no_shortcuts():
+    from unittest.mock import patch
+    from game import navigation
+    save = _lantern_save()
+    save.quests['root_song'], save.quest_step['root_song'] = Q.ACTIVE, 4
+    world = _world_at(save, 'verdant_village', 7, 8, 'right')
+    assert world._interact() and Q.is_done(save, 'root_song')
+    assert any('Herbalist Fen' in line for line in world.app.stack[-1].lines)
+    _dismiss_world_dialogue(world)
+    assert 'lantern_run' in navigation.missions(save)
+    save.tracked_quest = 'lantern_run'
+    lead, other = save.party.members
+    before, second, mp, money = lead.xp, other.xp, lead.mp, save.money
+    with patch.object(C, 'ENCOUNTER_CHANCE', 0):
+        assert _follow_lantern(world) == (21, 10) and save.has_flag(fieldwork.VINECALL)
+        assert Q.is_active(save, 'lantern_run') and 'wickroot' not in save.explored
+        for step, target in enumerate(((2,4), (6,11), (3,8), (13,8), (8,3), (8,1)), 1):
+            assert _follow_lantern(world) == target
+            assert Q.step_index(save, 'lantern_run') == step
+        assert set(fieldwork.ABILITIES) <= save.flags
+        for pos in [(x,10) for x in range(6,12)] + [(11,9)]:
+            assert _follow_lantern(world) == pos
+        assert save.has_flag(fieldwork.PLATE) and world._block_tile() == (11,8)
+        assert _follow_lantern(world) == (9,3) and save.has_flag(fieldwork.PUMP)
+        assert _follow_lantern(world) == (21,10) and Q.is_done(save, 'lantern_run')
+    assert save.map_id == 'verdant_village' and not save.tracked_quest
+    assert lead.xp == before + 920 and lead.mp == mp and other.xp == second
+    assert save.adventure['challenge:root_guardian'] == 19
+    assert save.money == money + 800 and save.inventory.has('insight_tonic')
+    assert world._interact() and save.money == money + 800
+    assert not {'spring','tidevault','starwell'}.intersection(navigation.routes('vale', save))
+
+
+def test_lantern_prerequisites_hidden_doors_and_new_fixture_spawn_safety():
+    from game import atlas, navigation
+    save = _lantern_save()
+    save.flags.remove(adventure.ROOT_GUARDIAN)
+    save.tracked_quest = 'main'
+    world = _world_at(save, 'verdant_village', 20, 10, 'right')
+    assert 'lantern_run' not in navigation.missions(save)
+    assert world._interact() and not save.has_flag(fieldwork.VINECALL)
+    _dismiss_world_dialogue(world)
+    save.set_flag(adventure.ROOT_GUARDIAN)
+    assert world._interact() and save.tracked_quest == 'main'
+    assert save.has_flag(fieldwork.VINECALL)
+    for area, tile, target, ability in [('hushwater',(2,4),'wickroot',fieldwork.VINECALL),
+                                        ('grove',(8,1),'coilworks',fieldwork.VOLT_CHARGE)]:
+        save.flags.discard(ability)
+        x, y = tile
+        world = _world_at(save, area, x, y+1, 'up')
+        assert world._blocked(*tile) and atlas._hidden(save, target)
+        assert not world._nearby_exit() or M.MAP_DEFS[target]['name'] not in world._nearby_exit()
+        assert world._interact() and not world._fade_warp
+        _dismiss_world_dialogue(world)
+        save.set_flag(ability)
+        for a in save.party.members:
+            a.hp = 0
+        assert world._interact() and world._blocked(*tile)
+        _dismiss_world_dialogue(world)
+        save.party.heal_all()
+        assert world._interact() and not world._blocked(*tile)
+        _dismiss_world_dialogue(world)
+        assert not atlas._hidden(save, target) and world._front_interaction()[0] == 'door'
+        assert world._interact()
+        world._do_warp()
+        assert world.map.id == target and not world._blocked(world.px, world.py)
+        _cut_walk(world, next(iter(world.map.warps)), warp=True)
+        assert world.map.id == area
+    for mid, tile in [('whisper',(5,8)), ('breakwater',(17,3)), ('frostmere',(13,5)),
+                      ('frostmere',(22,4)), ('whisper',(10,3)), ('hushwater',(2,4))]:
+        world = _world_at(GameData(), mid, *tile, 'up')
+        assert (world.px, world.py) == (world.save.px, world.save.py) != tile
+        assert not world._blocked(world.px, world.py) and (world.px, world.py) not in world.map.warps
+
+
+def test_wickroot_order_lighting_saves_and_one_time_treasure():
+    from tempfile import TemporaryDirectory
+    from game import navigation, world_art
+    from game.save_slots import load_slot, backup_path
+    save = _lantern_save()
+    save.flags.update((fieldwork.CELLAR, fieldwork.VINECALL))
+    Q.start(save, 'lantern_run')
+    world = _world_at(save, 'wickroot', 8, 12, 'up')
+    assert not navigation.guidance(world, navigation.Pin('wickroot', (8,3), 'Brazier'))[1]
+    xp = save.party.lead.xp
+    for tile in ((3,8), (6,11), (13,8)):
+        _cut_walk(world, tile)
+        assert world._interact()
+        _dismiss_world_dialogue(world)
+        assert not save.has_flag(fieldwork.EAST) and save.party.lead.xp == xp
+    assert save.has_flag(fieldwork.EMBERLIGHT) and world._blocked(8,6)
+    _cut_walk(world, (3,8))
+    assert world._interact()
+    _dismiss_world_dialogue(world)
+    assert world._interact() and save.party.lead.xp == xp + 90
+    _dismiss_world_dialogue(world)
+    with TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, C.SAVE_FILE)
+        save.save_to_file(path)
+        save = load_slot(path)
+        world = _world_at(save, save.map_id, save.px, save.py, save.facing)
+        assert save.has_flag(fieldwork.WEST) and not save.has_flag(fieldwork.EAST)
+        _cut_walk(world, (13,8))
+        assert world._interact() and not world._blocked(8,6)
+        _dismiss_world_dialogue(world)
+        save.save_to_file(path)
+        assert load_slot(path).has_flag(fieldwork.EAST) and not load_slot(backup_path(path)).has_flag(fieldwork.EAST)
+    for chest in world.map.chests:
+        _cut_walk(world, (chest['x'], chest['y']))
+        assert world._interact()
+        _dismiss_world_dialogue(world)
+        assert not world._interact() and save.inventory.count(chest['item']) == chest['qty']
+    shade = pygame.Surface((400,288), pygame.SRCALPHA)
+    screen = pygame.Surface(shade.get_size())
+    world_art.cave_light(screen, shade, (100,144), False, [])
+    dark = shade.get_at((200,144)).a
+    world_art.cave_light(screen, shade, (100,144), True, [(350,144)])
+    assert shade.get_at((200,144)).a < dark and shade.get_at((350,144)).a == 0
+
+
+def test_coilworks_every_push_can_reach_reset_and_exit_and_stone_persists():
+    from game import navigation as nav
+    save = _lantern_save()
+    save.flags.update((fieldwork.LIFT, fieldwork.VOLT_CHARGE))
+    world = _world_at(save, 'coilworks', 9, 13, 'up')
+    puzzle = world.map.block_puzzle
+    assert not nav.guidance(world, nav.Pin('coilworks', (9,3), 'Pump'))[1]
+    start_xp = save.party.lead.xp
+    for x in range(5,14):
+        for y in range(8,12):
+            if not world.map.tile_walkable(x,y) or (x,y) == puzzle['plate']:
+                continue
+            save.blocks['coilworks'] = (x,y)
+            assert world._block_tile() == (x,y)
+            for goal in (nav.Pin('coilworks',(6,12),'Reset'), nav.Pin('coilworks',(9,14),'Exit',True)):
+                assert nav.guidance(world, goal)[1]
+    _cut_walk(world, (6,12))
+    assert world._interact() and world._block_tile() == puzzle['start']
+    _dismiss_world_dialogue(world)
+    assert save.party.lead.xp == start_xp
+    world = _world_at(save, 'coilworks', 5, 10, 'right')
+    assert world._interact() and world._block_tile() == (7,10)
+    loaded = GameData.from_dict(save.serialize())
+    world = _world_at(loaded, 'coilworks', 9, 13, 'up')
+    assert world._block_tile() == (7,10)
+    for bad in (None, ['a', 9], [8,9], [9,14], [11,8], [999,0], [6]):
+        broken = GameData.from_dict(dict(save.serialize(), blocks={'coilworks': bad}))
+        assert fieldwork.stone_position(broken, world.map) == puzzle['start']
+    loaded.set_flag(fieldwork.PLATE)
+    assert world._block_tile() == puzzle['plate'] and not world._blocked(*puzzle['gate'])
+    _cut_walk(world, (6,12))
+    assert world._interact() and world._block_tile() == puzzle['plate']
+    _dismiss_world_dialogue(world)
+    for target in ((2,3), (16,3), (9,3), (9,3)):
+        _cut_walk(world, target)
+        assert world._interact()
+        _dismiss_world_dialogue(world)
+    assert loaded.party.lead.xp == start_xp + 200 and loaded.has_flag(fieldwork.PUMP)
+    assert loaded.inventory.count('aether_crystal') == 2 and loaded.inventory.has('keen_charm')
+
+
+def test_field_exp_preserves_move_choices_evolution_and_fainted_lead():
+    from game.menus import ChoiceState
+    save = _save_with([('driblet', 8), ('ashdrift', 23)])
+    first, partner = save.party.members
+    first.hp = 0
+    old_xp, old_moves = first.xp, list(partner.moves)
+    partner.xp = xp_for_level(24)-1
+    save.flags.update((adventure.MILL_RESTORED, fieldwork.VINECALL))
+    world = _world_at(save, 'whisper', 10, 4, 'up')
+    assert not world._visible_chest(10,3) and world._interact()
+    assert first.xp == old_xp and partner.species_id == 'scaldron' and 'scaldron' in save.dex_bonded
+    choice = _dismiss_world_dialogue(world)
+    assert isinstance(choice, ChoiceState) and partner.moves == old_moves
+    choice.update(_menu_input(action='cancel'), 0)
+    choice = world.app.stack[-1]
+    assert isinstance(choice, ChoiceState) and partner.moves == old_moves
+    choice.update(_menu_input(direction='down'), 0)
+    choice.update(_menu_input(action='confirm'), 0)
+    assert _dismiss_world_dialogue(world) is world and partner.moves == ['mist', *old_moves[1:]]
+    assert world._front_interaction()[0] == 'chest' and world._interact()
+    assert save.inventory.has('bond_charm') and not world._blocked(10,3)
+    save.set_flag(fieldwork.EMBERLIGHT)
+    world = _world_at(save, 'frostmere', 22, 5, 'up')
+    assert not world._visible_chest(23,4) and world._interact()
+    _dismiss_world_dialogue(world)
+    xp = partner.xp
+    assert world._interact() and partner.xp == xp
+    _dismiss_world_dialogue(world)
+    _cut_walk(world, (23,4))
+    assert world._interact() and save.inventory.count('max_revive') == 2
+
+
+def test_existing_field_puzzles_pay_once_but_not_on_legacy_revisits():
+    world = _cut_start()
+    lead = world.save.party.lead
+    xp = lead.xp
+    for x in (4,12,12):
+        _cut_walk(world, (x,6))
+        assert world._interact()
+        _dismiss_world_dialogue(world)
+    assert lead.xp == xp + fieldwork.PUZZLE_XP['echo_link']
+    save = _save_with([('breezel', 15)])
+    save.set_flag(adventure.BOND_THREAD)
+    world = _world_at(save, 'hushwater', 11, 11, 'left')
+    xp = save.party.lead.xp
+    assert world._interact() and save.party.lead.xp == xp
+    _dismiss_world_dialogue(world)
+    adventure.toggle_thread(save, 'hushwater', (3,11))
+    assert world._interact() and save.party.lead.xp == xp + 80
+    old = GameData.from_dict(save.serialize())
+    assert _world_at(old, 'hushwater', 11, 11, 'left')._interact() and old.party.lead.xp == xp + 80
+    save.set_flag('coast_lantern_walk')
+    world = _world_at(save, 'breakwater', 28, 10, 'right')
+    for _ in range(2):
+        assert world._interact() and save.party.lead.xp == xp + 180
+        _dismiss_world_dialogue(world)
+
+
+def test_field_guide_browses_all_tools_without_unlocking_or_spending_anything():
+    from game.menus import PauseMenuState
+    from game import world_art
+    save = _lantern_save()
+    world = _world_at(save, 'verdant_village', 20, 10, 'right')
+    pause = PauseMenuState(world.app)
+    before = save.serialize()
+    for _ in range(2):
+        pause.update(_menu_input(direction='up'), .01)
+    assert pause.menu.selected() == 'abilities'
+    pause.update(_menu_input(action='confirm'), .01)
+    screen = pygame.Surface((C.SCREEN_W, C.SCREEN_H))
+    assert pause.mode == 'abilities' and len(pause.menu.items) == 6
+    for flag, (_, art, source, usage) in fieldwork.ABILITIES.items():
+        assert pause.menu.selected() == flag and source and usage
+        assert world_art.prop(art).get_bounding_rect().width > 8
+        pause.draw(screen)
+        pause.update(_menu_input(direction='down'), .01)
+    pause.update(_menu_input(action='cancel'), .01)
+    assert pause.mode == 'main' and pause.menu.selected() == 'abilities' and save.serialize() == before
+
+
+def test_regional_practice_signs_offer_two_difficulties_rest_and_safe_losses():
+    for mid, x, y, levels in [('whisper',5,9,(4,7)), ('breakwater',17,4,(10,14)), ('frostmere',13,6,(17,20))]:
+        save = _save_with([('pyrachs',32),('tidewyrm',32)])
+        world = _world_at(save, mid, x, y, 'up')
+        old_money, flags = save.money, set(save.flags)
+        for index, level in enumerate(levels):
+            assert world._interact()
+            choice = world.app.stack[-1]
+            choice.menu.index = index
+            choice.update(_menu_input(action='confirm'), 0)
+            battle = world.app.stack[-1]
+            assert not battle.can_catch and [a.level for a in battle.enemies] == [level,level]
+            if index:
+                for a in save.party.members:
+                    a.hp = 0
+                battle.outcome = 'lose'
+                battle._finish()
+                assert _dismiss_world_dialogue(world) is world and save.map_id == mid
+            else:
+                xp = save.party.lead.xp
+                assert _autoplay(battle) == 'win' and save.party.lead.xp > xp
+            assert save.money == old_money and save.flags == flags
+        assert all(a.hp == a.max_hp for a in save.party.members)
+        save.party.lead.hp = 1
+        assert world._interact()
+        choice = world.app.stack[-1]
+        choice.menu.index = 2
+        choice.update(_menu_input(action='confirm'), 0)
+        assert save.party.lead.hp == save.party.lead.max_hp
 
 
 def test_packaged_audio_check_handles_full_width_chime_names_and_missing_files():

@@ -171,6 +171,21 @@ QUESTS = {
                     _o('talk', 'Report to Keeper Aria.', who='Keeper Aria')],
         rewards={'coin': 1500, 'char_xp': 180, 'items': [('aether_crystal', 1), ('prime_crystal', 2)]}),
         'requires': ['hollow_beyond']},
+    'lantern_run': {**_q(
+        'lantern_run', 'The Lantern Run',
+        'Herbalist Fen wants to wake the lilies in Verdant Hollow. Trace the old water line from the mill to the grove.',
+        'Herbalist Fen', objectives=[
+            _o('flag', 'Part the vines in the northwest mill yard.', flag='wickroot_open'),
+            _o('flag', 'Read the flame shrine inside the cellar.', flag='emberlight'),
+            _o('flag', 'Light the west torch with Emberlight.', flag='wickroot_west'),
+            _o('flag', 'Carry the flame to the east torch.', flag='wickroot_east'),
+            _o('flag', 'Kindle the great brazier to the north.', flag='volt_charge'),
+            _o('flag', 'Charge the lift west of the Spring gate in Hollow Grove.', flag='coilworks_open'),
+            _o('flag', 'Push the stone onto the plate in the Coilworks.', flag='coilworks_plate'),
+            _o('flag', 'Charge the pump in the north hall.', flag='hollow_pump'),
+            _o('talk', 'Return to Herbalist Fen in Verdant Hollow.', who='Herbalist Fen')],
+        rewards={'coin': 800, 'char_xp': 100, 'items': [('insight_tonic', 1), ('trail_treat', 3)]}),
+        'requires_flag': 'root_guardian', 'partner': True},
     'mill_reedpip': _q(
         'mill_reedpip', 'A Call from the Reeds',
         'A tiny Aether is trapped in the flooded mill yard.', 'Miller Apprentice',

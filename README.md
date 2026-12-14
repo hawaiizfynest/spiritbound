@@ -6,6 +6,7 @@
   <strong><a href="https://github.com/hawaiizfynest/spiritbound/releases/latest">Download for Windows</a></strong> ·
   <a href="#update-history">Update history</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="#the-lantern-run">The Lantern Run</a> ·
   <a href="#stonebreak-and-echo-cut">Stonebreak</a> ·
   <a href="#companions-and-sanctuary">Companions</a> ·
   <a href="#controls">Controls</a> ·
@@ -17,7 +18,7 @@ The Aether Spring has fallen silent. In Vale Village, Mentor Wren has three comp
 
 **Spiritbound: Legends of Aetheria** is a single-player, GBA-style RPG with top-down exploration and turn-based battles. Raise a team of six, follow lanterns across the Saltwind coast, search the snowy reeds of Frostmere after dark, then use Bond Thread and Tidewalk to restore Hushwater Mill and Rootsong Sanctuary. The people you help and the Aethers you set free can change how the first story ends.
 
-<p align="center"><strong>100 Aethers</strong> · 98 to bond with &nbsp; | &nbsp; <strong>18 areas</strong> including interiors &nbsp; | &nbsp; <strong>3 main quests</strong> · 16 side quests</p>
+<p align="center"><strong>100 Aethers</strong> · 98 to bond with &nbsp; | &nbsp; <strong>20 areas</strong> including interiors &nbsp; | &nbsp; <strong>3 main quests</strong> · 17 side quests</p>
 
 | Vale Village | Saltwind Harbor |
 |:---:|:---:|
@@ -46,6 +47,16 @@ The Aether Spring has fallen silent. In Vale Village, Mentor Wren has three comp
 You can bond with all three in one journey. Look for the other two on Frostmere Trail during the day.
 
 ## Update history
+
+### v2.1.0 · The Adventure Expansion
+
+**December 13, 2026 · Build notes** · [Check published builds](https://github.com/hawaiizfynest/spiritbound/releases)
+
+- **Wake the lilies.** After calming the Rootsong Guardian, take [The Lantern Run](#the-lantern-run) from Herbalist Fen. Explore two hidden treasure rooms and bring the water back to Verdant Hollow.
+- **Learn three field abilities.** Part flowering vines with Vinecall, illuminate dark rooms and kindle torches with Emberlight, then use Volt Charge to restart old machinery. **Pause → Field Abilities** illustrates all six tools and explains where to learn them.
+- **Follow the copper line.** Move a carved stone around a corner and onto a pressure plate. The Atlas updates its push directions, and a reset switch lets you try again. Save partway through either puzzle without losing progress.
+- **Earn EXP by exploring.** The first healthy Aether earns one-time puzzle EXP. This also applies to newly solved Echo Cut and coastal lantern puzzles, mill and sanctuary bells, and the Starwell plate. Past solves stay complete; rewards aren’t retroactive. Level-ups, evolutions and move choices work outside battle.
+- **Revisit old paths.** Find two optional caches and three new practice stops. Look for mint cross signs or **P** on the local Atlas. No changes to guardian level locks or bonding limits.
 
 ### v2.0.0 · Echoes Beyond the Spring
 
@@ -130,9 +141,9 @@ You can bond with all three in one journey. Look for the other two on Frostmere 
 
 ## What might come next
 
-See the [development plan and playtest timeline](ROADMAP.md). The following are proposals for future review and are not part of v2.0.0.
+See the [development plan and playtest timeline](ROADMAP.md). The following are proposals for future review and are not part of v2.1.0.
 
-- **More field abilities.** Consider Emberlight, Volt Charge or vine clearing after the Tidewalk playtest.
+- **More visible wildlife.** Explore ways for roaming Aethers to approach or avoid travelers.
 - **Return trips to Saltwind.** Challenge familiar trainers to rematches with new teams.
 - **More ways to build a team.** Experiment with dual elements, new charms, or moves that let one partner set up the other in double battles.
 - **A better field journal.** Mark new iDentifi entries and show a short notification when a quest advances.
@@ -151,6 +162,22 @@ See the [development plan and playtest timeline](ROADMAP.md). The following are 
 | Pause or manage a charm in Party | P | Start |
 | Run or open the release prompt in Party | Shift | X |
 | Toggle fullscreen / mute | F11 / M | — |
+
+## The Lantern Run
+
+**Where to start:** Calm the Rootsong Guardian. If you still owe Keeper Aria a report, speak to her in Verdant Hollow. Then head to the east pond and talk to **Herbalist Fen** with a healthy partner. This is not Keeper Fen on the coast. The quest is optional and won’t replace another tracked mission. Press **G / Xbox View**, select **The Lantern Run**, and confirm to follow the gold trail.
+
+**How to use tools:** Open **Pause → Field Abilities** to browse the six illustrated entries with Up / Down. No equip step, species requirement, move slot or MP cost. Face the object and press **Z / Xbox A**. Emberlight’s traveling glow and Tidewalk on designated water are automatic. Hiding your follower does not disable a learned tool.
+
+<details>
+<summary><strong>Room solutions, optional discoveries and rewards</strong></summary>
+
+1. In the **northwest yard of Hushwater Mill**, use Vinecall on the pink flowers below the chest. Step through the revealed arch into **Wickroot Cellar**. Read the flame shrine to the left of the entrance. Light the west torch, then the east. The north seal opens. Search both chests and light the great brazier to learn Volt Charge.
+2. Go to **Hollow Grove**, not Verdant Hollow. Use Volt Charge on the lift in the north wall west of the Spring gate. Enter the **Grove Coilworks**. Face the stone and confirm once per tile, stepping up after each push. From the starting position, push five times east, then twice north. The circular arrow near the entrance resets an unsolved stone.
+3. Charge the pump beyond the gate and check both side chambers. The four room chests hold a Moss Charm, three Prime Cards, a Keen Charm and two Aether Cards. The seven paid quest milestones give up to 920 lead Aether EXP total. Return to Fen at the blooming pond for 800 coin, 100 Trainer EXP, an Insight Tonic and three Trail Treats.
+4. Off the quest route, look for pink vines beside the trees in northwest **Whisper Route** and a cold brazier northeast of the pond on **Frostmere Trail**. Each hides a separate one-time chest. Frostmere still requires the normal story unlock.
+
+</details>
 
 ## Stonebreak and Echo Cut
 
@@ -204,7 +231,7 @@ Press **G / View**, select **Pause → Field Atlas**, or confirm an active entry
 
 - **Bond** shows the highest level you can capture: your Trainer level plus five. Above that limit, the game tells you the required Trainer level without using a card.
 - Lower a wild Aether’s HP before playing a **Bond Card**. Status effects improve your odds. Bring **one Bond Card and one Sigil Shard** to Mentor Wren for a **Prime Card**.
-- At **Rootsong Sanctuary**, use the sign to the right of the entrance path to practice. Your first two healthy Aethers start. Participants still standing when an opponent falls earn EXP. Practice awards no coin or captures, and a loss returns you to the sign fully healed.
+- **Practice doubles and rest for free** at the mint cross signs on Whisper Route (Lv. 4/7), Saltwind Breakwater (10/14), Rootsong Sanctuary (13/16) and Frostmere Trail (17/20). Your first two healthy Aethers start. Participants still standing when an opponent falls earn EXP. Practice awards no coin or captures, and a loss returns you to the sign fully healed.
 - Follow either cycle for double damage: **Ember → Verdant → Tide → Ember** or **Bolt → Gale → Terra → Bolt**. Reverse the direction for half damage.
 - In doubles, pick a move and target for each partner. **Breakers** and **Fault Line** hit every foe. Using an item, swapping, or trying to flee takes the team’s turn.
 - In **Party**, confirm two members to swap positions. Press **C / Tab / Y** to reorder moves. Buy Keen, Bond, or Moss charms from Mira at the Harbor Chandlery and equip one per Aether.

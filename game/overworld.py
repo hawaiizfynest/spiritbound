@@ -15,11 +15,12 @@ from . import config as C
 from .core import State, draw_text, draw_panel, text_width
 from .ui import draw_player, draw_npc, draw_creature, NPC_PALETTES
 from .maps import MAP_DEFS, get_map
-from .entities import Aether, make_starter
+from .entities import Aether, make_starter, MAX_LEVEL
+from .data import MOVES
 from .battle import BattleState
 from .menus import (ChoiceState, DialogueState, StarterState, ShopState, CardUpgradeState,
                     GameOverState, PauseMenuState, EndingState)
-from . import dex, quests, world_art, navigation, forecast, routines, echo, adventure
+from . import dex, quests, world_art, navigation, forecast, routines, echo, adventure, fieldwork
 from .atlas import AtlasState, draw_report
 from .activities import FishingState, SignalGame
 from .companions import SanctuaryState, greeting
@@ -61,6 +62,15 @@ class OverworldState(State):
     def _entered_area(self):
         self._shatter = None
         self.residents = routines.seed(self.map, self.save)
+        # A pre-expansion save can be standing on a new sign or unopened passage.
+        pos = self.save.px, self.save.py
+        fixture = self.map.fixtures.get(pos, {})
+        if (fixture.get('field_tool') or fixture.get('practice') or self._block_tile() == pos) and self._blocked(*pos):
+            for dx, dy in _DIRV.values():
+                tile = pos[0]+dx, pos[1]+dy
+                if tile not in self.map.warps and not self._blocked(*tile):
+                    self.px, self.py = self.save.px, self.save.py = tile
+                    break
         # Start behind the player when possible; never place a partner in a wall.
         dx, dy = _DIRV[self.save.facing]
         x, y = self.save.px, self.save.py
@@ -197,7 +207,43 @@ class OverworldState(State):
 
     def _block_tile(self):
         puzzle = self.map.block_puzzle
-        return self.save.blocks.get(self.map.id, puzzle["start"]) if puzzle else None
+        return fieldwork.stone_position(self.save, self.map) if puzzle else None
+
+    def _puzzle_result(self, flag, lines, speaker=None):
+        """Award EXP on the solved transition only. Resolve full movesets before resuming play."""
+        lead = self.save.party.lead
+        amount = fieldwork.PUZZLE_XP.get(flag)
+        pending = []
+        if amount and lead:
+            if lead.level < MAX_LEVEL:
+                lines.append(f'Puzzle solved! {lead.name} gained {amount} EXP.')
+            for event in lead.gain_xp(amount, self.save.flags):
+                if event[0] == 'level':
+                    lines.append(f'{lead.name} grew to Lv {event[1]}!')
+                    audio.sfx('levelup')
+                elif event[0] == 'move':
+                    lines.append(f'{lead.name} learned {event[1]}!')
+                elif event[0] == 'evolve':
+                    self.save.dex_bond(lead.species_id)
+                    lines.append(f'{event[1]} evolved into {event[2]}!')
+                elif event[0] == 'learn' and event[1] not in pending:
+                    pending.append(event[1])
+
+        def offer_next():
+            if not pending:
+                return
+            mid = pending.pop(0)
+            move = MOVES[mid]
+            def replace(slot):
+                lead.learn_or_replace(mid, slot)
+                self.app.push(DialogueState(self.app, [f"{lead.name} learned {move['name']}!"], on_done=offer_next))
+            choices = [(f"Replace {MOVES[old]['name']}", lambda i=i: replace(i))
+                       for i, old in enumerate(lead.moves)]
+            choices.insert(0, ('Keep current moves', offer_next))
+            title = f"{lead.name}: learn {move['name']}?   {move['type']} / {move['mp']} MP"
+            self.app.push(ChoiceState(self.app, title, choices, on_cancel=offer_next))
+
+        self.app.push(DialogueState(self.app, lines, speaker=speaker, on_done=offer_next if pending else None))
 
     def _push_block(self):
         puzzle = self.map.block_puzzle
@@ -206,13 +252,16 @@ class OverworldState(State):
         x, y = self._block_tile()
         dx, dy = _DIRV[self.facing]
         dest = x + dx, y + dy
-        if self._blocked(*dest) or self.map.warp_at(*dest) or dest in self.map.fixtures:
+        if (not fieldwork.within_track(puzzle, dest) or self._blocked(*dest)
+                or self.map.warp_at(*dest) or dest in self.map.fixtures):
+            self.app.push(DialogueState(self.app, ['The stone stops here. Try another side or use the reset switch.']))
             return True
         self.save.blocks[self.map.id] = dest
+        audio.sfx('hit')
         if dest == puzzle["plate"]:
             self.save.set_flag(puzzle["flag"])
-            self.app.push(DialogueState(self.app, ["The stone settles onto the plate. A passage opens.",
-                                                   *quests.notify(self.save, "flag", flag=puzzle["flag"])]))
+            self._puzzle_result(puzzle['flag'], ['The stone settles onto the plate. A passage opens to the north.',
+                                                *quests.notify(self.save, 'flag', flag=puzzle['flag'])])
         return True
 
     def _begin_move(self, nx, ny, running):
@@ -344,7 +393,7 @@ class OverworldState(State):
             if distance >= closest:
                 continue
             fixture = self.map.fixtures.get((x, y), {})
-            if fixture.get('stonebreak') and adventure.sealed(self.save, fixture):
+            if (fixture.get('stonebreak') or fixture.get('secret')) and adventure.sealed(self.save, fixture):
                 continue
             closest = distance
             label = self._exit_label(warp)
@@ -353,6 +402,8 @@ class OverworldState(State):
     def _front_interaction(self):
         x, y = self._front_tile()
         if (x, y) == self._block_tile():
+            if self.save.has_flag(self.map.block_puzzle['flag']):
+                return None
             return "block", None, "Push stone"
         chest = self._visible_chest(x, y)
         if chest and not self.save.has_flag(chest["flag"]):
@@ -371,7 +422,11 @@ class OverworldState(State):
             label = fixture['name']
             if fixture.get('stonebreak') and self.save.has_flag(echo.STONEBREAK):
                 label = 'Use Stonebreak'
-            elif fixture.get('learn'):
+            elif fixture.get('field_tool') and not self.save.has_flag(fixture['flag']):
+                tool = fixture['field_tool']
+                if self.save.has_flag(tool):
+                    label = 'Use ' + fieldwork.ABILITIES[tool][0]
+            elif fixture.get('learn') and not self.save.has_flag(fixture['learn']):
                 label = 'Learn ' + fixture['learn_name']
             elif fixture.get('thread_anchor'):
                 label = 'Anchor Bond Thread'
@@ -434,7 +489,7 @@ class OverworldState(State):
                 return
             self.app.push(BattleState(
                 self.app, [Aether(sid, lv) for sid, lv in team], kind='trainer',
-                opponent_name='Rootsong practice', biome=self.map.biome,
+                opponent_name=fixture.get('region', 'Rootsong') + ' practice', biome=self.map.biome,
                 active_on_field=2, player_on_field=2, on_lose=rest,
                 intro_lines=['A pair of echoes answers the sign. Practice together for EXP!']))
 
@@ -443,13 +498,19 @@ class OverworldState(State):
         def tips():
             self.app.push(DialogueState(self.app, fixture['tips'], speaker='Practice tips'))
 
-        choices.extend([('Rest your team', rest), ('Who earns EXP? / Guardian tips', tips),
+        choices.extend([('Rest your team', rest), ('Who earns EXP? / Training tips', tips),
                         ('Leave', lambda: None)])
         self.app.push(ChoiceState(self.app, 'Practice doubles  /  EXP only, no bonding', choices))
 
     def _use_fixture(self, fixture):
         if fixture.get('practice'):
             self._practice(fixture)
+            return True
+        if fixture.get('field_tool'):
+            changed, lines = fieldwork.activate(self.save, fixture)
+            if changed:
+                audio.sfx('echo_heart')
+            self._puzzle_result(changed, lines, fixture['name'])
             return True
         if fixture.get('relay_hint'):
             def read(lines):
@@ -477,6 +538,7 @@ class OverworldState(State):
                 self.app.push(DialogueState(self.app, fixture.get('lines', []), speaker=fixture['name']))
                 return True
             lines = adventure.learn_tool(self.save, fixture['learn'], fixture['learn_name'])
+            lines.extend(fixture.get('after', ()))
             self.app.push(DialogueState(self.app, lines, speaker=fixture['name']))
             return True
         if fixture.get('thread_anchor'):
@@ -491,8 +553,10 @@ class OverworldState(State):
                 self.app.push(DialogueState(self.app, lines, speaker=fixture['name']))
             return True
         if fixture.get('thread_target'):
+            flag = fixture['flag']
+            solved = self.save.has_flag(flag)
             lines = adventure.use_target(self.save, self.map.id, (self.px, self.py), fixture)
-            self.app.push(DialogueState(self.app, lines, speaker=fixture['name']))
+            self._puzzle_result(flag if not solved and self.save.has_flag(flag) else None, lines, fixture['name'])
             return True
         if 'crystal' in fixture:
             solved = self.save.has_flag(echo.LINK)
@@ -503,7 +567,7 @@ class OverworldState(State):
             else:
                 audio.sfx(fixture['lit_flag'])
             if lines:
-                self.app.push(DialogueState(self.app, lines, speaker='Echo Cut'))
+                self._puzzle_result(None if solved else echo.LINK, lines, 'Echo Cut')
             return True
         if fixture.get('derby'):
             self.app.push(forecast.PierBoard(self.app, self._refresh_conditions))
@@ -552,7 +616,11 @@ class OverworldState(State):
             self.app.push(SignalGame(self.app))
             return True
         elif fixture.get("reset_block"):
-            if not self.save.has_flag(self.map.block_puzzle["flag"]):
+            if self.save.has_flag(self.map.block_puzzle['flag']):
+                lines = ['The stone is locked in place. The passage will stay open.']
+            elif (self.px, self.py) == self.map.block_puzzle['start']:
+                lines = ['Step off the starting tile before resetting the stone.']
+            else:
                 self.save.blocks.pop(self.map.id, None)
         elif fixture.get("find"):
             if self.save.luck < fixture.get("min_luck", 0):
@@ -569,6 +637,9 @@ class OverworldState(State):
                     self.save.inventory.remove(key)
                 self.save.set_flag(flag)
                 lines = [fixture["success"], *quests.notify(self.save, "flag", flag=flag)]
+                if flag in fieldwork.PUZZLE_XP:
+                    self._puzzle_result(flag, lines, fixture['name'])
+                    return True
         elif fixture.get("heal"):
             self.save.party.heal_all()
             if fixture.get("rest_at"):
@@ -765,6 +836,16 @@ class OverworldState(State):
             objective = quests.current_objective(save, qid) or {}
             if quests.is_done(save, qid) or objective.get('who') == name:
                 lines = list(npc['report'])
+            elif npc.get('teaches'):
+                ability = npc['teaches']
+                if quests.can_offer(save, qid) and not save.has_flag(ability):
+                    lines = list(npc['lesson']) + adventure.learn_tool(save, ability, fieldwork.ABILITIES[ability][0])
+                elif objective:
+                    lines = [objective['text']]
+                elif save.has_flag(adventure.ROOT_GUARDIAN):
+                    lines = ['Bring a rested partner to learn Vinecall.']
+            elif qid == 'root_song' and not quests.can_offer(save, qid):
+                lines = ['Ask Miller Toma at Hushwater Mill about the trail here, then report back to me.']
             elif not quests.can_offer(save, qid):
                 lines = ['Do you have a partner yet? Ask Mentor Wren in Vale.' if not save.party.lead
                          else 'I heard a Pebblit crying at the clinic. Is it all right?']
@@ -1051,6 +1132,17 @@ class OverworldState(State):
         if self.map.id == 'echo_cut':
             world_art.relay_inlay(world, cam_x, cam_y, echo.lights(self.save), self.anim_t)
         tile = C.TILE
+        frame = (pygame.time.get_ticks() // 180) % 4
+        if self.map.id == 'verdant_village' and self.save.has_flag(fieldwork.PUMP):
+            for x, y in ((18,5), (21,5), (22,6), (19,7), (21,7)):
+                world.blit(world_art.prop('lily', True, (frame+x)%4), (x*tile-cam_x, y*tile-cam_y))
+        if self.map.id == 'wickroot':
+            world_art.conduit(world, cam_x, cam_y, [(3,8), (8,8), (13,8)], self.save.has_flag(fieldwork.WEST))
+            world_art.conduit(world, cam_x, cam_y, [(8,8), (8,3)], self.save.has_flag(fieldwork.EAST))
+        elif self.map.id == 'coilworks':
+            puzzle = self.map.block_puzzle
+            world_art.conduit(world, cam_x, cam_y, [puzzle['start'], (11,10), puzzle['plate']],
+                               self.save.has_flag(puzzle['flag']))
         for (x, y), flag in self.map.bridges.items():
             world.blit(world_art.prop('field_bridge', self.save.has_flag(flag)),
                        (x*tile-cam_x, y*tile-cam_y))
@@ -1085,7 +1177,8 @@ class OverworldState(State):
             bx, by = self._block_tile()
             drawables.append((by * tile, bx * tile, "puzzle", "block", None))
             gx, gy = puzzle["gate"]
-            drawables.append((gy * tile, gx * tile, "puzzle", "seal", None))
+            if not self.save.has_flag(puzzle['flag']):
+                drawables.append((gy * tile, gx * tile, "puzzle", "seal", None))
             sx, sy = puzzle["plate"]
             world.blit(world_art.prop("plate", self.save.has_flag(puzzle["flag"])),
                        (sx * tile - cam_x, sy * tile - cam_y))
@@ -1095,7 +1188,6 @@ class OverworldState(State):
             x, y = ch["x"] * tile, ch["y"] * tile
             if visible.collidepoint(x, y):
                 drawables.append((y, x, "chest", ch, None))
-        frame = (pygame.time.get_ticks() // 180) % 4
         for (tx, ty), fixture in self.map.fixtures.items():
             x, y = tx * tile, ty * tile
             if fixture.get("art") and visible.collidepoint(x, y):
@@ -1140,7 +1232,9 @@ class OverworldState(State):
                 lit = self.save.has_flag(obj.get("lit_flag", obj.get("flag", "")))
                 if obj.get('thread_anchor') and obj.get('need_flag'):
                     lit = self.save.has_flag(obj['need_flag'])
-                art = 'arch' if lit and obj.get('stonebreak') else obj['art']
+                art = 'practice' if obj.get('practice') else obj['art']
+                if lit and (obj.get('stonebreak') or obj.get('secret')):
+                    art = 'arch'
                 world.blit(world_art.prop(art, lit, frame), (sx - tile // 2, sy - tile // 2))
             else:  # npc / sign / creature
                 n = obj
@@ -1165,6 +1259,13 @@ class OverworldState(State):
                 if hunter and hunter["exclaim"] > 0:
                     self._draw_exclaim(world, sx, sy - 14)
 
+        if self.map.dark_until and not self.save.has_flag(self.map.dark_until):
+            if not hasattr(self, '_cave_shade'):
+                self._cave_shade = pygame.Surface(world.get_size(), pygame.SRCALPHA)
+            lamps = [(x*tile+16-cam_x, y*tile+16-cam_y) for (x,y), f in self.map.fixtures.items()
+                     if f.get('art') == 'torch' and self.save.has_flag(f['flag'])]
+            world_art.cave_light(world, self._cave_shade, (int(ppx)+16-cam_x, int(ppy)+16-cam_y),
+                                 self.save.has_flag(fieldwork.EMBERLIGHT), lamps)
         if self.map.theme not in world_art.ROOMS and self.map.theme not in ("lodge", "vault"):
             clock = self.save.world_clock
             shade = min(1.0, max(0.0, min((clock - 123) / 22, (240 - clock) / 18)))
@@ -1231,6 +1332,13 @@ class OverworldState(State):
             label += " · Night" if self.save.night else " · Day"
         if self.map.id == 'echo_cut':
             label += ' · Passage open' if self.save.has_flag(echo.LINK) else f' · Crystals {sum(echo.lights(self.save))}/3'
+        if self.map.dark_until:
+            if self.save.has_flag(self.map.dark_until):
+                label += ' · Restored'
+            elif self.map.id == 'wickroot':
+                label += f' · Torches {sum(self.save.has_flag(k) for k in (fieldwork.WEST, fieldwork.EAST))}/2'
+            else:
+                label += ' · Pump hall open' if self.save.has_flag(fieldwork.PLATE) else ' · Plate idle'
         w = text_width(label, 22) + 30
         draw_panel(screen, pygame.Rect(12, 12, w, 34),
                    fill=C.NEAR_BLACK, border=C.ACCENT, width=2, radius=8)

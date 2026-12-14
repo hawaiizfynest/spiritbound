@@ -694,7 +694,10 @@ class GameData:
         g.world_clock = float(d.get("world_clock", 0.0)) % 240
         g.derby_count = max(0, int(d.get('derby_count', 0)))
         g.outfit = style.read_style(d.get('outfit'), g.has_flag('rainbell_won'))
-        g.blocks = {mid: tuple(xy) for mid, xy in (d.get("blocks") or {}).items()}
+        blocks = d.get('blocks')
+        if isinstance(blocks, dict):
+            g.blocks = {mid: tuple(xy) for mid, xy in blocks.items()
+                        if isinstance(xy, (list, tuple)) and len(xy) == 2 and all(type(n) is int for n in xy)}
         g.adventure = dict(d.get("adventure") or {})
         # An anchored partner is only meaningful inside its authored map. Never
         # strand a player because an older build saved a stale transient state.

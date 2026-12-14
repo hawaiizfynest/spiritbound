@@ -7,7 +7,7 @@ from random import Random
 
 import pygame
 
-from . import audio, config as C, navigation as nav, quests, forecast, echo
+from . import audio, config as C, navigation as nav, quests, forecast, echo, adventure
 from .core import State, draw_panel, draw_text, text_width, wrap_text
 from .data import SPECIES
 from .maps import MAP_DEFS, get_map
@@ -23,6 +23,9 @@ LANDMARKS = {
     'saltwind': (387, 317, 'Saltwind'), 'chandlery_in': (420, 238, 'Chandlery'),
     'breakwater': (364, 403, 'Breakwater'), 'tidevault': (454, 376, 'Tidevault'),
     'echo_cut': (300, 251, 'Echo Cut'),
+    'hushwater': (310, 346, 'Hushwater Mill'),
+    'verdant_village': (346, 205, 'Verdant Hollow'),
+    'verdant_sanctuary': (346, 126, 'Rootsong Sanctuary'),
 }
 
 
@@ -42,17 +45,19 @@ def _here(s, pos):
     pygame.draw.circle(s, C.WHITE, pos, 3)
 
 
-def wildlife(region, night, sky=None):
-    return sorted(region.wild_table(night, sky), key=lambda row: -row[1])
+def wildlife(region, night, sky=None, flags=()):
+    return sorted(region.wild_table(night, sky, flags), key=lambda row: -row[1])
 
 
-def draw_report(screen, region, night, sky=None):
-    entries = wildlife(region, night, sky)[:3]
+def draw_report(screen, region, night, sky=None, flags=()):
+    table = wildlife(region, night, sky, flags)
+    entries = table[:3]
     if not entries:
         return
     left = C.SCREEN_W - 12 - len(entries)*99
     draw_panel(screen, (left, 12, len(entries)*99, 90), fill=C.NEAR_BLACK, border=C.ACCENT)
     label = 'Nearby Aethers' + ('  /  Night' if night else '  /  Day')
+    label += f'  /  Lv {min(row[2] for row in table)}-{max(row[3] for row in table)}'
     draw_text(screen, label, left+14, 21, 18, C.ACCENT, bold=True)
     for i, (sid, *_) in enumerate(entries):
         x = left + 49 + i*99
@@ -114,6 +119,12 @@ def _world(s, save, area, pins, selected):
                     flag = echo.ENTRY if 'whisper' in (mid, dest) else echo.LINK
                     if not save.has_flag(flag):
                         continue
+                if 'hushwater' in (mid, dest) and not save.has_flag(adventure.MILL_ENTRY):
+                    continue
+                if 'verdant_village' in (mid, dest) and not save.has_flag(adventure.MILL_RESTORED):
+                    continue
+                if 'verdant_sanctuary' in (mid, dest) and not save.has_flag(adventure.VERDANT_ENTRY):
+                    continue
                 _road(s, mid, dest, '#253950', 6)
                 col = '#e1cf9f' if mid in save.explored and dest in save.explored else '#718597'
                 _road(s, mid, dest, col, 2)
@@ -245,6 +256,8 @@ def _local(s, save, m, pins, selected, dest, path):
         _diamond(s,cx,cy,5,C.NEAR_BLACK)
     if m.id == save.map_id:
         _here(s, center((save.px,save.py)))
+        if getattr(m, 'tidewalk', False) and save.has_flag(adventure.TIDEWALK):
+            draw_text(s, 'Tidewalk waters open', frame.centerx, frame.bottom - 16, 16, C.ACCENT, center=True)
 
 
 class AtlasState(State):
@@ -347,7 +360,7 @@ class AtlasState(State):
         hidden = self.area == 'echo_cut' and not known and not save.has_flag(echo.ENTRY)
         draw_text(s, '???' if hidden else m.name, 538, 313, 22, C.WHITE, bold=True)
         sky, after, seconds = forecast.outlook(m.id, save.world_clock)
-        entries = wildlife(m, save.night, sky) if known else []
+        entries = wildlife(m, save.night, sky, save.flags) if known else []
         fishing = [row for f in m.fixtures.values() if f.get('encounters')
                    for row in m.fishing_table(f, sky)] if known else []
         label = 'Here now' if self.area == save.map_id else 'Visited' if known else 'Unvisited'

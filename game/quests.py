@@ -153,6 +153,31 @@ QUESTS = {
             _o("talk", "Return the satchel to Olin at the chandlery.", who="Dockhand Olin", take="trade_satchel"),
         ], rewards={"coin": 360, "char_xp": 45, "items": [("greater_salve", 2)]},
     ),
+    'hollow_beyond': {**_q(
+        'hollow_beyond', 'The Trail Beyond the Mill',
+        'Miller Toma wants the old trail to Verdant Hollow reopened.', 'Miller Toma',
+        objectives=[_o('flag', 'Restore the Hushwater Mill.', flag='mill_restored'),
+                    _o('reach', 'Follow the reopened trail into Verdant Hollow.', map='verdant_village'),
+                    _o('talk', 'Report to Keeper Aria.', who='Keeper Aria')],
+        rewards={'coin': 650, 'char_xp': 90, 'items': [('trail_treat', 2)]}),
+        'requires_flag': 'mill_entry'},
+    'root_song': {**_q(
+        'root_song', 'The Rootsong Sanctuary',
+        'Keeper Aria asks you to restore the sanctuary and calm its guardian.', 'Keeper Aria',
+        objectives=[_o('flag', 'Open the root gate in Verdant Hollow.', flag='verdant_entry'),
+                    _o('flag', 'Raise the root bridge.', flag='root_bridge'),
+                    _o('flag', 'Learn Tidewalk from the sanctuary spring.', flag='tidewalk'),
+                    _o('defeat', 'Calm the Rootsong Guardian.', flag='root_guardian'),
+                    _o('talk', 'Report to Keeper Aria.', who='Keeper Aria')],
+        rewards={'coin': 1500, 'char_xp': 180, 'items': [('aether_crystal', 1), ('prime_crystal', 2)]}),
+        'requires': ['hollow_beyond']},
+    'mill_reedpip': _q(
+        'mill_reedpip', 'A Call from the Reeds',
+        'A tiny Aether is trapped in the flooded mill yard.', 'Miller Apprentice',
+        objectives=[_o('bond', 'Bond the Reedpip at Hushwater Mill.', species='reedpip'),
+                    _o('talk', 'Show the Reedpip to the mill apprentice.', who='Miller Apprentice')],
+        rewards={'coin': 300, 'char_xp': 50, 'items': [('trail_treat', 3)]}),
+
     "kade_starter_lesson": _q(
         "kade_starter_lesson", "First Bonds",
         "Rival Kade put up a Prime Card as a reward for your first wild bond.",
@@ -272,6 +297,13 @@ def _objective_met(save, obj, event):
     return False
 
 
+def _adventure_objective_met(save, obj, event):
+    """Extension point for field-tool objectives without changing old quests."""
+    if obj.get('kind') == 'flag':
+        return save.has_flag(obj['flag'])
+    return False
+
+
 def _advance_while_met(save, qid, event=None):
     """Advance a quest past every objective currently met; grant rewards if it
     finishes. Returns a list of message strings."""
@@ -282,7 +314,8 @@ def _advance_while_met(save, qid, event=None):
         i = step_index(save, qid)
         if i >= len(objs):
             break
-        if not _objective_met(save, objs[i], event):
+        if not (_objective_met(save, objs[i], event)
+                or _adventure_objective_met(save, objs[i], event)):
             break
         if objs[i].get("take"):
             save.inventory.remove(objs[i]["take"], 1)

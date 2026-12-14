@@ -19,6 +19,8 @@ FACADES = {
     'shop': ('#ebbc69', '#bc8253', '#805445', '#e5be8a', '#795044', '#689690'),
     'chandlery': ('#87b0ab', '#4d848d', '#315469', '#d9cfb4', '#56697a', '#dd9869'),
     'snow_lodge': ('#e4f0e9', '#8caab6', '#476475', '#dfc6a9', '#62515e', '#81a8b7'),
+    'mill': ('#d9ab65', '#9a6547', '#593e43', '#e4c58b', '#704b43', '#75a77d'),
+    'verdant': ('#8dc77a', '#4f8f63', '#28544e', '#d9c27f', '#705443', '#9ad17d'),
 }
 
 # Wall, floor light/mid/shadow, woodwork, and textile.
@@ -426,6 +428,24 @@ def stoneburst(s, x, y, t):
             _diamond(s, '#b09a8b' if i%2 else '#ffe477', u, v-1, r, r)
 
 
+@lru_cache(maxsize=4)
+def trail_exit(direction):
+    """A brass trail arrow between two lit wayposts, pointing out of the map."""
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    for x in (1, 25):
+        _rect(s, INK, x, 7, 6, 20)
+        _rect(s, WOOD, x+1, 8, 4, 17)
+        _rect(s, PALE_WOOD, x+1, 11, 1, 13)
+        _rect(s, INK, x-1, 5, 8, 9)
+        _rect(s, BRASS, x, 6, 6, 6)
+        _rect(s, '#fffac7', x+1, 6, 4, 4)
+    for y in (12, 19):
+        _line(s, INK, (9,y+5),(16,y),(23,y+5), width=5)
+        _line(s, '#ffda74', (9,y+5),(16,y),(23,y+5), width=3)
+        _line(s, '#fff9c9', (10,y+4),(16,y),(22,y+4))
+    return pygame.transform.rotate(s, {'up': 0, 'left': 90, 'right': -90, 'down': 180}[direction])
+
+
 @lru_cache(maxsize=96)
 def prop(kind, active=False, frame=0):
     s = pygame.Surface((32, 32), pygame.SRCALPHA)
@@ -526,6 +546,45 @@ def prop(kind, active=False, frame=0):
             _diamond(s, bright, 5, 11-frame, 1, 2)
             _diamond(s, mid, 27, 5+frame, 1, 2)
             _line(s, mid, (9,24),(16,27),(23,24))
+    elif kind == 'field_bridge':
+        if active:
+            _rect(s, INK, 4, 0, 24, 32)
+            for y in range(0, 32, 5):
+                _rect(s, '#956443', 5, y, 22, 4)
+                _rect(s, '#d7a56a', 6, y, 20, 1)
+            for x in (4, 25):
+                _rect(s, '#e1c289', x, 0, 2, 32)
+        else:
+            _rect(s, '#2c6370', 0, 0, 32, 32)
+            for x, y in ((8, 6), (17, 16), (6, 25)):
+                _rect(s, '#589d9f', x, y, 10, 1)
+    elif kind == 'mill_wheel':
+        pygame.draw.circle(s, INK, (16, 15), 14, 4)
+        pygame.draw.circle(s, PALE_WOOD, (16, 15), 12, 2)
+        spokes = (((16, 4), (16, 26)), ((5, 15), (27, 15)))
+        if active and frame % 2:
+            spokes = (((8, 7), (24, 23)), ((8, 23), (24, 7)))
+        for start, end in spokes:
+            _line(s, WOOD, start, end, width=3)
+        _diamond(s, BRASS, 16, 15, 4, 4)
+        if active:
+            _line(s, '#90eedb', (3, 26), (9, 28), (17, 28), (26, 30))
+    elif kind == 'ring':
+        pygame.draw.ellipse(s, '#1d223f88', (1, 20, 30, 10))
+        _diamond(s, INK, 16, 19, 12, 7)
+        _diamond(s, '#b88942', 16, 18, 10, 5)
+        _diamond(s, '#f4d679' if active else '#5b6c65', 16, 17, 7, 3)
+        _diamond(s, '#fff3a5' if active else '#718d78', 16, 16, 3, 2)
+    elif kind == 'bell':
+        pygame.draw.ellipse(s, '#1d223f88', (2, 21, 28, 9))
+        _rect(s, INK, 8, 8, 16, 16)
+        _rect(s, '#ae7447', 10, 9, 12, 13)
+        _rect(s, '#e9c57b' if active else '#748b78', 9, 20, 14, 3)
+        _rect(s, '#f7e29c' if active else '#6a7a72', 12, 4, 8, 5)
+        _diamond(s, '#fff4b0' if active else '#88aa92', 16, 14, 3, 4)
+        if active:
+            _line(s, '#ffe49a', (5, 7), (8, 11), width=1)
+            _line(s, '#ffe49a', (27, 7), (24, 11), width=1)
     elif kind == 'derby':
         _rect(s, INK, 12, 15, 8, 15)
         _rect(s, PALE_WOOD, 14, 19, 4, 10)

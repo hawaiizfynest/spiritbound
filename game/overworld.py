@@ -14,12 +14,12 @@ import pygame
 from . import config as C
 from .core import State, draw_text, draw_panel, text_width
 from .ui import draw_player, draw_npc, draw_creature, NPC_PALETTES
-from .maps import get_map
+from .maps import MAP_DEFS, get_map
 from .entities import Aether, make_starter
 from .battle import BattleState
 from .menus import (ChoiceState, DialogueState, StarterState, ShopState, CardUpgradeState,
                     GameOverState, PauseMenuState, EndingState)
-from . import dex, quests, world_art, navigation, forecast, routines, echo
+from . import dex, quests, world_art, navigation, forecast, routines, echo, adventure
 from .atlas import AtlasState, draw_report
 from .activities import FishingState, SignalGame
 from .companions import SanctuaryState, greeting
@@ -68,11 +68,14 @@ class OverworldState(State):
         self.companion_tile = next((p for p in candidates if not self._blocked(*p)
                                     and p not in self.map.warps and p not in self.map.fixtures), None)
         navigation.record_position(self.save)
+        for npc in self.map.npcs:
+            if npc.get('boss'):
+                adventure.guardian_team(self.save, npc)
         self._refresh_conditions()
 
     def _refresh_conditions(self):
         self.sky = forecast.outlook(self.map.id, self.save.world_clock)[0]
-        self.report_time = 4.5 if self.map.wild_table(self.save.night, self.sky) else 0.0
+        self.report_time = 4.5 if self.map.wild_table(self.save.night, self.sky, self.save.flags) else 0.0
         self._last_night = self.save.night
         self._guide_key = None
 
@@ -96,7 +99,8 @@ class OverworldState(State):
         key = (self.px, self.py, qid, quests.status(save, qid), quests.step_index(save, qid),
                save.night, self._block_tile(), frozenset(save.flags), frozenset(save.dex_bonded),
                save.inventory.has('starwell_key'), save.inventory.has('spring_key'),
-               'tavi_shoalfin' in save.quests, tuple(a.species_id for a in save.party.members),
+               'tavi_shoalfin' in save.quests, adventure.anchor_position(save, self.map.id),
+               tuple(a.species_id for a in save.party.members),
                forecast.outlook('saltwind', save.world_clock)[0], save.derby_count,
                tuple((h['x'], h['y'], h.get('target')) for h in self.live_positions().values()))
         if self._guide_key != key:
@@ -155,16 +159,24 @@ class OverworldState(State):
         return self.px + dx, self.py + dy
 
     def _blocked(self, x, y):
-        if not self.map.tile_walkable(x, y):
-            return True
+        tile_walkable = self.map.tile_walkable(x, y)
+        if not tile_walkable:
+            # Tidewalk is deliberately limited to authored water in designated
+            # adventure maps; it never turns every coastline into a shortcut.
+            if not (self.map.tidewalk and self.map.char_at(x, y) in ('~', 'Z')
+                    and self.save.has_flag(adventure.TIDEWALK)):
+                return True
         puzzle = self.map.block_puzzle
         if puzzle and ((x, y) == self._block_tile()
                        or ((x, y) == puzzle["gate"] and not self.save.has_flag(puzzle["flag"]))):
             return True
         fixture = self.map.fixtures.get((x, y), {})
-        if echo.sealed(self.save, fixture):
+        bridge = self.map.bridges.get((x, y))
+        if (bridge and not self.save.has_flag(bridge)) or adventure.sealed(self.save, fixture):
             return True
-        if fixture.get("block") and not (fixture.get("unlock") and self.save.has_flag(fixture["flag"])):
+        if fixture.get("block") and not (
+                (fixture.get("unlock") and self.save.has_flag(fixture["flag"]))
+                or 'barrier' in fixture):
             return True
         # NPCs and signs block; opened chests do not, closed chests do.
         # A hunting NPC is excluded here (its live tile is handled by
@@ -174,10 +186,14 @@ class OverworldState(State):
             return True
         if self._hunter_at(x, y) is not None:   # a roaming hunter blocks too
             return True
-        ch = self.map.chest_at(x, y)
-        if ch is not None and not self.save.has_flag(ch["flag"]):
-            return True
-        return False
+        ch = self._visible_chest(x, y)
+        return bool(ch and not self.save.has_flag(ch['flag']))
+
+    def _visible_chest(self, x, y):
+        chest = self.map.chest_at(x, y)
+        if chest and (not chest.get('hidden_until') or self.save.has_flag(chest['hidden_until'])):
+            return chest
+        return None
 
     def _block_tile(self):
         puzzle = self.map.block_puzzle
@@ -239,6 +255,8 @@ class OverworldState(State):
 
     def _do_warp(self):
         map_id, tx, ty, facing = self._fade_warp
+        if map_id != self.map.id:
+            self.save.adventure.pop('thread_anchor', None)
         self.map = get_map(map_id)
         self.px, self.py = tx, ty
         self.facing = facing
@@ -249,11 +267,11 @@ class OverworldState(State):
         self._entered_area()
         self._quest_event("reach", map=map_id)
 
-    def _start_encounter(self, table=None, intro=None, derby=False):
+    def _start_encounter(self, table=None, intro=None, derby=False, on_win=None):
         import random
         normal_walk = table is None
         if normal_walk:
-            table = self.map.wild_table(self.save.night, self.sky)
+            table = self.map.wild_table(self.save.night, self.sky, self.save.flags)
         roll = self.map.roll_encounter(table)
         if roll is None:
             return
@@ -269,7 +287,8 @@ class OverworldState(State):
         self.app.push(BattleState(self.app, foes, kind="wild",
                                   weather=self.map.weather or self.sky, biome=self.map.biome,
                                   active_on_field=len(foes), player_on_field=min(2, len(foes)),
-                                  intro_lines=intro, on_win=self._derby_finish if derby else None,
+                                  intro_lines=intro,
+                                  on_win=(on_win or self._derby_finish) if derby else on_win,
                                   on_lose=self._blackout))
 
     def _derby_finish(self, outcome):
@@ -307,14 +326,35 @@ class OverworldState(State):
     # Interaction
     # =====================================================================
     def _npc_visible(self, npc):
-        return not (npc.get("boss") and not npc.get("stays")
-                    and self.save.has_flag(npc.get("defeat_flag", "")))
+        return not ((npc.get('need_flag') and not self.save.has_flag(npc['need_flag']))
+                    or (npc.get('boss') and not npc.get('stays')
+                        and self.save.has_flag(npc.get('defeat_flag', '')))
+                    or (npc.get('wild') and self.save.has_flag(adventure.visible_key(npc))))
+
+    def _exit_label(self, warp):
+        prefix = 'To ' if navigation.unlocked(self.save, warp) else 'Locked: '
+        return prefix + MAP_DEFS[warp['to']]['name']
+
+    def _nearby_exit(self):
+        # Show a destination before the player has to step on the transition.
+        closest = 5
+        label = None
+        for (x, y), warp in self.map.warps.items():
+            distance = abs(x-self.px) + abs(y-self.py)
+            if distance >= closest:
+                continue
+            fixture = self.map.fixtures.get((x, y), {})
+            if fixture.get('stonebreak') and adventure.sealed(self.save, fixture):
+                continue
+            closest = distance
+            label = self._exit_label(warp)
+        return label
 
     def _front_interaction(self):
         x, y = self._front_tile()
         if (x, y) == self._block_tile():
             return "block", None, "Push stone"
-        chest = self.map.chest_at(x, y)
+        chest = self._visible_chest(x, y)
         if chest and not self.save.has_flag(chest["flag"]):
             return "chest", chest, "Open chest"
         hunter = self._hunter_at(x, y)
@@ -323,19 +363,23 @@ class OverworldState(State):
             return "npc", npc, npc["name"]
         fixture = self.map.fixtures.get((x, y))
         warp = self.map.warp_at(x, y)
-        if fixture and 'barrier' in fixture and not echo.sealed(self.save, fixture):
-            if warp:
-                label = 'Echo Cut' if fixture.get('stonebreak') else fixture['name']
-                return 'door', warp, 'Enter ' + label
-        elif fixture:
+        if warp and (not fixture or navigation.unlocked(self.save, warp)):
+            return 'door', warp, self._exit_label(warp)
+        if fixture and 'barrier' in fixture and not adventure.sealed(self.save, fixture):
+            return None
+        if fixture:
             label = fixture['name']
             if fixture.get('stonebreak') and self.save.has_flag(echo.STONEBREAK):
                 label = 'Use Stonebreak'
+            elif fixture.get('learn'):
+                label = 'Learn ' + fixture['learn_name']
+            elif fixture.get('thread_anchor'):
+                label = 'Anchor Bond Thread'
+            elif fixture.get('thread_target'):
+                label = 'Ring ' + fixture['name']
             elif 'crystal' in fixture and not self.save.has_flag(echo.LINK):
                 label = 'Strike ' + label
             return 'fixture', fixture, label
-        if warp and self.map.char_at(x, y) in ("d", "e"):
-            return "door", warp, "Enter" if self.map.char_at(x, y) == "d" else "Leave"
         lead = self.save.party.lead
         if self.save.show_follower and lead and self.companion_tile == (x, y):
             return 'companion', lead, f'Check on {lead.name}'
@@ -379,7 +423,34 @@ class OverworldState(State):
             return self._push_block()
         return self._use_fixture(obj)
 
+    def _practice(self, fixture):
+        def rest():
+            self.save.party.heal_all()
+            self.app.push(DialogueState(self.app, ['Your team is rested and ready.']))
+
+        def spar(team):
+            if self.save.party.first_healthy_index() is None:
+                rest()
+                return
+            self.app.push(BattleState(
+                self.app, [Aether(sid, lv) for sid, lv in team], kind='trainer',
+                opponent_name='Rootsong practice', biome=self.map.biome,
+                active_on_field=2, player_on_field=2, on_lose=rest,
+                intro_lines=['A pair of echoes answers the sign. Practice together for EXP!']))
+
+        choices = [(f'Lv {team[0][1]}   {label}', lambda t=team: spar(t))
+                   for label, team in fixture['practice']]
+        def tips():
+            self.app.push(DialogueState(self.app, fixture['tips'], speaker='Practice tips'))
+
+        choices.extend([('Rest your team', rest), ('Who earns EXP? / Guardian tips', tips),
+                        ('Leave', lambda: None)])
+        self.app.push(ChoiceState(self.app, 'Practice doubles  /  EXP only, no bonding', choices))
+
     def _use_fixture(self, fixture):
+        if fixture.get('practice'):
+            self._practice(fixture)
+            return True
         if fixture.get('relay_hint'):
             def read(lines):
                 self.app.push(DialogueState(self.app, lines, speaker=fixture['name']))
@@ -392,12 +463,36 @@ class OverworldState(State):
                     ('Leave', lambda: None)]))
             return True
         if fixture.get('stonebreak'):
-            lines = echo.stonebreak(self.save, fixture)
+            lines = (adventure.breakrock(self.save, fixture)
+                     if fixture.get('ability') == 'stonebreak'
+                     else echo.stonebreak(self.save, fixture))
             if lines and self.save.has_flag(fixture['flag']):
                 audio.sfx('hit')
                 self._shatter = (fixture['x'], fixture['y'], pygame.time.get_ticks())
             if lines:
                 self.app.push(DialogueState(self.app, lines, speaker='Stonebreak'))
+            return True
+        if fixture.get('learn'):
+            if fixture.get('need_flag') and not self.save.has_flag(fixture['need_flag']):
+                self.app.push(DialogueState(self.app, fixture.get('lines', []), speaker=fixture['name']))
+                return True
+            lines = adventure.learn_tool(self.save, fixture['learn'], fixture['learn_name'])
+            self.app.push(DialogueState(self.app, lines, speaker=fixture['name']))
+            return True
+        if fixture.get('thread_anchor'):
+            if not self.save.has_flag(adventure.BOND_THREAD):
+                self.app.push(DialogueState(self.app, ['The ring is cold. Learn Bond Thread in the mill first.'], speaker=fixture['name']))
+            elif fixture.get('need_flag') and not self.save.has_flag(fixture['need_flag']):
+                self.app.push(DialogueState(self.app, ['Raise the first bridge to wake this ring.'], speaker=fixture['name']))
+            elif not self.save.party.lead:
+                self.app.push(DialogueState(self.app, ['Bring a rested companion to hold the ring.'], speaker=fixture['name']))
+            else:
+                lines = adventure.toggle_thread(self.save, self.map.id, (fixture['x'], fixture['y']))
+                self.app.push(DialogueState(self.app, lines, speaker=fixture['name']))
+            return True
+        if fixture.get('thread_target'):
+            lines = adventure.use_target(self.save, self.map.id, (self.px, self.py), fixture)
+            self.app.push(DialogueState(self.app, lines, speaker=fixture['name']))
             return True
         if 'crystal' in fixture:
             solved = self.save.has_flag(echo.LINK)
@@ -518,19 +613,41 @@ class OverworldState(State):
             started = quests.start(self.save, qid)
             if started:
                 msgs += started
+                if qid == 'root_song':
+                    self.save.set_flag('root_song_started')
+                    self.save.set_flag(adventure.VERDANT_ENTRY)
+                    msgs += quests.notify(self.save, 'flag', flag=adventure.VERDANT_ENTRY)
         return msgs
 
     def _talk(self, npc):
         save = self.save
         name = npc.get("name", "")
 
+        if npc.get('wild'):
+            if save.party.first_healthy_index() is None:
+                self.app.push(DialogueState(self.app, ['Your partner needs to be rested before you approach.'], speaker=name))
+                return True
+            self._start_encounter(
+                [('reedpip', 18, 10, 12)],
+                ['The little Reedpip chirps a challenge!'],
+                on_win=lambda outcome: self.save.set_flag(adventure.visible_key(npc))
+                if outcome == 'caught' else None,
+            )
+            return True
+
         # trainer / boss battle not yet won
         if npc.get("battle") and not save.has_flag(npc.get("defeat_flag", "")):
+            lineup = adventure.guardian_team(save, npc) if npc.get('boss') else npc['battle']
+
             def start_battle():
                 if save.party.first_healthy_index() is None:
                     self.app.push(DialogueState(self.app, ["Bring a rested Aether before you accept a challenge."], speaker=name))
                     return
-                team = [Aether(sid, lv) for sid, lv in npc["battle"]]
+                team = [Aether(sid, lv) for sid, lv in lineup]
+                # The guardian forms normally learn their first moves above Lv 30.
+                if npc.get('guardian_moves'):
+                    for foe in team:
+                        foe.moves = list(npc['guardian_moves'])
                 kind = "boss" if npc.get("boss") else "trainer"
                 robber_id = npc.get("robber")   # set => this trainer robs on a win
 
@@ -567,6 +684,11 @@ class OverworldState(State):
                     on_win=on_win, on_lose=on_lose))
             pre = self._react_lines(npc) or npc["lines"]
             def after_challenge():
+                if npc.get('boss'):
+                    levels = ' / '.join(f'Lv {level}' for _, level in lineup)
+                    self.app.push(ChoiceState(self.app, f'{name}   {levels}', [
+                        ('Accept challenge', start_battle), ('Come back later', lambda: None)]))
+                    return
                 parley = npc.get("parley")
                 if parley and save.charisma >= parley["min"] and not save.has_stash(npc.get("robber")):
                     def settle():
@@ -578,6 +700,8 @@ class OverworldState(State):
                         ("Ask the bandit to stand down", settle), ("Accept the challenge", start_battle)]))
                 else:
                     start_battle()
+            if npc.get('training_hint'):
+                pre = [*pre, npc['training_hint']]
             self.app.push(DialogueState(self.app, pre, speaker=name, on_done=after_challenge))
             return True
 
@@ -626,6 +750,8 @@ class OverworldState(State):
                 else:
                     lines = list(story["active"])
                 lines += quests.start(save, qid) or []
+        if npc.get('bridge_lines') and save.has_flag(adventure.MILL_BRIDGE):
+            lines = list(npc['bridge_lines']) + lines
         if name == "Scholar Aldo" and dex.is_complete(save):
             save.set_flag("catalog_complete")
             lines += quests.notify(save, "flag", flag="catalog_complete")
@@ -853,7 +979,15 @@ class OverworldState(State):
 
     def _follower(self):
         lead = self.save.party.lead
-        if not (lead and self.save.show_follower and self.companion_tile):
+        if not (lead and self.save.show_follower):
+            return None
+        anchor = adventure.anchor_position(self.save, self.map.id)
+        if anchor:
+            x, y = anchor
+            if (x, y) != (self.px, self.py):
+                direction = self._ai.facing_toward(x, y, self.px, self.py)
+                return y*C.TILE, x*C.TILE, 'partner', lead, (direction, 0)
+        if not self.companion_tile:
             return None
         x, y = self.companion_tile
         if self._blocked(x, y) or abs(self.px-x)+abs(self.py-y) != 1:
@@ -885,6 +1019,27 @@ class OverworldState(State):
         pygame.draw.rect(surf, C.RED, (cx - 1, y + 3, 2, 6))     # the stroke
         pygame.draw.rect(surf, C.RED, (cx - 1, y + 10, 2, 2))    # the dot
 
+    def _draw_exits(self, world, cam_x, cam_y):
+        for (x, y), warp in self.map.warps.items():
+            # Authored arches and rubble already have their own state-dependent art.
+            if (x, y) in self.map.fixtures:
+                continue
+            sx, sy = x*C.TILE - cam_x, y*C.TILE - cam_y
+            if not (-C.TILE < sx < world.get_width() and -C.TILE < sy < world.get_height()):
+                continue
+            tile = self.map.char_at(x, y)
+            if tile == 'd' and self.map.buildings:
+                continue  # keep the painted storefront and doorstep
+            if tile == 'e':
+                art = world_art.trail_exit('down')
+            elif tile == 'd' or (0 < x < self.map.w - 1 and 0 < y < self.map.h - 1):
+                art = world_art.prop('arch', navigation.unlocked(self.save, warp))
+            else:
+                direction = ('left' if x == 0 else 'right' if x == self.map.w-1 else
+                             'up' if y == 0 else 'down')
+                art = world_art.trail_exit(direction)
+            world.blit(art, (sx, sy))
+
     def draw(self, screen):
         if getattr(self, "_world", None) is None:
             self._world = pygame.Surface((C.VIEW_W_PX, C.VIEW_H_PX))
@@ -892,8 +1047,23 @@ class OverworldState(State):
         ppx, ppy = self._player_pixel()
         cam_x, cam_y = self._camera(ppx, ppy)
         self.map.draw(world, cam_x, cam_y)
+        self._draw_exits(world, cam_x, cam_y)
         if self.map.id == 'echo_cut':
             world_art.relay_inlay(world, cam_x, cam_y, echo.lights(self.save), self.anim_t)
+        tile = C.TILE
+        for (x, y), flag in self.map.bridges.items():
+            world.blit(world_art.prop('field_bridge', self.save.has_flag(flag)),
+                       (x*tile-cam_x, y*tile-cam_y))
+        anchor = adventure.anchor_position(self.save, self.map.id)
+        if anchor:
+            ax, ay = anchor
+            start = ax*tile+tile//2-cam_x, ay*tile+tile//2-cam_y
+            end = ppx+tile//2-cam_x, ppy+tile//2-cam_y
+            aligned = any(f.get('thread_target') and not self.save.has_flag(f['flag'])
+                          and adventure.thread_passes(anchor, (self.px, self.py), pos)
+                          for pos, f in self.map.fixtures.items())
+            pygame.draw.line(world, '#29434f', start, end, 3)
+            pygame.draw.line(world, '#ffe189' if aligned else '#a1ffdf', start, end)
 
         dest, trail, _ = self._tracked_route()
         for tx, ty in trail[1:]:
@@ -903,8 +1073,7 @@ class OverworldState(State):
             world_art._diamond(world, C.GOLD, cx, cy, 2, 2)
 
         # Allow a sprite or alert to extend past its tile before culling it.
-        margin = 2 * C.TILE
-        tile = C.TILE
+        margin = 2 * tile
         visible = pygame.Rect(cam_x - margin, cam_y - margin,
                               world.get_width() + 2*margin, world.get_height() + 2*margin)
         drawables = [(ppy, ppx, "player", None, None)]
@@ -930,7 +1099,9 @@ class OverworldState(State):
         for (tx, ty), fixture in self.map.fixtures.items():
             x, y = tx * tile, ty * tile
             if fixture.get("art") and visible.collidepoint(x, y):
-                if 'barrier' in fixture and not echo.sealed(self.save, fixture) and (tx, ty) not in self.map.warps:
+                if ('barrier' in fixture and not (echo.sealed(self.save, fixture)
+                                                   or adventure.sealed(self.save, fixture))
+                        and (tx, ty) not in self.map.warps):
                     continue
                 drawables.append((y, x, "fixture", fixture, None))
         for n in self.map.npcs:
@@ -967,6 +1138,8 @@ class OverworldState(State):
                 world.blit(world_art.prop(obj, active), (sx - tile // 2, sy - tile // 2))
             elif kind == "fixture":
                 lit = self.save.has_flag(obj.get("lit_flag", obj.get("flag", "")))
+                if obj.get('thread_anchor') and obj.get('need_flag'):
+                    lit = self.save.has_flag(obj['need_flag'])
                 art = 'arch' if lit and obj.get('stonebreak') else obj['art']
                 world.blit(world_art.prop(art, lit, frame), (sx - tile // 2, sy - tile // 2))
             else:  # npc / sign / creature
@@ -979,8 +1152,10 @@ class OverworldState(State):
                 if n.get("sign"):
                     world.blit(world_art.prop("sign"), (sx - tile // 2, sy - tile // 2))
                 elif n.get("creature"):
-                    draw_creature(world, n["creature"], sx, sy - 2, 30,
-                                  face=-1, bob=bob)
+                    if n.get('wild'):
+                        draw_follower(world, n['creature'], face, stride, sx, sy, self.anim_t, 0)
+                    else:
+                        draw_creature(world, n['creature'], sx, sy - 2, 30, face=-1, bob=bob)
                 else:
                     pal_name = n.get("pal", "villager")
                     pal = NPC_PALETTES.get(pal_name, NPC_PALETTES["villager"])
@@ -1060,20 +1235,24 @@ class OverworldState(State):
         draw_panel(screen, pygame.Rect(12, 12, w, 34),
                    fill=C.NEAR_BLACK, border=C.ACCENT, width=2, radius=8)
         draw_text(screen, label, 26, 21, 22, C.ACCENT)
-        if not self.moving and not self.fade:
-            target = self._front_interaction()
-            if target:
-                label = target[2]
-                width = text_width(label, 19) + 86
-                draw_panel(screen, pygame.Rect(12, C.SCREEN_H - 66, width, 34),
-                           fill=C.NEAR_BLACK, border=C.GOLD, width=1, radius=6)
-                draw_text(screen, "A / Z", 23, C.SCREEN_H - 57, 19, C.GOLD, bold=True)
-                draw_text(screen, label, 77, C.SCREEN_H - 57, 19, C.WHITE)
+        target = self._front_interaction() if not self.moving and not self.fade else None
+        nearby = self._nearby_exit()
+        if nearby and not self.fade and not (target and target[0] == 'door'):
+            width = text_width(nearby, 19) + 22
+            draw_panel(screen, (12, 51, width, 28), fill=C.NEAR_BLACK, border=C.GOLD, width=1)
+            draw_text(screen, nearby, 23, 58, 19, C.GOLD)
+        if target:
+            label = target[2]
+            width = text_width(label, 19) + 86
+            draw_panel(screen, pygame.Rect(12, C.SCREEN_H - 66, width, 34),
+                       fill=C.NEAR_BLACK, border=C.GOLD, width=1, radius=6)
+            draw_text(screen, "A / Z", 23, C.SCREEN_H - 57, 19, C.GOLD, bold=True)
+            draw_text(screen, label, 77, C.SCREEN_H - 57, 19, C.WHITE)
         if self.report_time > 0:
             ppx, ppy = self._player_pixel()
             cam_x, cam_y = self._camera(ppx, ppy)
             if (ppx - cam_x)*C.ZOOM < 420 or (ppy - cam_y)*C.ZOOM > 140:
-                draw_report(screen, self.map, self.save.night, self.sky)
+                draw_report(screen, self.map, self.save.night, self.sky, self.save.flags)
         _, _, guide = self._tracked_route()
         hint = (guide + '     G / View: Atlas' if guide else
                 'Z / A  Interact      C / Y  Menu      G / View  Atlas      Shift / X  Run')

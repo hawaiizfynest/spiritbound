@@ -12,10 +12,14 @@ ROUTES = {
     'Villager': (((14,15),(15,15),(16,15),(17,15),(18,15),(19,15)), ((0,0),(48,5),(110,3),(140,0))),
     'Tavi': (((29,9),(28,9),(27,9),(26,9),(25,9)), ((0,0),(40,2),(80,0),(140,4),(180,0))),
 }
+FIELD_ROUTES = {
+    'Reedpip': (((9,6),(8,6),(8,5),(7,5)), ((0,0),(40,1),(85,2),(140,3),(195,0))),
+}
+_ALL_ROUTES = ROUTES | FIELD_ROUTES
 
 
 def destination(name, clock):
-    path, timetable = ROUTES[name]
+    path, timetable = _ALL_ROUTES[name]
     return path[next(i for start, i in reversed(timetable) if start <= clock % 240)]
 
 
@@ -23,9 +27,9 @@ def seed(region, save):
     residents = {}
     for npc in region.npcs:
         name = npc['name']
-        if name not in ROUTES:
+        if name not in _ALL_ROUTES:
             continue
-        path = ROUTES[name][0]
+        path = _ALL_ROUTES[name][0]
         wanted = destination(name, save.world_clock)
         # A player can load right on the resident's usual daytime or night stop.
         x, y = min((p for p in path if p != (save.px, save.py)),
@@ -40,6 +44,8 @@ STEP = .34
 
 def advance(world, dt):
     for r in world.residents.values():
+        if not world._npc_visible(r['npc']):
+            continue
         start = r['x'], r['y']
         if r['target']:
             r['elapsed'] += dt
@@ -56,7 +62,7 @@ def advance(world, dt):
         if start == goal:
             r['facing'] = npc['face']
             continue
-        path = ROUTES[name][0]
+        path = _ALL_ROUTES[name][0]
         index = path.index(start)
         nxt = path[index + (1 if path.index(goal) > index else -1)]
         if (nxt == (world.px,world.py) or (world.moving and nxt == world.move_to)

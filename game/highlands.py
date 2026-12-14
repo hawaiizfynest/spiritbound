@@ -83,7 +83,8 @@ HIGHLAND_MAPS = {
         'block_puzzle': {'start': (9, 12), 'plate': (13, 12), 'gate': (11, 10), 'flag': 'starwell_plate'},
         'npcs': [
             {'x': 11, 'y': 2, 'creature': 'craghorn', 'name': 'Starwell Sentinel', 'stays': True, 'boss': True,
-             'battle': [('craghorn', 30), ('noctisk', 28)], 'active': 2,
+             'battle': [('craghorn', 30), ('noctisk', 28)], 'active': 2, 'challenge': (23, 3),
+             'training_hint': 'Train in the snow reeds south of Frostmere Lodge. Rest in the lodge.',
              'defeat_flag': 'starwell_guardian', 'reward': 900,
              'lines': ['The Sentinel turns its horns toward the open roof. Starlight gathers between them.'],
              'win_lines': ['The horns dip. The beam turns out over the pass, where the old trail markers wait for it.']},

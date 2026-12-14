@@ -202,6 +202,7 @@ COAST_MAPS = {
              "lines": ["The bell rings without moving. Its note is the same one Nullith was trying to sing.",
                        "Bellreign lowers its head. The vault fills with rain, and the guardian steps forward."],
              "battle": [("bellreign", 26)], "reward": 800, "defeat_flag": "bellreign_calmed",
+             "challenge": (18, 3), "training_hint": "Train among the Tidevault crystals. Rest at the shelter to the south.",
              "win_lines": ["The rain eases. Bellreign sounds one clear note, and the lanterns above answer in turn.",
                            "The guardian settles into the quiet. Tell Keeper Fen what you heard."]},
         ],

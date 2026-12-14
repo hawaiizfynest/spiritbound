@@ -13,11 +13,11 @@
   <a href="#run-from-source">Run from source</a>
 </p>
 
-The Aether Spring has fallen silent. In Vale Village, Mentor Wren has three companions to offer you. Pick one, take the east road into the tall grass, and find out what happened to the Spring’s guardian.
+The Aether Spring has fallen silent. In Vale Village, Mentor Wren has three companions to offer you. Pick one, take the east road into the tall grass, and find out what happened to the Spring’s guardian. Beyond the old routes, a stopped mill, a flooded hollow and a silent sanctuary need a traveler who can read the bond between a person and an Aether.
 
-**Spiritbound: Legends of Aetheria** is a single-player, GBA-style RPG with top-down exploration and turn-based battles. Raise a team of six, follow lanterns across the Saltwind coast, and search the snowy reeds of Frostmere after dark. The people you help and the Aethers you set free can change how the first story ends.
+**Spiritbound: Legends of Aetheria** is a single-player, GBA-style RPG with top-down exploration and turn-based battles. Raise a team of six, follow lanterns across the Saltwind coast, search the snowy reeds of Frostmere after dark, then use Bond Thread and Tidewalk to restore Hushwater Mill and Rootsong Sanctuary. The people you help and the Aethers you set free can change how the first story ends.
 
-<p align="center"><strong>38 Aethers</strong> · 36 to bond with &nbsp; | &nbsp; <strong>15 areas</strong> including interiors &nbsp; | &nbsp; <strong>3 story quests</strong> · 13 side quests</p>
+<p align="center"><strong>100 Aethers</strong> · 98 to bond with &nbsp; | &nbsp; <strong>18 areas</strong> including interiors &nbsp; | &nbsp; <strong>3 main quests</strong> · 16 side quests</p>
 
 | Vale Village | Saltwind Harbor |
 |:---:|:---:|
@@ -46,6 +46,21 @@ The Aether Spring has fallen silent. In Vale Village, Mentor Wren has three comp
 You can bond with all three in one journey. Look for the other two on Frostmere Trail during the day.
 
 ## Update history
+
+### v2.0.0 · Echoes Beyond the Spring
+
+**December 13, 2026 · Build notes** · [Check published builds](https://github.com/hawaiizfynest/spiritbound/releases)
+
+- **Explore beyond the old routes.** Restore the Hushwater Mill after earning Stonebreak, reopen the trail into Verdant Hollow, then enter Rootsong Sanctuary.
+- **Use Bond Thread.** Learn the field tool at the mill shrine, anchor your companion at a bond ring, and line up the visible thread through resonance bells. Bridge flags and the mill wheel persist in the save.
+- **Cross marked water with Tidewalk.** Restore the sanctuary root bridge, learn Tidewalk at the spring and cross authored water tiles. Your companion follows across the crossing, and the player can save and reload on water.
+- **Meet the 100-Aether roster.** The release contains 20 standalone species, 22 one-stage families and 12 two-stage families. Nullith and Bellreign remain the two guardians outside the 98 bondable species.
+- **Visit new habitats.** Hushwater Mill, Verdant Hollow and Rootsong Sanctuary add day, night and late-story encounter tables, visible Reedpip discovery, new settlement characters and a guardian battle.
+- **Find the way without the Atlas.** Follow marked trails, brass arrows and archways. Nearby exits show their destination or lock status. Step onto an open exit or face it and press **Z / Xbox A**. Stonebreak rubble keeps its destination hidden until you clear it.
+- **Check the challenge before you fight.** Guardian levels depend on your strongest party members when you first enter the area, within limits for each guardian. You can see the levels, decline and train without raising the challenge.
+- **Practice at Rootsong.** The sign beside the southern path offers repeatable Lv. 13 and 16 double battles, tips and free healing. Wild Aethers in the sanctuary are Lv. 15–18 before you calm the guardian and Lv. 20–28 afterward.
+- **Check wild levels and bonding limits.** The wildlife report shows the local level range, the Atlas follows habitat changes, and the Bond action displays your limit.
+- **See the expanded roster.** New Aethers and characters have original bundled art and updated sprite sheets.
 
 ### v1.5.0 · The Adventure Mechanics Update
 
@@ -115,10 +130,9 @@ You can bond with all three in one journey. Look for the other two on Frostmere 
 
 ## What might come next
 
-See the [development plan and playtest timeline](ROADMAP.md). The following are ideas to explore, not scheduled releases.
+See the [development plan and playtest timeline](ROADMAP.md). The following are proposals for future review and are not part of v2.0.0.
 
-- **A new trail beyond Frostmere.** What if the Starwell beacon revealed a hidden valley with its own Aethers, evolutions, and a new guardian?
-- **More field abilities.** Try crossing marked water with Tidewalk, lighting old torches with Emberlight, or helping a Bolt Aether power ancient machinery.
+- **More field abilities.** Consider Emberlight, Volt Charge or vine clearing after the Tidewalk playtest.
 - **Return trips to Saltwind.** Challenge familiar trainers to rematches with new teams.
 - **More ways to build a team.** Experiment with dual elements, new charms, or moves that let one partner set up the other in double battles.
 - **A better field journal.** Mark new iDentifi entries and show a short notification when a quest advances.
@@ -188,12 +202,14 @@ Press **G / View**, select **Pause → Field Atlas**, or confirm an active entry
 <details>
 <summary><strong>Bonding, team building, and elemental matchups</strong></summary>
 
+- **Bond** shows the highest level you can capture: your Trainer level plus five. Above that limit, the game tells you the required Trainer level without using a card.
 - Lower a wild Aether’s HP before playing a **Bond Card**. Status effects improve your odds. Bring **one Bond Card and one Sigil Shard** to Mentor Wren for a **Prime Card**.
+- At **Rootsong Sanctuary**, use the sign to the right of the entrance path to practice. Your first two healthy Aethers start. Participants still standing when an opponent falls earn EXP. Practice awards no coin or captures, and a loss returns you to the sign fully healed.
 - Follow either cycle for double damage: **Ember → Verdant → Tide → Ember** or **Bolt → Gale → Terra → Bolt**. Reverse the direction for half damage.
 - In doubles, pick a move and target for each partner. **Breakers** and **Fault Line** hit every foe. Using an item, swapping, or trying to flee takes the team’s turn.
 - In **Party**, confirm two members to swap positions. Press **C / Tab / Y** to reorder moves. Buy Keen, Bond, or Moss charms from Mira at the Harbor Chandlery and equip one per Aether.
 - In the **Bag**, press **C / Tab / Y** to pick up a stack, then confirm its new position. Battle items follow the same order.
-- In **iDentifi**, filter by status with Left / Right or by element with **C / Tab / Y**. Show Scholar Aldo all 36 bondable species for a reward. The two guardians don’t count toward that total.
+- In **iDentifi**, filter by status with Left / Right or by element with **C / Tab / Y**. Show Scholar Aldo all 98 bondable species for a reward. Nullith and Bellreign remain guardians and do not count toward that total.
 
 </details>
 

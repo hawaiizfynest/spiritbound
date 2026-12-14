@@ -1,54 +1,63 @@
 # Spiritbound development plan
 
-**Current milestone: v1.5.0 — The Adventure Mechanics Update**
+**Current milestone: v2.0.0 — Echoes Beyond the Spring, local release candidate**
 
-[The Living World Update](https://github.com/hawaiizfynest/spiritbound/releases/tag/v1.4.0) shipped December 13, 2026. This build introduces one story-earned field ability, one optional cave and a shortcut. See the [update history](README.md#update-history) for build notes and [Releases](https://github.com/hawaiizfynest/spiritbound/releases) for published downloads.
+The v2.0.0 candidate includes the wayfinding and guardian balance changes from the completed feedback playtest. The release workflow runs when LJ pushes to `main` through GitHub Desktop.
 
-## Development timeline
+## v2.0.0 delivered content
 
-- **December 13 — local build.** [Stonebreak and Echo Cut](README.md#stonebreak-and-echo-cut) use per-slot flags. Existing journeys with a win against Sela can start at the rock. No species, move, or follower setting is required.
-- **Playtest 1 · 5 minutes.** Track The Singing Cut from Whisper Route on a copy of an older save. Check the rock prompt with a non-Terra lead and the follower hidden. Make sure a journey before Sela’s battle still gets a locked message.
-- **Playtest 2 · 5–10 minutes.** Read the tablet, cancel a hint, strike a crystal, save and reload. Check the same lights in the room and atlas. Try a hint and listen for three different notes. Confirm the south exit works before solving.
-- **Playtest 3 · 5–10 minutes.** Open both chests. Try the arches in both directions, report to Sela, save, and revisit. Check that the doors remain open, prizes do not repeat, and the Tidevault, Spring and Frostmere still require their story unlocks.
-- **After publication.** Check feedback on the hint system, audio levels, route clarity and older saves before extending the field abilities.
+- Hushwater Mill, Verdant Hollow and Rootsong Sanctuary.
+- Stonebreak access from the existing Ranger Sela progression.
+- Bond Thread companion positioning, visible thread alignment and two bell puzzles.
+- Permanent mill bridge, mill wheel, root bridge and guardian changes.
+- Tidewalk over designated sanctuary water with save and reload support.
+- Keeper Aria's settlement quest, Miller Toma's reopened trail and the Rootsong Guardian.
+- Visible Reedpip discovery at the mill with a one-time bonded state.
+- 100 Aethers with 98 bondable species, 20 standalone species, 22 one-stage families and 12 two-stage families.
+- Original bundled art for every Aether and every generated v2.0 character design.
+- Updated Field Atlas routes, arrival positions, habitat guidance and Tidewalk status.
+- Visible routes, archways, directional markers and nearby destination prompts that preserve hidden Stonebreak passages.
+- Guardian levels set once per save on area entry, based on the strongest party members within each guardian’s limits. Players can review levels and return later.
+- Repeatable Rootsong practice doubles, free rest, and Lv. 15–18 wild encounters that change to Lv. 20–28 after the guardian.
+- Visible wildlife ranges and bonding limits, with the required Trainer level shown for out-of-range encounters.
+- Save-compatible adventure state with malformed temporary anchors discarded safely.
 
-## Living World regression checklist
+## Automated release checks
 
-- Check coastal weather and repeatable fishing rewards. Verify that residents still have reachable quest markers.
-- **Playtest 1 · 5 minutes.** Continue a copy of an older save. Change your appearance in Pause → Wardrobe. Rotate, cancel, then apply a different look. Check it outdoors and indoors.
-- **Playtest 2 · 10–15 minutes.** Track The Rainbell Derby after Tavi’s Shoalfin quest. Use the blue fish board to wait for rain. Bond at the pier, save after one stamp, restart, then finish the pair. Check the Rainbell coat and report to Tavi. A second round should pay items but not a second quest reward.
-- **Playtest 3 · 5 minutes.** Follow Pell or Tavi as they move. Try crossing their path. Check that the atlas, local prompts and encounter previews agree across weather changes, and verify controller input.
+The current candidate has passed the following checks locally.
 
-## Companion Update regression checklist
+- 202 gameplay and regression tests, including exit prompts, guardian persistence, practice battles and bonding limits.
+- Python compilation for game, tools and tests.
+- Focused Ruff checks for F63, F7 and F82.
+- Git whitespace validation.
+- 100 Aether sprite export and non-empty image validation.
+- 130 individual sprite sheets, two atlases and frame metadata.
+- Coverage report, render benchmark and standalone Windows startup check with all 14 bundled audio files.
 
-Each phase depends on the previous one. The time windows below are a suggested hands-on playtest schedule for a release candidate, not a countdown to an automatic push. Stop at the first failed check and retest after a fix.
+## Hands-on regression sequence
 
-| Order | Deliverable | Playtest window | Sign-off check |
-|---|---|---|---|
-| 1 | Per-slot backups and save migration | Day 1 · 10 min | Use copies of a pre-update save and a fresh slot. Save twice, test a damaged primary in a throwaway folder, and confirm Continue offers the correct backup. |
-| 2 | Aether Sanctuary at Vale Clinic | Day 1 · 15 min | Deposit, withdraw and exchange with a full party. Find a reserve by name, level and element. Keep the last healthy partner and all held charms. |
-| 3 | Party cards and individual profiles | Day 1 · 15 min | Give two of the same species different names, favorite one, try releasing it, and confirm both keep their traits after a reload. |
-| 4 | Animated companions and friendship | Day 2 · 20 min | Walk, run, reverse direction, cross doors, battle, change leads, and toggle following. Check that no companion blocks an exit or attracts encounters. |
-| 5 | Two side quests and Field Atlas routes | Day 2 · 20 min | Track each offer, complete the companion interactions, collect each reward once and check the journal after reloading. |
-| 6 | Release candidate | Day 3 · 15 min | Play the standalone EXE with keyboard and controller, listen for music and effects, then check the chosen slot and its backup. |
+1. Continue the untouched current save copy and confirm save compatibility.
+2. Use the Stonebreak entrance to reach Hushwater Mill.
+3. Learn Bond Thread, solve the first bridge and restore the mill wheel.
+4. Bond or battle the visible Reedpip and check its one-time state.
+5. Enter Verdant Hollow, speak with Keeper Aria and open the root gate.
+6. Enter Rootsong Sanctuary, raise the root bridge and learn Tidewalk.
+7. Cross marked water with the companion visible and hidden.
+8. Save and reload on water.
+9. Check the guardian levels, decline, practice at the sign and return. Confirm the levels hold, then win and check the new wildlife range and one-time rewards.
+10. Check the 100-entry iDentifi, new habitats, evolutions, sprites, audio and existing v1.x systems.
 
-**Before publishing:** require passing gameplay, recovery and atlas tests, current sprite sheets, a clean lint and coverage run, and an isolated smoke test of the one-file Windows build. Verify that the target tag is unused. After hands-on approval, LJ commits and pushes in GitHub Desktop. Verify the new tag, release, and executable before calling the update live.
+## Future proposals only
 
-## Later milestones — proposals only
+These ideas are not confirmed v2.0.0 content.
 
 | Candidate | Focus | First playable test before expanding scope |
 |---|---|---|
-| Further field abilities | Tidewalk, Emberlight, Volt Charge or vine clearing | Try one optional water crossing and verify safe return, reload and companion placement before adding more crossings. |
-| v2.0 · Echoes Beyond the Spring | New regions, Aethers and an ongoing story | Prototype Verdant Hollow with one settlement, dungeon and guardian before committing to a five-region expansion. |
-| v2.1 and beyond | Rematches, rare encounters, New Game Plus | Carry a completed save into a separate challenge slot without replacing the original. |
+| Further field abilities | Emberlight, Volt Charge or vine clearing | Test one authored interaction and save/reload behavior before adding a new map-wide ability. |
+| Saltwind rematches | Familiar trainers with revised teams | Test a separate post-story battle state that does not disturb existing defeat flags. |
+| A larger field journal | Entry notifications, habitat notes and stronger quest history | Prototype the data shape against old saves before adding new interface pages. |
+| v2.1 and beyond | Rare encounters and New Game Plus | Carry a completed save into a separate challenge slot without replacing the original. |
 
-### Planning windows after v1.5.0
-
-Use these as review checkpoints, not deadlines. Each assumes active development and playtest feedback; a failed check takes priority over starting the next phase.
-
-- **Week 1:** prioritize Echo Cut playtest feedback and any regressions.
-- **Following cycle:** decide whether another small field puzzle is useful before estimating the first new region. Fast travel and the other field abilities remain proposals.
-
-Trading and multiplayer remain separate ideas; neither is a dependency for the single-player campaign.
+Trading and multiplayer remain separate ideas and are not dependencies for the single-player campaign.
 
 Written by LJ "HawaiizFynest" Eblacas

@@ -267,10 +267,12 @@ class Aether:
         self.mp = self.max_mp
 
     # --- progression ---
-    def gain_xp(self, amount):
+    def gain_xp(self, amount, field_flags=()):
         """Add XP, level up, learn moves and evolve. Returns event tuples."""
         events = []
         if self.level >= MAX_LEVEL:
+            if amount > 0:
+                self._check_evolution(events, field_flags)
             return events
         self.xp += int(amount)
         while self.level < MAX_LEVEL and self.xp >= xp_for_level(self.level + 1):
@@ -284,20 +286,24 @@ class Aether:
                     else:
                         # at the cap: defer to a player replace/skip choice
                         events.append(("learn", mid))
-            ev = self.species["evolve"]
-            if ev and self.level >= ev[0]:
-                old_name = self.name
-                self.species_id = ev[1]
-                events.append(("evolve", old_name, self.species["name"]))
-                for lvl, mid in self.species["learnset"]:
-                    if lvl <= self.level and mid not in self.moves:
-                        if len(self.moves) < MAX_MOVES:
-                            self._add_move(mid)
-                            events.append(("move", MOVES[mid]["name"]))
-                        else:
-                            # at the cap: defer to a player replace/skip choice
-                            events.append(("learn", mid))
+            self._check_evolution(events, field_flags)
         return events
+
+    def _check_evolution(self, events, field_flags):
+        ev = self.species['evolve']
+        if (not ev or self.level < ev[0]
+                or self.species.get('evolve_flag') and self.species['evolve_flag'] not in field_flags):
+            return
+        old_name = self.name
+        self.species_id = ev[1]
+        events.append(('evolve', old_name, self.species['name']))
+        for lvl, mid in self.species['learnset']:
+            if lvl <= self.level and mid not in self.moves:
+                if len(self.moves) < MAX_MOVES:
+                    self._add_move(mid)
+                    events.append(('move', MOVES[mid]['name']))
+                else:
+                    events.append(('learn', mid))
 
     def xp_into_level(self):
         cur = xp_for_level(self.level)
@@ -474,6 +480,9 @@ class GameData:
         self.derby_count = 0
         self.outfit = style.DEFAULT
         self.blocks = {}
+        # v2.0 exploration state: temporary Bond Thread anchor and future field
+        # puzzle markers. Flags still hold permanent unlocks for compatibility.
+        self.adventure = {}
         self.tonics_used = 0
         self.started = False    # has the player chosen a starter?
         # character stats (grow later via character leveling / items)
@@ -642,6 +651,7 @@ class GameData:
             "derby_count": self.derby_count,
             "outfit": dict(zip(style.PALETTES, self.outfit)),
             "blocks": {mid: list(xy) for mid, xy in self.blocks.items()},
+            "adventure": dict(self.adventure),
             "tonics_used": self.tonics_used,
             "started": self.started,
             "charisma": self.charisma,
@@ -685,6 +695,12 @@ class GameData:
         g.derby_count = max(0, int(d.get('derby_count', 0)))
         g.outfit = style.read_style(d.get('outfit'), g.has_flag('rainbell_won'))
         g.blocks = {mid: tuple(xy) for mid, xy in (d.get("blocks") or {}).items()}
+        g.adventure = dict(d.get("adventure") or {})
+        # An anchored partner is only meaningful inside its authored map. Never
+        # strand a player because an older build saved a stale transient state.
+        anchor = g.adventure.get("thread_anchor")
+        if not isinstance(anchor, dict) or not all(k in anchor for k in ("map", "x", "y")):
+            g.adventure.pop("thread_anchor", None)
         g.tonics_used = int(d.get("tonics_used", 0))
         g.started = bool(d.get("started", True))
         g.charisma = int(d.get("charisma", 3))

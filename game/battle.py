@@ -630,7 +630,7 @@ class BattleState(State):
             a = self.party.members[idx]
             if a.fainted:
                 continue
-            events = a.gain_xp(amount)
+            events = a.gain_xp(amount, self.app.save.flags)
             if events:
                 self.msg(f"{a.name} gained {amount} EXP.")
             for ev in events:
@@ -749,7 +749,7 @@ class BattleState(State):
             rank = getattr(self.app.save, "char_level", 1)
             if foe.level > rank + 5:
                 self.msg(f"{foe.name} is too strong for your bond rank!")
-                self.msg("Raise your Trainer level to bond mightier Aethers.")
+                self.msg(f"Requires Trainer Lv {foe.level - 5}. Your bond limit is Lv {rank + 5}. No card used.")
                 self._start_drain()
                 return False
             self.inventory.remove(item_id)
@@ -1044,7 +1044,8 @@ class BattleState(State):
         self.phase = "menu"
         items = [
             MenuItem("Fight", "fight"),
-            MenuItem("Bond", "bond", enabled=self.can_catch),
+            MenuItem("Bond", "bond", enabled=self.can_catch,
+                     right=f'Limit Lv {self.app.save.char_level + 5}' if self.can_catch else None),
             MenuItem("Item", "item"),
             MenuItem("Swap", "swap", enabled=self.field_size == 1 or self._has_swap_option()),
             MenuItem("Run", "run", enabled=self.can_run),

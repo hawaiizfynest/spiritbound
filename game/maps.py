@@ -14,9 +14,10 @@ import random
 
 import pygame
 
-from . import config as C, terrain_art, world_art, echo
+from . import config as C, terrain_art, world_art, echo, adventure
 from .coast import COAST_MAPS
 from .highlands import HIGHLAND_MAPS
+from .adventure_maps import ADVENTURE_MAPS
 
 # ---------------------------------------------------------------------------
 # Tile legend:  char -> (walkable, kind)
@@ -401,7 +402,8 @@ MAP_DEFS = {
     "whisper": {
         "name": "Whisper Route",
         "grid": WHISPER_GRID,
-        "fixtures": [echo.cracked(18, 18, echo.ENTRY)],
+        "fixtures": [echo.cracked(18, 18, echo.ENTRY),
+                     adventure.cracked(21, 17, adventure.MILL_ENTRY)],
         'weather_favorites': {'sun': ('mawbug', 'thornkin'), 'rain': ('sparrk', 'voltkit')},
         "encounters": [
             ("thornkin", 26, 3, 6),
@@ -419,6 +421,7 @@ MAP_DEFS = {
             (15, 0):  {"to": "grove", "tx": 15, "ty": 22, "face": "up"},
             (29, 10): {"to": "saltwind", "tx": 1, "ty": 8, "face": "right"},
             (18, 18): echo.passage('echo_cut', 8, 10, 'up', echo.ENTRY),
+            (21, 17): adventure.passage('hushwater', 10, 10, 'up', adventure.MILL_ENTRY),
         },
         "npcs": [
             {"x": 9, "y": 12, "face": "down", "pal": "rival", "name": "Rival Kade",
@@ -564,7 +567,8 @@ MAP_DEFS = {
                  "The hollow guardian turns toward you. Static crackles where its voice should be.",
                  "It does not know you. It remembers only the Spring, and the silence that took it.",
              ],
-             "battle": [("nullith", 25)],
+             "battle": [("nullith", 25)], "challenge": (16, 4),
+             "training_hint": "Train in Hollow Grove, just south of the Spring.",
              "boss": True, "credits": True,
              "defeat_flag": "nullith_beaten",
              "win_lines": [
@@ -578,6 +582,7 @@ MAP_DEFS = {
     **COAST_MAPS,
     **HIGHLAND_MAPS,
     'echo_cut': echo.ECHO_CUT,
+    **ADVENTURE_MAPS,
 }
 
 
@@ -588,7 +593,8 @@ _CHUNK_TILES = 8
 _GRASS_KINDS = {"grass", "grass2", "tall", "flower", "tree"}
 _WALL_KINDS = {"void", "cwall", "wall", "gate", "rock"}
 _WATER_PERIODS = {"water": 220, "sea": 240, "spring": 200}
-_BIOMES = {"whisper": "route", "grove": "grove", "spring": "spring"}
+_BIOMES = {"whisper": "route", "grove": "grove", "spring": "spring",
+           "hushwater": "route", "verdant_village": "grove", "verdant_sanctuary": "sanctuary"}
 
 
 class Map:
@@ -602,7 +608,10 @@ class Map:
         # pad rows defensively (all our grids are already rectangular)
         self.grid = [r.ljust(self.w, "X") for r in self.grid]
         self.warps = d.get("warps", {})
+        self.bridges = d.get('bridges', {})
         self.encounters = d.get("encounters", [])
+        self.approach_flag = d.get('approach_flag')
+        self.approach_encounters = d.get('approach_encounters')
         self.npcs = d.get("npcs", [])
         self.chests = d.get("chests", [])
         self.fixtures = {(f["x"], f["y"]): f for f in d.get("fixtures", [])}
@@ -619,6 +628,7 @@ class Map:
         self._dressing = None
         self.weather = d.get("weather")     # optional ambient battle weather id
         self.double_chance = d.get("double_chance", 0.0)  # chance of a 2-foe wild pack
+        self.tidewalk = d.get("tidewalk", False)
         self._terrain_chunks = {}
 
     # --- queries -----------------------------------------------------------
@@ -657,7 +667,9 @@ class Map:
                 return ch
         return None
 
-    def wild_table(self, night, sky=None):
+    def wild_table(self, night, sky=None, flags=()):
+        if self.approach_flag and self.approach_flag not in flags:
+            return self.approach_encounters
         if night and self.night_encounters:
             return self.night_encounters
         return self.weather_encounters.get(sky, self.encounters)

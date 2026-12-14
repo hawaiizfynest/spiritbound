@@ -46,6 +46,7 @@ from game import quests as Q  # noqa: E402
 from game import dex as D  # noqa: E402
 from game import endings as E  # noqa: E402
 from game import ai as AI  # noqa: E402
+from game import adventure  # noqa: E402
 from game.ui import Menu, MenuItem  # noqa: E402
 
 
@@ -2053,8 +2054,8 @@ def _bond_fraction(g, frac):
 
 def test_ending_liberator_from_freeing():
     g = GameData()
-    g.creatures_freed = 6      # freed more than kept
-    _bond_fraction(g, 0.1)
+    g.creatures_freed = 6      # freed more than the small bonded roster
+    _bond_fraction(g, 0.05)
     assert E.choose(g) == "liberator"
 
 
@@ -2122,6 +2123,14 @@ def _dismiss_world_dialogue(world):
     raise AssertionError("Dialogue wait exceeded")
 
 
+def _accept_guardian(world):
+    from game.menus import ChoiceState
+    choice = _dismiss_world_dialogue(world)
+    assert isinstance(choice, ChoiceState)
+    choice.update(_menu_input(action='confirm'), 0)
+    return world.app.stack[-1]
+
+
 def test_coast_story_from_legacy_save():
     from game.menus import DialogueState
 
@@ -2162,7 +2171,7 @@ def test_coast_story_from_legacy_save():
     _dismiss_world_dialogue(sea)
     sea.px, sea.py = 11, 5
     assert sea._interact()
-    battle = _dismiss_world_dialogue(sea)
+    battle = _accept_guardian(sea)
     assert isinstance(battle, BattleState) and not battle.can_catch and battle.weather == "rain"
     assert battle.biome == "vault"
     random.seed(7)
@@ -2638,7 +2647,7 @@ def test_frostmere_starwell_quest_from_entry_to_reward():
     walk(dungeon, "up", 3)
     tick(dungeon, action="confirm")
     with patch("game.battle.random.random", return_value=0.25):
-        assert _autoplay(_dismiss_world_dialogue(dungeon)) == "win"
+        assert _autoplay(_accept_guardian(dungeon)) == "win"
     _dismiss_world_dialogue(dungeon)
     walk(dungeon, "down", 12)
     tick(dungeon)
@@ -2778,9 +2787,18 @@ def test_atlas_offers_follow_story_locks_and_prerequisites():
     save.quests['luma_survey'] = Q.DONE
     assert 'luma_night' in nav.missions(save) and 'luma_survey' not in nav.missions(save)
     save.set_flag('frost_badge')
-    assert set(nav.routes('vale', save)) == set(M.MAP_DEFS) - {'echo_cut'}
+    locked_v2 = {'echo_cut', 'hushwater', 'verdant_village', 'verdant_sanctuary'}
+    assert set(nav.routes('vale', save)) == set(M.MAP_DEFS) - locked_v2
     save.set_flag('echo_entry')
-    assert set(nav.routes('vale', save)) == set(M.MAP_DEFS)
+    assert set(nav.routes('vale', save)) == set(M.MAP_DEFS) - {'hushwater', 'verdant_village', 'verdant_sanctuary'}
+    save.set_flag('mill_entry')
+    assert 'hushwater' in nav.routes('vale', save)
+    assert 'verdant_village' not in nav.routes('vale', save)
+    save.set_flag('mill_restored')
+    assert 'verdant_village' in nav.routes('vale', save)
+    assert 'verdant_sanctuary' not in nav.routes('vale', save)
+    save.set_flag('verdant_entry')
+    assert 'verdant_sanctuary' in nav.routes('vale', save)
 
 
 def test_atlas_every_objective_has_a_reachable_target():
@@ -2795,6 +2813,10 @@ def test_atlas_every_objective_has_a_reachable_target():
             if i >= 3:
                 save.set_flag('starwell_door')
             save.inventory.add('spring_key')
+            if qid == 'root_song' and i >= 2:
+                save.set_flag(adventure.ROOT_BRIDGE)
+            if qid == 'root_song' and i >= 3:
+                save.set_flag(adventure.TIDEWALK)
             pin = nav.objective(save, qid)
             assert pin and pin.area in M.MAP_DEFS, (qid, i)
             if obj['kind'] == 'reach':
@@ -3740,6 +3762,246 @@ def test_echo_art_atlas_and_crystal_chimes():
             assert world._interact()
         assert [c.args[0] for c in sound.call_args_list] == ['echo_west', *echo.LIGHTS]
     world.draw(screen)
+
+
+def test_v2_roster_family_distribution_and_habitat_completeness():
+    targets = {data['evolve'][1] for data in SPECIES.values() if data.get('evolve')}
+    roots = [sid for sid in SPECIES if sid not in targets]
+    lengths = []
+    for root in roots:
+        species = root
+        length = 0
+        while SPECIES[species].get('evolve'):
+            species = SPECIES[species]['evolve'][1]
+            length += 1
+        lengths.append(length)
+    assert len(SPECIES) == 100
+    assert {length: lengths.count(length) for length in set(lengths)} == {0: 20, 1: 22, 2: 12}
+    available = {sid for region in M.MAP_DEFS.values()
+                 for sid, *_ in region.get('encounters', []) + region.get('night_encounters', [])}
+    available |= {sid for region in M.MAP_DEFS.values()
+                  for fixture in region.get('fixtures', [])
+                  for sid, *_ in fixture.get('encounters', [])}
+    available |= {data['evolve'][1] for sid, data in SPECIES.items()
+                  if sid in available and data.get('evolve')}
+    assert set(D.bondable_species()) <= available
+    assert set(D.UNBONDABLE) == {'nullith', 'bellreign'}
+
+
+def test_v2_field_tools_persist_and_require_prerequisites():
+    save = _save_with([('driblet', 12)])
+    save.started = True
+    rock = adventure.cracked(1, 1, adventure.MILL_ENTRY)
+    assert adventure.breakrock(save, rock)
+    assert not save.has_flag(adventure.MILL_ENTRY)
+    save.set_flag(adventure.STONEBREAK)
+    assert adventure.breakrock(save, rock)
+    assert save.has_flag(adventure.MILL_ENTRY)
+    assert adventure.learn_tool(save, adventure.BOND_THREAD, 'Bond Thread')
+    assert adventure.toggle_thread(save, 'hushwater', (3, 11))
+    assert adventure.anchor_position(save, 'hushwater') == (3, 11)
+    assert not adventure.thread_passes((3, 11), (8, 10), (10, 11))
+    assert adventure.thread_passes((3, 11), (17, 11), (10, 11))
+    bell = adventure.thread_target(10, 11, adventure.MILL_BRIDGE)
+    lines = adventure.use_target(save, 'hushwater', (17, 11), bell)
+    assert save.has_flag(adventure.MILL_BRIDGE)
+    assert any('upper-right' in line for line in lines)
+    restored = GameData.from_dict(save.serialize())
+    assert restored.has_flag(adventure.MILL_BRIDGE)
+    assert restored.adventure == save.adventure
+
+
+def test_v2_tidewalk_collision_and_water_save_reload():
+    save = _save_with([('driblet', 18)])
+    save.started = True
+    world = _world_at(save, 'verdant_sanctuary', 12, 14, 'down')
+    assert world._blocked(17, 4)
+    save.set_flag(adventure.TIDEWALK)
+    assert not world._blocked(17, 4)
+    assert not world._blocked(18, 4)
+    assert world._blocked(16, 4)  # the stone spine is never Tidewalkable
+    save.px, save.py = 17, 4
+    loaded = GameData.from_dict(save.serialize())
+    assert loaded.map_id == 'verdant_sanctuary' and (loaded.px, loaded.py) == (17, 4)
+    assert loaded.has_flag(adventure.TIDEWALK)
+
+
+def test_v2_keeper_aria_opens_root_gate_and_guardian_rewards_once():
+    save = _save_with([('cindle', 40), ('sprigit', 40)])
+    save.started = True
+    save.set_flag(adventure.MILL_RESTORED)
+    save.quests['hollow_beyond'] = Q.DONE
+    world = _world_at(save, 'verdant_village', 7, 8, 'right')
+    assert world._interact()
+    _dismiss_world_dialogue(world)
+    assert Q.is_active(save, 'root_song')
+    assert save.has_flag(adventure.VERDANT_ENTRY)
+    assert save.has_flag('root_song_started')
+    sanctuary = _world_at(save, 'verdant_sanctuary', 12, 3, 'up')
+    assert sanctuary._interact()
+    battle = _accept_guardian(sanctuary)
+    assert isinstance(battle, BattleState)
+    battle.outcome = 'win'
+    battle._finish()
+    assert save.has_flag(adventure.ROOT_GUARDIAN)
+    money = save.money
+    assert sanctuary._npc_visible(next(n for n in sanctuary.map.npcs if n.get('boss')) ) is False
+    assert save.money == money
+
+
+def test_guardian_levels_use_party_not_trainer_and_stay_put_after_training():
+    for area in ('spring', 'tidevault', 'starwell', 'verdant_sanctuary'):
+        npc = next(n for n in M.get_map(area).npcs if n.get('boss'))
+        original = list(npc['battle'])
+        floor, edge = npc['challenge']
+        for level in (1, 14, 20, 50):
+            save = _save_with([('cindle',level)])
+            team = adventure.guardian_team(save, npc)
+            ceiling = max(lv for _, lv in original)
+            assert max(lv for _, lv in team) == min(ceiling, max(floor, level+edge))
+            assert npc['battle'] == original
+    save = _save_with([('cindle',13), ('pebblit',16), ('breezel',15), ('zephlit',15)])
+    save.char_level = 22
+    save.party.members[1].hp = 0
+    save.flags.add(adventure.TIDEWALK)
+    world = _world_at(save, 'verdant_sanctuary', 12, 3, 'up')
+    assert save.adventure['challenge:root_guardian'] == 19
+    assert world._interact()
+    choice = _dismiss_world_dialogue(world)
+    choice.update(_menu_input(action='cancel'), 0)
+    assert world.app.stack == [world] and not save.has_flag(adventure.ROOT_GUARDIAN)
+    save.party.members[0].gain_xp(xp_for_level(30))
+    save = GameData.from_dict(save.serialize())
+    world = _world_at(save, 'verdant_sanctuary', 12, 3, 'up')
+    assert world._interact()
+    battle = _accept_guardian(world)
+    assert [a.level for a in battle.enemy_team] == [19, 17]
+    assert all('vinewhip' in a.moves for a in battle.enemy_team)
+    assert not battle.can_catch and not battle.can_run
+    save.adventure['challenge:root_guardian'] = 'bad'
+    # Recompute from the trained team only when the stored level is corrupt.
+    # Clamp the Lv 30 outlier to 19: ceil((19+16+15)/3) + 3 = 20.
+    guardian = next(n for n in world.map.npcs if n.get('boss'))
+    assert adventure.guardian_team(save, guardian)[0][1] == 20
+
+
+def test_rootsong_practice_is_repeatable_and_loss_stays_at_the_sign():
+    save = _save_with([('pyrachs', 28), ('tidewyrm', 28)])
+    save.char_level = 28
+    world = _world_at(save, 'verdant_sanctuary', 12, 12, 'right')
+    old_money, old_flags = save.money, set(save.flags)
+    for index, level in enumerate((13, 16)):
+        before = [a.xp for a in save.party.members]
+        assert world._interact()
+        choice = world.app.stack[-1]
+        if index:
+            choice.update(_menu_input(direction='down'), 0)
+        choice.update(_menu_input(action='confirm'), 0)
+        battle = world.app.stack[-1]
+        assert not battle.can_catch and [a.level for a in battle.enemies] == [level,level]
+        assert _autoplay(battle) == 'win'
+        assert all(a.xp > xp for a, xp in zip(save.party.members, before))
+        assert save.money == old_money and save.flags == old_flags
+    assert world._interact()
+    world.app.stack[-1].update(_menu_input(action='confirm'), 0)
+    for a in save.party.members:
+        a.hp = 0
+    battle = world.app.stack[-1]
+    battle.outcome = 'lose'
+    battle._finish()
+    assert _dismiss_world_dialogue(world) is world
+    assert save.map_id == 'verdant_sanctuary' and all(a.hp == a.max_hp for a in save.party.members)
+
+
+def test_bond_rank_is_visible_and_costs_no_card_over_the_limit():
+    save = _save_with([('cindle', 15)], bond_crystal=1)
+    save.char_level = 22
+    battle = BattleState(_StubApp(save), [Aether('solmane', 28)])
+    _drain(battle)
+    bond = next(i for i in battle.menu.items if i.value == 'bond')
+    assert bond.right == 'Limit Lv 27'
+    assert not battle.take_item('bond_crystal') and save.inventory.count('bond_crystal') == 1
+    assert any('Trainer Lv 23' in line for line, _ in battle.msg_queue)
+
+
+def test_rootsong_wildlife_and_atlas_change_together_after_guardian():
+    from game.atlas import wildlife
+    from game import navigation
+    save = _save_with([('cindle', 15)])
+    world = _world_at(save, 'verdant_sanctuary', 12, 14, 'up')
+    m = world.map
+    for won in (False, True):
+        if won:
+            save.set_flag(adventure.ROOT_GUARDIAN)
+        for night in (False, True):
+            table = wildlife(m, night, flags=save.flags)
+            assert (min(row[2] for row in table), max(row[3] for row in table)) == ((20,28) if won else (15,18))
+            assert bool(navigation._habitat(save, 'briarhart', [m.id])) is won
+        world._start_encounter()
+        battle = world.app.stack[-1]
+        assert battle.can_catch and any(sid == battle.enemy.species_id and lo <= battle.enemy.level <= hi
+                                        for sid, _, lo, hi in table)
+        world.app.pop()
+
+
+def test_exit_prompts_follow_warps_without_revealing_hidden_passages():
+    save = _save_with([('cindle', 15)])
+    world = _world_at(save, 'whisper', 20, 17, 'right')
+    assert not world._nearby_exit() and world._front_interaction()[0] == 'fixture'
+    save.set_flag(adventure.MILL_ENTRY)
+    assert world._nearby_exit() == 'To Hushwater Mill'
+    for mid, data in M.MAP_DEFS.items():
+        for (x, y), warp in data['warps'].items():
+            if 'need_flag' in warp:
+                save.set_flag(warp['need_flag'])
+            if 'need_item' in warp:
+                save.inventory.add(warp['need_item'])
+            world = _world_at(save, mid, x, y+1, 'up')
+            assert world._front_interaction() == ('door', warp, 'To ' + M.MAP_DEFS[warp['to']]['name']), mid
+            assert world._interact() and world._fade_warp[0] == warp['to']
+
+
+def test_mill_and_root_gates_have_visible_open_and_closed_states():
+    from game import world_art
+    save = _save_with([('cindle', 15)])
+    assert len({pygame.image.tobytes(world_art.trail_exit(d), 'RGBA')
+                for d in ('up', 'down', 'left', 'right')}) == 4
+    for mid, x, y, direction, flag in [('hushwater',19,2,'up',adventure.MILL_RESTORED),
+                                        ('verdant_village',12,14,'down',adventure.VERDANT_ENTRY)]:
+        world = _world_at(save, mid, x, y, direction)
+        world.report_time = 0
+        p = world._front_tile()
+        assert world.map.char_at(*p) == '=' and world._nearby_exit().startswith('Locked: ')
+        assert world._interact() and not world._fade_warp
+        _dismiss_world_dialogue(world)
+        def gate_pixels():
+            screen = pygame.Surface((C.SCREEN_W, C.SCREEN_H))
+            world.draw(screen)
+            cx, cy = world._camera(*world._player_pixel())
+            tile = world._world.subsurface(p[0]*C.TILE-cx, p[1]*C.TILE-cy, C.TILE, C.TILE)
+            return pygame.image.tobytes(tile, 'RGB')
+        closed = gate_pixels()
+        save.set_flag(flag)
+        assert world._nearby_exit().startswith('To ') and gate_pixels() != closed
+        assert world._interact() and world._fade_warp
+        world._do_warp()
+        assert not world._blocked(world.px, world.py)
+
+
+def test_v2_visible_reedpip_is_a_one_time_discovery():
+    save = _save_with([('cindle', 12)])
+    save.started = True
+    save.set_flag(adventure.MILL_BRIDGE)
+    world = _world_at(save, 'hushwater', 8, 6, 'right')
+    reedpip = next(n for n in world.map.npcs if n.get('wild'))
+    assert world._npc_visible(reedpip)
+    assert world._interact()
+    battle = _dismiss_world_dialogue(world)
+    assert isinstance(battle, BattleState)
+    battle.outcome = 'caught'
+    battle._finish()
+    assert save.has_flag(adventure.visible_key(reedpip))
+    assert not world._npc_visible(reedpip)
 
 
 def test_packaged_audio_check_handles_full_width_chime_names_and_missing_files():

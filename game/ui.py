@@ -637,6 +637,43 @@ _CREATURE_FEAT = {
     "rimehare": ("ears_tall", "patch"), "noctisk": ("crest", "speckle"),
 }
 
+# v2.0 forms keep the same procedural fallback guarantees as the original
+# roster. Their bundled PNGs are the normal path, while these features preserve
+# a readable silhouette when a sprite is unavailable during development.
+_CREATURE_FEAT.update({
+    "solmane": ("antlers", "vee"), "calderruk": ("horns_pair", "patch"),
+    "flintkid": ("horn_one", "speckle"), "strikram": ("horns_curl", "stripes"),
+    "cinderhorn": ("horns_pair", "stripes"), "wicklet": ("cap", "spots"),
+    "candelume": ("halo", "speckle"), "sootsnout": ("ears_drop", "patch"),
+    "kilnboar": ("ears_round", "stripes"), "pepperchick": ("crest", "spots"),
+    "flarefowl": ("plume", "stripes"), "ashdrift": ("tuft", "speckle"),
+    "scaldron": ("horns_pair", "vee"), "maeloryn": ("frill", "stripes"),
+    "foamcalf": ("ears_round", "speckle"), "spoutusk": ("horns_pair", "patch"),
+    "atollodon": ("frill", "spots"), "dewcoil": ("frill", "speckle"),
+    "drizznail": ("crest", "stripes"), "skimlet": ("crest", "patch"),
+    "keelcrest": ("crest", "vee"), "briarhart": ("antlers", "spots"),
+    "pipvine": ("leaf", "speckle"), "trelimb": ("leaf", "stripes"),
+    "arborang": ("antlers", "vee"), "wrackhound": ("ears_drop", "stripes"),
+    "budillo": ("leaf", "spots"), "thistleback": ("spikes", "patch"),
+    "loamlet": ("horn_one", "speckle"), "rootsnuffle": ("ears_drop", "patch"),
+    "knothush": ("spikes", "vee"), "tempestride": ("horns_pair", "stripes"),
+    "gildarc": ("halo", "vee"), "stormlynx": ("ears_tall", "stripes"),
+    "pinray": ("crest", "patch"), "magnetail": ("frill", "vee"),
+    "auroray": ("plume", "speckle"), "crickit": ("horn_one", "spots"),
+    "chirrvolt": ("spikes", "stripes"), "tapspin": ("ears_round", "vee"),
+    "dynamole": ("ears_tall", "patch"), "cirrhawk": ("crest", "vee"),
+    "snowstride": ("ears_tall", "patch"), "nimblit": ("tuft", "speckle"),
+    "puffleece": ("ears_round", "spots"), "cloudram": ("horns_curl", "patch"),
+    "kitefin": ("plume", "stripes"), "stratosail": ("crest", "vee"),
+    "tuftlet": ("tuft", "spots"), "dandeluft": ("plume", "speckle"),
+    "reedpip": ("crest", "patch"), "whorlusk": ("frill", "stripes"),
+    "faultclaw": ("horn_one", "vee"), "jettyclaw": ("spikes", "patch"),
+    "cragolith": ("horns_pair", "spots"), "clodlet": ("none", "patch"),
+    "terracub": ("ears_round", "spots"), "mesaursa": ("ears_tall", "stripes"),
+    "fossilk": ("spikes", "vee"), "triloshield": ("crest", "patch"),
+    "mosaikoi": ("frill", "spots"), "cairnox": ("horns_curl", "vee"),
+})
+
 
 def _crown(art, hx, hy, S, face, name, body, accent, dark, hi, lo):
     """Per-species head feature, base around (hx, hy), growing upward. Drawn into

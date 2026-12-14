@@ -18,6 +18,9 @@ GREENS = {
     'coast': ('#80ab69','#9bc074','#377b5d','#78b851','#ebdd82','#344c3e','#455844'),
     'vault': ('#474654','#515160','#3b3b4b','#617575','#86a29a','#252838','#383b50'),
     'snow': ('#c4d9dc','#deebea','#7fa1ac','#8db2b9','#eef4e8','#384f64','#90adb8'),
+    'mill': ('#6ba867','#7ab568','#3c855b','#68b860','#b3de69','#183e43','#24664c'),
+    'verdant': ('#3d7e60','#579b6c','#285d4d','#4d9d76','#a6e08d','#193544','#285658'),
+    'sanctuary': ('#315b54','#477c69','#1d4348','#4d9d76','#a6e08d','#182f3b','#244f50'),
 }
 
 EDGES = ((0,-1), (0,1), (-1,0), (1,0))
@@ -378,6 +381,15 @@ def echo_floor(seed, marked):
 
 
 def static_tile(kind, biome, seed, edge_mask=0):
+    if biome in ('mill', 'verdant', 'sanctuary'):
+        if kind == 'path':
+            return path('route' if biome == 'mill' else 'grove', seed, edge_mask)
+        if kind in ('cfloor', 'floor'):
+            return ground(kind, 'verdant' if biome != 'mill' else 'route', seed)
+        if kind in ('water', 'sea'):
+            return water(kind, 0, seed)
+        if kind in ('wall', 'cwall', 'void', 'rock'):
+            return ruins(kind, 'grove', seed, 0)
     if biome == 'echo':
         if kind in ('cfloor', 'path'):
             return echo_floor(seed, kind == 'path')

@@ -28,6 +28,11 @@ DESIGNS = {
     "guide_luma":      ("c1d9e3 668dad 404e73 684864 d09b73 d9e8b3", "scarf"),
     "host_valea":      ("dfc2e0 a27394 63516e c8c1c6 b7795e ddc693", "apron"),
     "warden_isel":    ("c3d6d9 608f9e 3d536c 574550 af735c f4d093", "mantle"),
+    "keeper_aria":    ("c7e7a0 6da975 345c4e 4e3d3c d39a74 f4d884", "ranger"),
+    "herbalist_fen":  ("b5ddd0 579f8b 315666 6e4c45 c88973 f0d58b", "fisher"),
+    "canopy_child":   ("d9e889 87b15a 3e5b4d 69463d e6a879 f6d47e", "cap"),
+    "miller_toma":    ("e4b36f a56c4e 5a3b40 69453f d19068 f1d17d", "apron"),
+    "miller_apprentice": ("c3d6c1 6e9b8d 3b5360 584641 d39a77 f0d38c", "headband"),
 }
 
 INK = "262133"

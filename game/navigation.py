@@ -5,7 +5,7 @@ Written by LJ "HawaiizFynest" Eblacas
 from collections import deque
 from dataclasses import dataclass
 
-from . import dex, quests, forecast, routines, echo
+from . import dex, quests, forecast, routines, echo, adventure
 from .data import SPECIES
 from .maps import MAP_DEFS, get_map
 
@@ -112,7 +112,7 @@ def _habitat(save, sid, paths):
     # Prefer grass in the current region. Dusk/dawn changes which table is live.
     for mid in paths:
         m = get_map(mid)
-        if any(s == sid for s, *_ in m.wild_table(save.night, forecast.outlook(mid, save.world_clock)[0])):
+        if any(s == sid for s, *_ in m.wild_table(save.night, forecast.outlook(mid, save.world_clock)[0], save.flags)):
             name = SPECIES[sid]['name']
             terrain = {'snow': 'snow reeds', 'coast': 'tracks', 'vault': 'crystals'}.get(m.biome, 'tall grass')
             return Pin(mid, None, f'Bond {name} in the {terrain}.', True)
@@ -130,7 +130,7 @@ def _catalog(save, hunters):
     paths = routes(save.map_id, save)
     missing = set(dex.bondable_species()) - save.dex_bonded
     for mid in paths:
-        for sid, *_ in get_map(mid).wild_table(save.night, forecast.outlook(mid, save.world_clock)[0]):
+        for sid, *_ in get_map(mid).wild_table(save.night, forecast.outlook(mid, save.world_clock)[0], save.flags):
             if sid in missing:
                 return _habitat(save, sid, paths)
     for sid, species in SPECIES.items():
@@ -188,6 +188,10 @@ def objective(save, qid, hunters=None):
                 return _person(npc['name'], 'Recover your supplies from the bandit.', hunters)
     if kind == 'reach':
         return Pin(obj['map'], None, text, True)
+    if kind == 'bond' and obj.get('species') == 'reedpip':
+        if not save.has_flag(adventure.MILL_BRIDGE):
+            return _mill_pin(save)
+        return _person('Reedpip', text, hunters)
     if kind == 'talk' or flag == 'got_starter_kit':
         return _person(obj.get('who', q['giver']), text, hunters)
     if kind == 'defeat':
@@ -203,6 +207,24 @@ def objective(save, qid, hunters=None):
             mid, spot = next((m, f) for m, f in _objects('fixtures') if f.get('encounters'))
             return Pin(mid, _xy(spot), f"Fish at the pier. {text}")
         return _habitat(save, obj['species'], routes(save.map_id, save))
+    if flag == adventure.MILL_ENTRY and not save.has_flag(adventure.MILL_ENTRY):
+        rock = next(f for f in MAP_DEFS['whisper']['fixtures'] if f.get('flag') == adventure.MILL_ENTRY)
+        return Pin('whisper', _xy(rock), 'Use Stonebreak to reach Hushwater Mill.')
+    if flag == adventure.MILL_BRIDGE:
+        fixture = next(f for f in MAP_DEFS['hushwater']['fixtures'] if f.get('flag') == adventure.MILL_BRIDGE)
+        return Pin('hushwater', _xy(fixture), 'Anchor Bond Thread and ring the first bell.')
+    if flag == adventure.MILL_RESTORED:
+        return _mill_pin(save)
+    if flag == adventure.VERDANT_ENTRY:
+        fixture = next(f for f in MAP_DEFS['verdant_village']['fixtures'] if f.get('barrier') == adventure.VERDANT_ENTRY)
+        return Pin('verdant_village', _xy(fixture), 'Open the root gate.')
+    if flag == adventure.ROOT_BRIDGE:
+        fixture = next(f for f in MAP_DEFS['verdant_sanctuary']['fixtures'] if f.get('flag') == adventure.ROOT_BRIDGE)
+        return Pin('verdant_sanctuary', _xy(fixture), 'Raise the root bridge with Bond Thread.',
+                   approach=(13, 4) if adventure.anchored(save, 'verdant_sanctuary') else None)
+    if flag == adventure.TIDEWALK:
+        fixture = next(f for f in MAP_DEFS['verdant_sanctuary']['fixtures'] if f.get('learn') == adventure.TIDEWALK)
+        return Pin('verdant_sanctuary', _xy(fixture), 'Learn Tidewalk at the sanctuary spring.')
     if flag == echo.LINK:
         fixtures = echo.ECHO_CUT['fixtures']
         if save.has_flag('echo_hint'):
@@ -231,6 +253,16 @@ def objective(save, qid, hunters=None):
     for mid, f in _objects('fixtures'):
         if f.get('flag') == flag:
             return Pin(mid, _xy(f), 'Open the inner door.' if flag == 'starwell_door' else text)
+
+
+def _mill_pin(save):
+    if not save.has_flag(adventure.BOND_THREAD):
+        return Pin('hushwater', (5, 9), 'Learn Bond Thread at the shrine.')
+    east = save.has_flag(adventure.MILL_BRIDGE)
+    ring, bell, stand = ((17, 3), (10, 3), (9, 3)) if east else ((3, 11), (10, 11), (11, 11))
+    if adventure.anchor_position(save, 'hushwater') != ring:
+        return Pin('hushwater', ring, 'Face the ring and anchor your partner.')
+    return Pin('hushwater', bell, 'Stand on the far side and face the bell.', approach=stand)
 
 
 def _stone_target(save):

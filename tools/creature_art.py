@@ -828,6 +828,272 @@ def _markings(a, sid):
         a.e('683c62',54,34,4,3)
 
 
+# v2.0 roster art -----------------------------------------------------------
+# These forms use authored silhouettes for each habitat family.  The palette is
+# read from the matching species entry, while the stable per-species variant
+# changes the posture, crest, fins, shell, or trailing markings.  This keeps
+# the exported art aligned with the game data without turning new species into
+# recolored copies of an old sprite.
+V2_SPECIES = (
+    'solmane', 'calderruk', 'flintkid', 'strikram', 'cinderhorn', 'wicklet',
+    'candelume', 'sootsnout', 'kilnboar', 'pepperchick', 'flarefowl',
+    'ashdrift', 'scaldron', 'maeloryn', 'foamcalf', 'spoutusk', 'atollodon',
+    'dewcoil', 'drizznail', 'skimlet', 'keelcrest', 'briarhart', 'pipvine',
+    'trelimb', 'arborang', 'wrackhound', 'budillo', 'thistleback', 'loamlet',
+    'rootsnuffle', 'knothush', 'tempestride', 'gildarc', 'stormlynx',
+    'pinray', 'magnetail', 'auroray', 'crickit', 'chirrvolt', 'tapspin',
+    'dynamole', 'cirrhawk', 'snowstride', 'nimblit', 'puffleece', 'cloudram',
+    'kitefin', 'stratosail', 'tuftlet', 'dandeluft', 'reedpip', 'whorlusk',
+    'faultclaw', 'jettyclaw', 'cragolith', 'clodlet', 'terracub', 'mesaursa',
+    'fossilk', 'triloshield', 'mosaikoi', 'cairnox',
+)
+
+
+V2_SIGNATURES = {
+    'solmane': 'sun', 'calderruk': 'furnace', 'flintkid': 'spark',
+    'strikram': 'ram', 'cinderhorn': 'horn', 'wicklet': 'wick',
+    'candelume': 'candle', 'sootsnout': 'snout', 'kilnboar': 'boar',
+    'pepperchick': 'pepper', 'flarefowl': 'flare', 'ashdrift': 'ash',
+    'scaldron': 'steam', 'maeloryn': 'crown', 'foamcalf': 'foam',
+    'spoutusk': 'tusk', 'atollodon': 'atoll', 'dewcoil': 'dew',
+    'drizznail': 'rain', 'skimlet': 'skiff', 'keelcrest': 'keel',
+    'briarhart': 'antler', 'pipvine': 'fruit', 'trelimb': 'branch',
+    'arborang': 'canopy', 'wrackhound': 'hound', 'budillo': 'bud',
+    'thistleback': 'thistle', 'loamlet': 'loam', 'rootsnuffle': 'root',
+    'knothush': 'knot', 'tempestride': 'storm', 'gildarc': 'fork',
+    'stormlynx': 'lynx', 'pinray': 'pin', 'magnetail': 'magnet',
+    'auroray': 'aurora', 'crickit': 'cricket', 'chirrvolt': 'chirp',
+    'tapspin': 'tap', 'dynamole': 'dynamo', 'cirrhawk': 'hawk',
+    'snowstride': 'snow', 'nimblit': 'nimble', 'puffleece': 'fleece',
+    'cloudram': 'cloud', 'kitefin': 'kite', 'stratosail': 'sail',
+    'tuftlet': 'tuft', 'dandeluft': 'dandelion', 'reedpip': 'reed',
+    'whorlusk': 'whorl', 'faultclaw': 'fault', 'jettyclaw': 'jetty',
+    'cragolith': 'crag', 'clodlet': 'clod', 'terracub': 'cub',
+    'mesaursa': 'mesa', 'fossilk': 'fossil', 'triloshield': 'shield',
+    'mosaikoi': 'mosaic', 'cairnox': 'cairn',
+}
+
+
+def _rgb(value):
+    return ''.join(f'{channel:02x}' for channel in value)
+
+
+def _v2_palette(sid):
+    # The import stays local so this art module remains usable by the existing
+    # standalone drawing tools before the repository path is inserted.
+    from game.data import SPECIES
+    body, bright, shade = SPECIES[sid]['pal']
+    return _rgb(body), _rgb(bright), _rgb(shade)
+
+
+def _v2_seed(sid):
+    return sum((index + 1) * ord(char) for index, char in enumerate(sid))
+
+
+def _v2_quad(a, body, bright, shade, seed, signature):
+    shift = seed % 5 - 2
+    a.P(shade, (16, 43), (18, 35), (23, 35), (26, 42), (24, 52), (17, 52))
+    a.P(shade, (38, 42), (42, 34), (47, 35), (50, 42), (52, 51), (44, 51))
+    a.E((shade, body, bright), 15 + shift, 23, 34, 24)
+    head_x = 43 + shift
+    a.P(body, (head_x-7, 31), (head_x-3, 21), (head_x+7, 18),
+        (head_x+14, 23), (head_x+13, 35), (head_x+5, 41), (head_x-5, 39))
+    a.p(bright, (head_x-2, 23), (head_x+6, 20), (head_x+11, 24),
+        (head_x+3, 27), (head_x-3, 29))
+    a.eye(head_x+5, 25, bright, 5)
+    if signature in ('sun', 'horn', 'ram', 'antler', 'canopy', 'mesa'):
+        a.P(shade, (head_x-3, 23), (head_x-8, 14), (head_x-4, 12),
+            (head_x+1, 21))
+        a.P(bright, (head_x+6, 21), (head_x+12, 12), (head_x+13, 17),
+            (head_x+10, 24))
+    elif signature in ('boar', 'hound', 'cub', 'lynx', 'snow'):
+        a.P(shade, (head_x-5, 22), (head_x-12, 16), (head_x-8, 28))
+        a.P(shade, (head_x+8, 21), (head_x+15, 15), (head_x+13, 28))
+    else:
+        a.P(bright, (head_x-5, 21), (head_x-2, 13), (head_x+2, 22))
+    tail_x = 14 - seed % 4
+    a.P(bright, (tail_x+8, 31), (tail_x-2, 23), (tail_x-1, 18),
+        (tail_x+4, 27), (tail_x+10, 27))
+    if signature in ('sun', 'storm', 'snow', 'cloud', 'fleece'):
+        a.spark(27 + shift, 16, bright, 3)
+    elif signature in ('branch', 'root', 'thorn'):
+        a.l(bright, (25, 28), (30, 21), (34, 29), width=2)
+    else:
+        a.l(shade, (25, 35), (30, 32), (35, 35))
+    a.P(bright, (head_x+10, 35), (head_x+16, 37), (head_x+10, 39))
+
+
+def _v2_rock(a, body, bright, shade, seed, signature):
+    shift = seed % 5 - 2
+    a.P(shade, (9, 42), (12, 28), (21, 19), (32, 15), (46, 19),
+        (56, 29), (54, 44), (45, 51), (25, 53), (13, 49))
+    a.P(body, (13, 38), (16, 28), (24, 21), (35, 19), (46, 23),
+        (51, 31), (48, 42), (40, 48), (24, 48), (15, 44))
+    a.P(bright, (19, 31), (27, 22), (36, 22), (43, 27), (35, 31),
+        (27, 36), (18, 36))
+    for x, y in ((20, 46), (38, 45)):
+        a.P(shade, (x-4, y), (x+3, y-2), (x+6, y+5), (x+2, y+10),
+            (x-5, y+8))
+    if signature in ('furnace', 'steam', 'crag', 'fossil', 'shield'):
+        a.l(bright, (18, 38), (27, 33), (32, 38), (39, 31), (47, 35), width=2)
+        a.spark(31 + shift, 25, bright, 3)
+    elif signature in ('bud', 'thistle', 'knot', 'whorl'):
+        for x, y in ((22, 25), (33, 20), (42, 27)):
+            a.P(bright, (x, y+4), (x-4, y-3), (x, y), (x+4, y-3), (x+2, y+5))
+    else:
+        a.l(shade, (22, 29), (29, 27), (34, 31), (42, 28))
+    a.eye(42 + shift, 31, bright, 5)
+    if signature in ('furnace', 'atoll', 'mosaic', 'shield'):
+        a.p(bright, (25, 39), (30, 36), (35, 39), (30, 43))
+
+
+def _v2_blob(a, body, bright, shade, seed, signature):
+    shift = seed % 5 - 2
+    a.E((shade, body, bright), 12 + shift, 25, 39, 25)
+    a.P(bright, (18, 35), (9, 31), (6, 36), (13, 41), (20, 41))
+    a.P(shade, (43, 38), (54, 31), (58, 35), (53, 42), (44, 43))
+    if signature in ('wick', 'candle', 'dynamo', 'tap', 'ash'):
+        a.P(bright, (30, 24), (28, 14), (33, 8), (38, 15), (36, 25))
+        a.spark(33, 10, bright, 3)
+    elif signature in ('fruit', 'loam', 'root', 'knot'):
+        a.P(bright, (28, 25), (25, 16), (30, 12), (35, 17), (34, 25))
+        a.e(bright, 29, 15, 6, 4)
+    else:
+        a.P(bright, (30, 24), (26, 17), (30, 12), (35, 18), (36, 24))
+    a.eye(29 + shift, 33, bright, 5)
+    a.eye(40 + shift, 33, bright, 4)
+    a.l(shade, (33, 41), (37, 43), (41, 41))
+
+
+def _v2_bird(a, body, bright, shade, seed, signature):
+    shift = seed % 5 - 2
+    a.P(shade, (24, 35), (10, 27), (5, 19), (16, 23), (27, 29))
+    a.P(bright, (25, 34), (13, 26), (9, 20), (18, 24), (29, 30))
+    a.P(body, (25, 38), (22, 28), (29, 21), (41, 20), (51, 26),
+        (49, 39), (40, 47), (28, 46))
+    head_x = 44 + shift
+    a.P(body, (head_x-7, 27), (head_x-2, 17), (head_x+7, 16),
+        (head_x+13, 23), (head_x+8, 31), (head_x-2, 33))
+    a.p(bright, (head_x-2, 19), (head_x+6, 18), (head_x+10, 22),
+        (head_x+2, 25), (head_x-3, 24))
+    a.eye(head_x+5, 21, shade, 4)
+    a.P(bright, (head_x+8, 26), (head_x+18, 28), (head_x+8, 31))
+    a.P(shade, (29, 43), (25, 53), (31, 49), (34, 54), (38, 45))
+    if signature in ('flare', 'pepper', 'tuft', 'dandelion', 'reed'):
+        a.P(bright, (head_x-3, 18), (head_x-5, 8), (head_x, 14),
+            (head_x+4, 7), (head_x+5, 18))
+    else:
+        a.P(bright, (head_x-4, 18), (head_x, 9), (head_x+5, 17))
+    if signature in ('hawk', 'flare', 'dandelion'):
+        a.spark(28 + shift, 15, bright, 3)
+    else:
+        a.l(bright, (31, 29), (38, 32), (45, 30), width=2)
+
+
+def _v2_wisp(a, body, bright, shade, seed, signature):
+    shift = seed % 5 - 2
+    a.P(shade, (31, 54), (23, 44), (26, 35), (20, 27), (29, 19),
+        (31, 9), (37, 19), (44, 27), (39, 36), (43, 45))
+    a.P(body, (31, 49), (26, 41), (28, 31), (23, 26), (31, 17),
+        (36, 23), (42, 28), (36, 37), (39, 45))
+    a.P(bright, (31, 40), (27, 34), (30, 25), (35, 28), (37, 34))
+    a.eye(31 + shift, 28, bright, 5)
+    if signature in ('candle', 'fork', 'dynamo', 'ash'):
+        a.P(bright, (31, 20), (27, 11), (32, 4), (36, 13), (35, 21))
+    elif signature in ('sun', 'aurora'):
+        for x, y in ((18, 19), (47, 22), (17, 42), (48, 43)):
+            a.spark(x, y, bright, 3)
+    else:
+        a.l(bright, (24, 46), (18, 52), (20, 57), width=2)
+        a.l(bright, (40, 44), (47, 51), (45, 57), width=2)
+    a.spark(32 + shift, 18, bright, 2)
+
+
+def _v2_serpent(a, body, bright, shade, seed, signature):
+    shift = seed % 5 - 2
+    a.P(shade, (7, 45), (13, 35), (22, 39), (30, 47), (41, 45),
+        (48, 36), (57, 38), (51, 49), (39, 54), (27, 52), (18, 46))
+    a.E((shade, body, bright), 16, 29, 32, 17)
+    a.P(body, (35, 30), (39, 20), (48, 16), (57, 20), (61, 28),
+        (56, 37), (46, 40), (39, 35))
+    a.p(bright, (43, 20), (51, 18), (57, 23), (51, 27), (43, 27))
+    a.eye(51, 24, bright, 5)
+    if signature in ('crown', 'dew', 'rain'):
+        a.P(bright, (43, 20), (41, 10), (46, 15), (51, 7), (52, 18),
+            (57, 12), (56, 23))
+    elif signature in ('tusk', 'atoll'):
+        a.P(bright, (42, 34), (39, 43), (44, 37), (48, 44), (49, 35))
+    else:
+        a.l(bright, (23, 35), (29, 32), (35, 35), (41, 32), width=2)
+    a.spark(17 + shift, 26, bright, 2)
+
+
+def _v2_fish(a, body, bright, shade, seed, signature):
+    shift = seed % 5 - 2
+    a.P(shade, (9, 35), (2, 25), (5, 17), (15, 25), (21, 31), (18, 40))
+    a.E((shade, body, bright), 15 + shift, 23, 39, 20)
+    a.p(bright, (22, 28), (32, 25), (43, 27), (50, 32), (42, 36),
+        (31, 38), (22, 35))
+    a.P(bright, (33, 25), (37, 14), (43, 20), (44, 26))
+    a.P(shade, (34, 39), (40, 48), (44, 39), (51, 45), (46, 35))
+    a.eye(47 + shift, 28, shade, 5)
+    if signature in ('kite', 'sail', 'keel', 'pin'):
+        a.P(bright, (28, 25), (29, 14), (34, 19), (38, 12), (39, 25))
+    elif signature in ('aurora', 'magnet'):
+        a.spark(28, 20, bright, 3)
+        a.spark(37, 18, bright, 2)
+    else:
+        a.l(bright, (24, 31), (31, 29), (38, 31), (44, 29), width=2)
+
+
+def _v2_bug(a, body, bright, shade, seed, signature):
+    shift = seed % 5 - 2
+    for x, y in ((18, 38), (22, 45), (42, 38), (46, 45)):
+        a.l(shade, (x, y), (x-8 if x < 30 else x+8, y+6), width=2)
+    a.E((shade, body, bright), 18 + shift, 24, 29, 25)
+    a.P(bright, (22, 28), (28, 18), (35, 18), (43, 27), (39, 34), (27, 34))
+    a.P(shade, (23, 23), (16, 15), (21, 13), (28, 21))
+    a.P(shade, (39, 23), (47, 14), (51, 17), (43, 27))
+    a.eye(29 + shift, 28, bright, 4)
+    a.eye(40 + shift, 28, bright, 4)
+    if signature in ('fault', 'jetty'):
+        a.P(bright, (16, 38), (7, 34), (11, 29), (20, 35))
+        a.P(bright, (48, 38), (57, 34), (53, 29), (44, 35))
+    else:
+        a.l(bright, (25, 38), (31, 41), (38, 38), width=2)
+
+
+def _make_v2_recipe(sid):
+    signature = V2_SIGNATURES[sid]
+
+    def recipe(a):
+        body, bright, shade = _v2_palette(sid)
+        seed = _v2_seed(sid)
+        from game.data import SPECIES
+        shape = SPECIES[sid]['shape']
+        if shape == 'quad':
+            _v2_quad(a, body, bright, shade, seed, signature)
+        elif shape == 'rock':
+            _v2_rock(a, body, bright, shade, seed, signature)
+        elif shape == 'blob':
+            _v2_blob(a, body, bright, shade, seed, signature)
+        elif shape == 'bird':
+            _v2_bird(a, body, bright, shade, seed, signature)
+        elif shape == 'wisp':
+            _v2_wisp(a, body, bright, shade, seed, signature)
+        elif shape == 'serpent':
+            _v2_serpent(a, body, bright, shade, seed, signature)
+        elif shape == 'fish':
+            _v2_fish(a, body, bright, shade, seed, signature)
+        elif shape == 'bug':
+            _v2_bug(a, body, bright, shade, seed, signature)
+        else:
+            _v2_blob(a, body, bright, shade, seed, signature)
+
+    recipe.__name__ = sid
+    return recipe
+
+
 RECIPES = {recipe.__name__: recipe for recipe in (
     cindle, sprigit, driblet, pyrachs, floravine, tidewyrm, magmaw, thornkin,
     coralisk, sparrk, voltagon, zephlit, galecrest, plumage, pebblit, boulderon,
@@ -835,3 +1101,4 @@ RECIPES = {recipe.__name__: recipe for recipe in (
     glimmer, puffcap, craghorn, saltoad, breezel, voltkit, nullith,
     shoalfin, palewing, brineback, kelpup, coilume, bellreign, rimehare, noctisk,
 )}
+RECIPES.update({sid: _make_v2_recipe(sid) for sid in V2_SPECIES})
